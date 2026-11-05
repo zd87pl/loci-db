@@ -31,7 +31,7 @@ from qdrant_client.models import (
     VectorParams,
 )
 
-from loci.cloud_transport import CloudModeUnsupportedError, CloudTransport
+from loci.cloud_transport import CloudTransport, _cloud_filters
 from loci.payload_filters import extra_filter_to_conditions
 from loci.retrieval.predict import PredictRetrieveResult, PredictThenRetrieve
 from loci.retrieval.predict import predict_and_retrieve as _predict_and_retrieve
@@ -514,11 +514,6 @@ class LociClient:
             List of :class:`WorldState` results sorted by decay-weighted similarity.
         """
         if self._cloud is not None:
-            _advanced = _extra_payload_filter is not None or _epoch_ids is not None
-            if _advanced:
-                raise CloudModeUnsupportedError(
-                    "advanced filtering (payload filters, epoch ids) is not supported in cloud mode"
-                )
             return self._cloud.query(
                 vector=vector,
                 spatial_bounds=spatial_bounds,
@@ -526,6 +521,7 @@ class LociClient:
                 limit=limit,
                 overlap_factor=overlap_factor,
                 min_confidence=min_confidence,
+                filters=_cloud_filters(_extra_payload_filter, _epoch_ids, self._epoch_size_ms),
             )
 
         return [
@@ -586,10 +582,6 @@ class LociClient:
         truncation behave identically across metrics and backends.
         """
         if self._cloud is not None:
-            if _extra_payload_filter is not None or _epoch_ids is not None:
-                raise CloudModeUnsupportedError(
-                    "advanced filtering (payload filters, epoch ids) is not supported in cloud mode"
-                )
             return self._cloud.query_scored(
                 vector=vector,
                 spatial_bounds=spatial_bounds,
@@ -597,6 +589,7 @@ class LociClient:
                 limit=limit,
                 overlap_factor=overlap_factor,
                 min_confidence=min_confidence,
+                filters=_cloud_filters(_extra_payload_filter, _epoch_ids, self._epoch_size_ms),
             )
 
         # Exact x/y/z/confidence Range conditions for the backend filter.
@@ -733,18 +726,10 @@ class LociClient:
             :class:`PredictRetrieveResult` when current_position is set,
             otherwise a plain list of :class:`WorldState`.
 
-        In cloud mode only the legacy path (plain query on the predicted
-        vector) is supported; ``current_position``, ``return_prediction``,
-        and ``calibrator`` require scored retrieval, which the cloud API
-        does not expose yet.
+        In cloud mode the prediction, re-ranking, novelty and calibrator run
+        here in the SDK, on candidates from the cloud's ``query_scored``, so
+        novelty is computed exactly as it is locally.
         """
-        if self._cloud is not None and (
-            current_position is not None or return_prediction or calibrator is not None
-        ):
-            raise CloudModeUnsupportedError(
-                "predict_and_retrieve with current_position, return_prediction, or "
-                "calibrator is not supported in cloud mode"
-            )
         if current_position is not None or return_prediction:
             ptr = PredictThenRetrieve(self, calibrator=calibrator)
             return ptr.retrieve(
@@ -789,8 +774,6 @@ class LociClient:
         Returns:
             List of :class:`WorldState` at the finest available scale.
         """
-        if self._cloud is not None:
-            raise CloudModeUnsupportedError("funnel_query is not supported in cloud mode")
         from loci.retrieval.funnel import funnel_search
 
         return funnel_search(self, vector, spatial_bounds, time_window_ms, limit)

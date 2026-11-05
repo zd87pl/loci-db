@@ -203,18 +203,15 @@ async def test_backend_query_failures_are_not_reported_as_empty_results(client, 
 @pytest.mark.parametrize(
     ("operation", "args", "kwargs", "match"),
     [
-        # insert_batch, query_scored, get_trajectory and get_causal_context have cloud
-        # endpoints (tests/test_cloud_conformance.py); internal filters do not.
-        ("query_scored", ([1.0, 0.0],), {"_epoch_ids": {1}}, "advanced filtering"),
-        # The legacy predict_and_retrieve path (plain query on the predicted
-        # vector) is supported in cloud mode; the scored path is not.
+        # Every client method has a cloud path (tests/test_cloud_conformance.py); of the
+        # internal payload filters, only scale_level and scene_id strings travel.
         (
-            "predict_and_retrieve",
-            ([1.0, 0.0], lambda vector: vector),
-            {"current_position": (0.5, 0.5, 0.5)},
-            "predict_and_retrieve",
+            "query_scored",
+            ([1.0, 0.0],),
+            {"_extra_payload_filter": {"confidence": 0.5}},
+            "scale_level and scene_id",
         ),
-        ("funnel_query", ([1.0, 0.0],), {}, "funnel_query"),
+        ("query", ([1.0, 0.0],), {"_extra_payload_filter": {"scene_id": 3}}, "scale_level"),
     ],
 )
 async def test_cloud_unsupported_operations_fail_explicitly(

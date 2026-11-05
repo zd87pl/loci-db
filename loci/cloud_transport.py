@@ -13,13 +13,15 @@ space.  Requests carry their own ``User-Agent`` because Cloudflare rejects
 Python's default one (error 1010).
 
 Cloud mode supports ``insert``, ``insert_batch``, ``query``, ``query_scored``,
-``get_trajectory`` and ``get_causal_context`` (plus the legacy
-``predict_and_retrieve`` path, which is a plain query under the hood).
-``funnel_query`` and the extended ``predict_and_retrieve`` path raise
-:class:`CloudModeUnsupportedError` until the cloud API exposes matching
-endpoints.  ``insert_batch`` sends at most :data:`BATCH_STATES` states per
-request, in (scene, time) order, and passes each scene's last id on to the
-next request, so a split batch links exactly like one ``insert_batch`` call.
+``get_trajectory``, ``get_causal_context``, ``predict_and_retrieve`` and
+``funnel_query``.  ``predict_and_retrieve`` (novelty and its calibrator) and
+``funnel_query`` run the library's own code in the SDK on top of ``query`` and
+``query_scored``; the funnel's internal filters (``scale_level`` and
+``scene_id`` payload filters, an epoch restriction) travel as ``/query``
+fields (:func:`_cloud_filters`).  ``insert_batch`` sends at most
+:data:`BATCH_STATES` states per request, in (scene, time) order, and passes
+each scene's last id on to the next request, so a split batch links exactly
+like one ``insert_batch`` call.
 
 The wire format round-trips every :class:`~loci.schema.WorldState` field:
 ``metadata``, ``scale_level``, ``confidence`` and the causal links
@@ -55,6 +57,37 @@ class _CloudError(RuntimeError):
         self.status_code = status_code
         self.detail = detail
         super().__init__(f"cloud API error {status_code}: {detail}")
+
+
+#: Payload filters the Worker applies, by WorldState field, with their ``/query`` field.
+_FILTER_FIELDS = {"scale_level": "scale_levels", "scene_id": "scene_ids"}
+
+
+def _cloud_filters(
+    extra_payload_filter: dict[str, Any] | None,
+    epoch_ids: set[int] | None,
+    epoch_size_ms: int,
+) -> dict[str, Any]:
+    """The client's internal query filters as ``/query`` fields.
+
+    ``scale_level`` and ``scene_id`` take a value or a collection of values, as
+    in the local backends.  An epoch restriction is sent with the client's epoch
+    size, since membership is ``timestamp_ms // epoch_size_ms``; an empty one
+    matches nothing, as locally.
+    """
+    body: dict[str, Any] = {}
+    for key, value in (extra_payload_filter or {}).items():
+        field = _FILTER_FIELDS.get(key)
+        values = list(value) if isinstance(value, (list, tuple, set, frozenset)) else [value]
+        if field is None or not all(isinstance(v, str) for v in values):
+            raise CloudModeUnsupportedError(
+                f"cloud mode filters only on scale_level and scene_id strings, not {key!r}"
+            )
+        body[field] = values
+    if epoch_ids is not None:
+        body["epoch_ids"] = sorted(epoch_ids)
+        body["epoch_size_ms"] = epoch_size_ms
+    return body
 
 
 def _insert_payload(state: WorldState) -> dict[str, Any]:
@@ -201,6 +234,7 @@ class CloudTransport:
         overlap_factor: float = 1.2,
         include_vectors: bool = True,
         min_confidence: float | None = None,
+        filters: dict[str, Any] | None = None,
     ) -> list[WorldState]:
         body = _query_payload(
             vector,
@@ -211,6 +245,7 @@ class CloudTransport:
             include_vectors,
             min_confidence,
         )
+        body.update(filters or {})
         resp = self._request("POST", "/query", body)
         return _parse_query_results(resp)
 
@@ -232,10 +267,12 @@ class CloudTransport:
         limit: int = 10,
         overlap_factor: float = 1.2,
         min_confidence: float | None = None,
+        filters: dict[str, Any] | None = None,
     ) -> list[ScoredWorldState]:
         body = _query_payload(
             vector, spatial_bounds, time_window_ms, limit, overlap_factor, True, min_confidence
         )
+        body.update(filters or {})
         body["include_scores"] = True
         return _parse_scored_results(self._request("POST", "/query", body))
 
@@ -300,6 +337,7 @@ class AsyncCloudTransport:
         overlap_factor: float = 1.2,
         include_vectors: bool = True,
         min_confidence: float | None = None,
+        filters: dict[str, Any] | None = None,
     ) -> list[WorldState]:
         body = _query_payload(
             vector,
@@ -310,6 +348,7 @@ class AsyncCloudTransport:
             include_vectors,
             min_confidence,
         )
+        body.update(filters or {})
         resp = await self._request("POST", "/query", body)
         return _parse_query_results(resp)
 
@@ -331,10 +370,12 @@ class AsyncCloudTransport:
         limit: int = 10,
         overlap_factor: float = 1.2,
         min_confidence: float | None = None,
+        filters: dict[str, Any] | None = None,
     ) -> list[ScoredWorldState]:
         body = _query_payload(
             vector, spatial_bounds, time_window_ms, limit, overlap_factor, True, min_confidence
         )
+        body.update(filters or {})
         body["include_scores"] = True
         return _parse_scored_results(await self._request("POST", "/query", body))
 

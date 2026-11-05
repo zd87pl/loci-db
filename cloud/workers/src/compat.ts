@@ -4,7 +4,9 @@
  *   POST <project>/insert          one WorldState → {"id"}
  *   POST <project>/insert_batch    {"states": [...], "chains": {scene: id}} → {"ids", "chains"}
  *   POST <project>/query           vector + box + time window → {"results": [WorldState...]}
- *                                  ("include_scores": true adds "score" and "decayed_score")
+ *                                  ("include_scores": true adds "score" and "decayed_score";
+ *                                  "scene_ids", "scale_levels" and "epoch_ids" + "epoch_size_ms" are
+ *                                  the filters funnel_query and the MCP server pass)
  *   POST <project>/trajectory      {"state_id", "steps_back", "steps_forward"} → {"results"}
  *   POST <project>/causal_context  {"state_id", "window_ms"} → {"results"}
  *
@@ -31,6 +33,9 @@ const MAX_CHAINS = 1000;
 const MAX_STEPS = 1000;
 const MAX_METADATA_BYTES = 16 * 1024;
 const SCALE_LEVELS = ["patch", "frame", "sequence"];
+/** Values per funnel filter (scene ids, scale levels, epoch ids). */
+const MAX_FILTER_VALUES = 10_000;
+const MAX_EPOCH_SIZE_MS = 366 * 86_400_000;
 /** LociClient's default decay: one-hour half-life. */
 const HALF_LIFE_MS = 3_600_000;
 const enc = new TextEncoder();
@@ -69,6 +74,29 @@ function flag(v: unknown, name: string, def: boolean): boolean {
   if (v === undefined) return def;
   if (typeof v !== "boolean") bad(`${name} must be a boolean`);
   return v;
+}
+
+/** An optional list of ids (scene ids, scale levels), as LociClient's payload filters send them. */
+function idList(v: unknown, name: string): string[] | null {
+  if (v === undefined || v === null) return null;
+  if (!Array.isArray(v) || v.length > MAX_FILTER_VALUES || v.some((s) => typeof s !== "string" || s.length < 1 || s.length > 256)) {
+    bad(`${name} must be an array of at most ${MAX_FILTER_VALUES} strings of 1-256 characters`);
+  }
+  return v as string[];
+}
+
+/** The funnel's epoch restriction: ids in the client's epoch size, which must come with them. */
+function epochFilter(b: Record<string, unknown>): { ms: number; ids: number[] } | null {
+  if (b.epoch_ids === undefined || b.epoch_ids === null) {
+    if (b.epoch_size_ms !== undefined) bad("epoch_size_ms needs epoch_ids");
+    return null;
+  }
+  const ids = b.epoch_ids;
+  if (!Array.isArray(ids) || ids.length > MAX_FILTER_VALUES || ids.some((e) => !Number.isSafeInteger(e) || e < 0)) {
+    bad(`epoch_ids must be an array of at most ${MAX_FILTER_VALUES} non-negative integers`);
+  }
+  if (b.epoch_size_ms === undefined) bad("epoch_ids needs epoch_size_ms");
+  return { ms: intIn(b.epoch_size_ms, "epoch_size_ms", 0, 1, MAX_EPOCH_SIZE_MS), ids: ids as number[] };
 }
 
 function object(body: unknown): Record<string, unknown> {
@@ -123,18 +151,31 @@ export function validateSdkQuery(body: unknown): { empty: boolean; spec: QuerySp
   if (b.min_confidence !== undefined && b.min_confidence !== null) minConfidence = unit(b.min_confidence, "min_confidence");
   const includeVectors = flag(b.include_vectors, "include_vectors", true);
   flag(b.include_scores, "include_scores", false);
+  const scenes = idList(b.scene_ids, "scene_ids");
+  const scales = idList(b.scale_levels, "scale_levels");
+  const epochs = epochFilter(b);
 
   // WorldState coordinates live in [0, 1]; clip the box so every result parses on the client.
   const clipLo = lo.map((v) => Math.max(0, v)) as [number, number, number];
   const clipHi = hi.map((v) => Math.min(1, v)) as [number, number, number];
-  const empty = clipLo.some((v, k) => v > clipHi[k]!);
+  let empty = clipLo.some((v, k) => v > clipHi[k]!);
+  // As before: the window applies only when both ends are given.
+  let [timeStart, timeEnd] = start !== null && end !== null ? [start, end] : [null, null];
+  if (epochs?.ids.length) {
+    // As the library's _timestamp_range: the window narrowed to the epochs' envelope, so the t index
+    // (or, inside one epoch, the 4D address) applies. Membership itself is the epochs filter.
+    const eLo = Math.min(...epochs.ids) * epochs.ms;
+    const eHi = (Math.max(...epochs.ids) + 1) * epochs.ms - 1;
+    [timeStart, timeEnd] = [Math.max(timeStart ?? eLo, eLo), Math.min(timeEnd ?? eHi, eHi)];
+  }
+  // No epochs (the funnel's dead end), or a window that misses them: nothing can match.
+  if (epochs && (!epochs.ids.length || timeStart! > timeEnd!)) empty = true;
   return {
     empty,
     spec: {
       region: { lo: clipLo, hi: clipHi },
-      // As before: the window applies only when both ends are given.
-      timeStart: start !== null && end !== null ? start : null,
-      timeEnd: start !== null && end !== null ? end : null,
+      timeStart,
+      timeEnd,
       labels: null,
       room: null,
       minConfidence,
@@ -142,6 +183,9 @@ export function validateSdkQuery(body: unknown): { empty: boolean; spec: QuerySp
       halfLifeMs: HALF_LIFE_MS,
       limit: limit as number,
       includeEmbedding: includeVectors,
+      scenes,
+      scales,
+      epochs,
     },
   };
 }

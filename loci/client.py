@@ -232,6 +232,9 @@ class LociClient:
             else None
         )
         self._consolidation_policy = consolidation_policy
+        # Cloud mode ages memory on the server; the policies go there before the first write.
+        self._retention_policy = retention_policy
+        self._cloud_policy_sent = False
 
     def _retry(self, fn, *args, **kwargs):
         """Execute fn with retry logic."""
@@ -372,6 +375,20 @@ class LociClient:
     # Write
     # ------------------------------------------------------------------
 
+    def _send_cloud_policy(self) -> None:
+        """Send this client's ageing policies to the cloud space, once, before its first write.
+
+        The project's ``default`` space then consolidates and expires states as
+        this client would locally; its epoch size must match ``epoch_size_ms``.
+        """
+        if self._cloud is None or self._cloud_policy_sent:
+            return
+        if self._consolidation_policy is not None or self._retention_policy is not None:
+            self._cloud.set_policy(
+                self._epoch_size_ms, self._consolidation_policy, self._retention_policy
+            )
+        self._cloud_policy_sent = True
+
     def insert(self, state: WorldState) -> str:
         """Insert a single WorldState into the store.
 
@@ -384,6 +401,7 @@ class LociClient:
             The unique ID assigned to this state.
         """
         if self._cloud is not None:
+            self._send_cloud_policy()
             return self._cloud.insert(state)
 
         self._validate_vector(state.vector)
@@ -429,6 +447,7 @@ class LociClient:
             List of assigned IDs (same order as *states*).
         """
         if self._cloud is not None:
+            self._send_cloud_policy()
             return self._cloud.insert_batch(states)
         for state in states:
             self._validate_vector(state.vector)

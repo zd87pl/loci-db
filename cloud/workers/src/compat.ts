@@ -9,6 +9,8 @@
  *                                  the filters funnel_query and the MCP server pass)
  *   POST <project>/trajectory      {"state_id", "steps_back", "steps_forward"} → {"results"}
  *   POST <project>/causal_context  {"state_id", "window_ms"} → {"results"}
+ *   POST <project>/policy          {"epoch_size_ms", "consolidation", "retention"} → the stored policy: the
+ *                                  client's ConsolidationPolicy / RetentionPolicy, applied after each write
  *
  * <project> is /p/<ref> (or <ref>.<PROJECT_HOST_SUFFIX>). Payloads, validation and responses follow
  * the retired FastAPI service (`git show 917cc68:cloud/api/server.py`). The project comes only from
@@ -19,12 +21,13 @@
 
 import { canRead, canWrite, principalKey } from "./auth";
 import { createSpace, getSpace, recordUsage, spaceStub } from "./control";
+import type { AgeingPolicy, ConsolidationPolicy, RetentionPolicy } from "./consolidation";
 import type { BatchResult, Env, Principal, QueryHit, QueryResult, QuerySpec, SdkStateIn, SpaceMeta } from "./types";
 import { bad, finite, MAX_QUERY_LIMIT, normLabel, validateVector } from "./validate";
 import { HttpError, json, readJson } from "./util";
 
 export const DEFAULT_SPACE = "default";
-export const COMPAT_ACTIONS = ["insert", "insert_batch", "query", "trajectory", "causal_context"] as const;
+export const COMPAT_ACTIONS = ["insert", "insert_batch", "query", "trajectory", "causal_context", "policy"] as const;
 export type CompatAction = (typeof COMPAT_ACTIONS)[number];
 /** States per insert_batch request; the SDK splits larger batches and chains them. */
 export const MAX_BATCH_STATES = 100;
@@ -36,6 +39,8 @@ const SCALE_LEVELS = ["patch", "frame", "sequence"];
 /** Values per funnel filter (scene ids, scale levels, epoch ids). */
 const MAX_FILTER_VALUES = 10_000;
 const MAX_EPOCH_SIZE_MS = 366 * 86_400_000;
+/** Consolidation's k: k-means costs states x k per iteration. */
+const MAX_STATES_PER_SCENE = 64;
 /** LociClient's default decay: one-hour half-life. */
 const HALF_LIFE_MS = 3_600_000;
 const enc = new TextEncoder();
@@ -158,24 +163,16 @@ export function validateSdkQuery(body: unknown): { empty: boolean; spec: QuerySp
   // WorldState coordinates live in [0, 1]; clip the box so every result parses on the client.
   const clipLo = lo.map((v) => Math.max(0, v)) as [number, number, number];
   const clipHi = hi.map((v) => Math.min(1, v)) as [number, number, number];
-  let empty = clipLo.some((v, k) => v > clipHi[k]!);
-  // As before: the window applies only when both ends are given.
-  let [timeStart, timeEnd] = start !== null && end !== null ? [start, end] : [null, null];
-  if (epochs?.ids.length) {
-    // As the library's _timestamp_range: the window narrowed to the epochs' envelope, so the t index
-    // (or, inside one epoch, the 4D address) applies. Membership itself is the epochs filter.
-    const eLo = Math.min(...epochs.ids) * epochs.ms;
-    const eHi = (Math.max(...epochs.ids) + 1) * epochs.ms - 1;
-    [timeStart, timeEnd] = [Math.max(timeStart ?? eLo, eLo), Math.min(timeEnd ?? eHi, eHi)];
-  }
-  // No epochs (the funnel's dead end), or a window that misses them: nothing can match.
-  if (epochs && (!epochs.ids.length || timeStart! > timeEnd!)) empty = true;
+  // An empty epoch restriction (the funnel's dead end) matches nothing, as in the library. The space
+  // object narrows the window to the epochs' envelope itself, since summaries widen it to coarse groups.
+  const empty = clipLo.some((v, k) => v > clipHi[k]!) || epochs?.ids.length === 0;
   return {
     empty,
     spec: {
       region: { lo: clipLo, hi: clipHi },
-      timeStart,
-      timeEnd,
+      // As before: the window applies only when both ends are given.
+      timeStart: start !== null && end !== null ? start : null,
+      timeEnd: start !== null && end !== null ? end : null,
       labels: null,
       room: null,
       minConfidence,
@@ -188,6 +185,35 @@ export function validateSdkQuery(body: unknown): { empty: boolean; spec: QuerySp
       epochs,
     },
   };
+}
+
+/** A count for a policy field: a positive integer, bounded so a pass stays small. */
+function count(v: unknown, name: string, max: number): number {
+  if (!Number.isSafeInteger(v) || (v as number) < 1 || (v as number) > max) bad(`${name} must be an integer in [1, ${max}]`);
+  return v as number;
+}
+
+/** POST /policy: the library's ConsolidationPolicy and RetentionPolicy fields, validated as their __post_init__ does. */
+export function validatePolicy(body: unknown): { epochMs: number; policy: AgeingPolicy } {
+  const b = object(body);
+  const epochMs = intIn(b.epoch_size_ms, "epoch_size_ms", 5000, 1, MAX_EPOCH_SIZE_MS);
+  let consolidation: ConsolidationPolicy | null = null;
+  if (b.consolidation !== null && b.consolidation !== undefined) {
+    const c = object(b.consolidation);
+    consolidation = {
+      raw_window_epochs: count(c.raw_window_epochs, "consolidation.raw_window_epochs", 1_000_000),
+      summary_epoch_ratio: count(c.summary_epoch_ratio ?? 100, "consolidation.summary_epoch_ratio", 1_000_000),
+      max_states_per_scene: count(c.max_states_per_scene ?? 4, "consolidation.max_states_per_scene", MAX_STATES_PER_SCENE),
+    };
+  }
+  let retention: RetentionPolicy | null = null;
+  if (b.retention !== null && b.retention !== undefined) {
+    const r = object(b.retention);
+    const opt = (v: unknown, name: string) => (v === null || v === undefined ? null : count(v, name, Number.MAX_SAFE_INTEGER));
+    retention = { max_epochs: opt(r.max_epochs, "retention.max_epochs"), max_age_ms: opt(r.max_age_ms, "retention.max_age_ms") };
+    if (retention.max_epochs === null && retention.max_age_ms === null) bad("retention needs max_epochs or max_age_ms");
+  }
+  return { epochMs, policy: { consolidation, retention } };
 }
 
 /** insert_batch: up to MAX_BATCH_STATES states, plus each scene's last id from the previous chunk. */
@@ -242,11 +268,12 @@ function toWorldStates(hits: QueryHit[], scores = false) {
   }));
 }
 
-async function defaultSpace(env: Env, ref: string, create: boolean): Promise<SpaceMeta | null> {
+async function defaultSpace(env: Env, ref: string, create: boolean, epochMs?: number): Promise<SpaceMeta | null> {
   let row = await getSpace(env, ref, DEFAULT_SPACE);
   if (!row && create) {
     try {
-      row = await createSpace(env, ref, { space: DEFAULT_SPACE, name: "Default (SDK)", frame: "room", extents: { lo: [0, 0, 0], hi: [1, 1, 1] } });
+      const body = { space: DEFAULT_SPACE, name: "Default (SDK)", frame: "room", extents: { lo: [0, 0, 0], hi: [1, 1, 1] }, epoch_ms: epochMs };
+      row = await createSpace(env, ref, body);
     } catch (e) {
       if (!(e instanceof HttpError && e.status === 409)) throw e;
       row = await getSpace(env, ref, DEFAULT_SPACE); // created by a concurrent insert
@@ -260,6 +287,18 @@ export async function handleCompat(
 ): Promise<Response> {
   if (req.method !== "POST") throw new HttpError(405, "method not allowed", "method_not_allowed");
   const deviceId = p.kind === "device" ? p.deviceId : null;
+
+  if (action === "policy") {
+    if (p.kind !== "secret") throw new HttpError(403, "setting a policy needs the project's secret key", "forbidden");
+    const { epochMs, policy } = validatePolicy(await readJson(req));
+    // The space ages in its own epochs, which must be the client's: a new default space takes them.
+    const meta = (await defaultSpace(env, ref, true, epochMs))!;
+    if (meta.epoch_ms !== epochMs) {
+      throw new HttpError(409, `the default space uses ${meta.epoch_ms} ms epochs; construct the client with epoch_size_ms=${meta.epoch_ms}`, "conflict");
+    }
+    const stored = (await (await spaceStub(env, ref, DEFAULT_SPACE)).setPolicy(meta, policy)) as AgeingPolicy;
+    return json({ epoch_ms: meta.epoch_ms, ...stored });
+  }
 
   if (action === "insert" || action === "insert_batch") {
     if (!canWrite(p, DEFAULT_SPACE)) throw new HttpError(403, "not allowed to write to this project", "forbidden");

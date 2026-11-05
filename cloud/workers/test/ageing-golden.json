@@ -1,0 +1,6488 @@
+{
+ "about": [
+  "Memory that ages, shared by tests/test_cloud_ageing.py (the library, and LociClient in cloud mode against a fake",
+  "server) and cloud/workers/test/ageing.test.ts (the Worker). rng: numpy default_rng(seed).choice(n, k, replace=False)",
+  "draws in sequence. consolidation: loci.temporal.consolidation.consolidate_states. long_run: states written in",
+  "order (one insert_batch per write, insert for a single state) with timestamps base_ms + dt_ms, after the test",
+  "clock, so maintenance runs on the stream's own time; counts after each write, then the summaries and raw rows left.",
+  "Regenerate the expectations: LOCI_REGEN_GOLDEN=1 pytest tests/test_cloud_ageing.py"
+ ],
+ "rng": [
+  {
+   "seed": 0,
+   "draws": [
+    [
+     5,
+     2
+    ]
+   ],
+   "expect": [
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "seed": 1,
+   "draws": [
+    [
+     10,
+     3
+    ],
+    [
+     7,
+     2
+    ],
+    [
+     40,
+     4
+    ]
+   ],
+   "expect": [
+    [
+     4,
+     3,
+     7
+    ],
+    [
+     0,
+     5
+    ],
+    [
+     16,
+     9,
+     33,
+     11
+    ]
+   ]
+  },
+  {
+   "seed": 358628000,
+   "draws": [
+    [
+     12,
+     4
+    ],
+    [
+     12,
+     4
+    ]
+   ],
+   "expect": [
+    [
+     2,
+     7,
+     10,
+     0
+    ],
+    [
+     6,
+     1,
+     9,
+     11
+    ]
+   ]
+  },
+  {
+   "seed": 4294967295,
+   "draws": [
+    [
+     9,
+     8
+    ]
+   ],
+   "expect": [
+    [
+     8,
+     3,
+     5,
+     1,
+     2,
+     0,
+     7,
+     6
+    ]
+   ]
+  },
+  {
+   "seed": 4294967303,
+   "draws": [
+    [
+     100,
+     10
+    ]
+   ],
+   "expect": [
+    [
+     53,
+     43,
+     10,
+     79,
+     70,
+     81,
+     15,
+     21,
+     24,
+     18
+    ]
+   ]
+  },
+  {
+   "seed": 1025611200,
+   "draws": [
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     2
+    ]
+   ],
+   "expect": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "seed": 4102444800,
+   "draws": [
+    [
+     60,
+     7
+    ]
+   ],
+   "expect": [
+    [
+     7,
+     38,
+     22,
+     36,
+     58,
+     57,
+     56
+    ]
+   ]
+  },
+  {
+   "seed": 99,
+   "draws": [
+    [
+     20000,
+     500
+    ]
+   ],
+   "expect": [
+    [
+     3207,
+     11996,
+     17896,
+     12616,
+     15522,
+     15055,
+     2470,
+     1617,
+     7667,
+     16666,
+     8078,
+     19927,
+     10599,
+     2090,
+     11994,
+     3298,
+     12134,
+     18000,
+     10274,
+     14807,
+     6744,
+     10127,
+     19014,
+     16259,
+     11577,
+     5437,
+     596,
+     1979,
+     15470,
+     975,
+     7321,
+     17282,
+     7851,
+     10949,
+     1956,
+     11748,
+     1638,
+     4978,
+     3264,
+     4242,
+     18881,
+     3544,
+     11569,
+     14036,
+     18879,
+     17812,
+     12716,
+     671,
+     9903,
+     18546,
+     5526,
+     9611,
+     4215,
+     5905,
+     2725,
+     12258,
+     6083,
+     4211,
+     11185,
+     1924,
+     7157,
+     11274,
+     14041,
+     2755,
+     4687,
+     17826,
+     8023,
+     6069,
+     14970,
+     17978,
+     981,
+     5858,
+     4157,
+     4274,
+     11914,
+     12975,
+     5077,
+     11153,
+     11638,
+     17049,
+     14258,
+     14776,
+     14105,
+     7824,
+     3028,
+     8382,
+     16618,
+     12761,
+     6615,
+     11665,
+     15890,
+     13413,
+     10578,
+     14207,
+     11140,
+     1936,
+     9818,
+     4408,
+     8515,
+     16212,
+     16115,
+     12612,
+     14302,
+     8354,
+     13129,
+     15495,
+     6698,
+     17772,
+     12906,
+     3004,
+     3537,
+     9476,
+     16561,
+     6261,
+     14802,
+     5446,
+     13980,
+     2537,
+     7123,
+     12242,
+     10253,
+     864,
+     2227,
+     1589,
+     4772,
+     770,
+     16448,
+     10128,
+     2189,
+     18914,
+     15561,
+     14779,
+     11700,
+     364,
+     13820,
+     12536,
+     15530,
+     15977,
+     5768,
+     1384,
+     6821,
+     3962,
+     6342,
+     3465,
+     6861,
+     7708,
+     8990,
+     13135,
+     16730,
+     8695,
+     3330,
+     9800,
+     2409,
+     12755,
+     8370,
+     6944,
+     13763,
+     18037,
+     8002,
+     14612,
+     18719,
+     19227,
+     15165,
+     11425,
+     7094,
+     11481,
+     11135,
+     9125,
+     19978,
+     4537,
+     2251,
+     12924,
+     14266,
+     5925,
+     6,
+     15152,
+     7425,
+     1013,
+     15930,
+     17176,
+     9606,
+     16930,
+     17928,
+     19856,
+     10134,
+     3018,
+     17540,
+     9176,
+     11781,
+     3597,
+     19552,
+     18180,
+     5032,
+     17406,
+     15801,
+     15849,
+     13195,
+     2108,
+     7375,
+     15037,
+     14771,
+     1202,
+     1125,
+     17603,
+     4773,
+     16162,
+     5034,
+     3682,
+     18888,
+     4555,
+     17458,
+     16978,
+     17197,
+     9897,
+     16440,
+     7896,
+     17112,
+     5316,
+     4466,
+     7655,
+     8390,
+     9604,
+     17356,
+     11908,
+     224,
+     12201,
+     16126,
+     2502,
+     16171,
+     9515,
+     11206,
+     1464,
+     17909,
+     4480,
+     3568,
+     12266,
+     8880,
+     6542,
+     414,
+     408,
+     2004,
+     12477,
+     19095,
+     9747,
+     11066,
+     10527,
+     19841,
+     15319,
+     6581,
+     10264,
+     10409,
+     5542,
+     15449,
+     9090,
+     9471,
+     6090,
+     11724,
+     11664,
+     8823,
+     12671,
+     13243,
+     8554,
+     5051,
+     7342,
+     11269,
+     5148,
+     12293,
+     14602,
+     19762,
+     16360,
+     5565,
+     6571,
+     19854,
+     13361,
+     15433,
+     13529,
+     2273,
+     10386,
+     14454,
+     40,
+     19814,
+     9799,
+     15136,
+     6807,
+     6841,
+     10663,
+     9839,
+     18602,
+     5538,
+     7161,
+     10103,
+     3177,
+     1683,
+     10455,
+     5027,
+     337,
+     12768,
+     12634,
+     6047,
+     11518,
+     7455,
+     16129,
+     2628,
+     8735,
+     11340,
+     16848,
+     18290,
+     1880,
+     15877,
+     4339,
+     7498,
+     13693,
+     10215,
+     8082,
+     5112,
+     14574,
+     3291,
+     14915,
+     19382,
+     961,
+     14194,
+     8830,
+     8982,
+     5739,
+     16553,
+     9058,
+     9934,
+     18766,
+     18105,
+     5378,
+     5232,
+     8169,
+     17555,
+     16486,
+     5349,
+     252,
+     9117,
+     7973,
+     791,
+     17085,
+     2777,
+     6287,
+     16711,
+     6965,
+     13450,
+     10156,
+     7904,
+     1933,
+     10929,
+     8343,
+     14342,
+     10001,
+     16951,
+     19848,
+     19717,
+     4696,
+     8069,
+     291,
+     10817,
+     175,
+     5074,
+     8721,
+     14458,
+     19524,
+     7887,
+     7343,
+     5062,
+     4602,
+     7720,
+     15099,
+     12384,
+     5678,
+     5321,
+     7149,
+     1497,
+     17737,
+     4335,
+     17387,
+     14028,
+     1134,
+     13029,
+     7185,
+     15548,
+     2736,
+     2874,
+     6272,
+     17805,
+     10088,
+     9645,
+     14836,
+     754,
+     12706,
+     8162,
+     3467,
+     14969,
+     6731,
+     15316,
+     8840,
+     13379,
+     16611,
+     14295,
+     5508,
+     19912,
+     10079,
+     19939,
+     17796,
+     5564,
+     10151,
+     12282,
+     5999,
+     15322,
+     6899,
+     11403,
+     6111,
+     13698,
+     13760,
+     4706,
+     19121,
+     6609,
+     15306,
+     19231,
+     9264,
+     15497,
+     13276,
+     6838,
+     8611,
+     11807,
+     11222,
+     5591,
+     5638,
+     2254,
+     16616,
+     1897,
+     5550,
+     5024,
+     590,
+     1375,
+     1745,
+     3861,
+     18135,
+     10195,
+     3350,
+     13076,
+     5880,
+     11949,
+     11713,
+     11676,
+     16577,
+     12439,
+     5927,
+     8680,
+     1292,
+     17755,
+     15880,
+     9024,
+     1807,
+     14021,
+     7088,
+     5960,
+     1827,
+     809,
+     15221,
+     15464,
+     13333,
+     7544,
+     13844,
+     18693,
+     15462,
+     6989,
+     18112,
+     5397,
+     13746,
+     7811,
+     6854,
+     6181,
+     12035,
+     4912,
+     5994,
+     18589,
+     6847,
+     12189,
+     2125,
+     9342,
+     7029,
+     11081,
+     19215,
+     5732,
+     12990,
+     11359,
+     6270,
+     12292,
+     19292,
+     19436,
+     18832,
+     10235,
+     3555,
+     11300,
+     15151,
+     10120,
+     19163
+    ]
+   ]
+  }
+ ],
+ "consolidation": [
+  {
+   "name": "passthrough",
+   "seed": 3,
+   "policy": {
+    "raw_window_epochs": 1,
+    "summary_epoch_ratio": 1,
+    "max_states_per_scene": 4
+   },
+   "states": [
+    {
+     "x": 0.334,
+     "y": 0.681,
+     "z": 0.048,
+     "timestamp_ms": 30,
+     "vector": [
+      0,
+      1
+     ],
+     "scene_id": "b",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {}
+    },
+    {
+     "x": 0.95,
+     "y": 0.399,
+     "z": 0.446,
+     "timestamp_ms": 20,
+     "vector": [
+      1,
+      0
+     ],
+     "scene_id": "a",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {}
+    },
+    {
+     "x": 0.207,
+     "y": 0.45,
+     "z": 0.568,
+     "timestamp_ms": 10,
+     "vector": [
+      1,
+      1
+     ],
+     "scene_id": "a",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {
+      "label": "cup"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "scene_id": "a",
+     "scale_level": "patch",
+     "timestamp_ms": 10,
+     "x": 0.207,
+     "y": 0.45,
+     "z": 0.568,
+     "confidence": 0.8,
+     "vector": [
+      1.0,
+      1.0
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 1,
+      "t_min_ms": 10,
+      "t_max_ms": 10
+     }
+    },
+    {
+     "scene_id": "a",
+     "scale_level": "patch",
+     "timestamp_ms": 20,
+     "x": 0.95,
+     "y": 0.399,
+     "z": 0.446,
+     "confidence": 0.8,
+     "vector": [
+      1.0,
+      0.0
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 1,
+      "t_min_ms": 20,
+      "t_max_ms": 20
+     }
+    },
+    {
+     "scene_id": "b",
+     "scale_level": "patch",
+     "timestamp_ms": 30,
+     "x": 0.334,
+     "y": 0.681,
+     "z": 0.048,
+     "confidence": 0.8,
+     "vector": [
+      0.0,
+      1.0
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 1,
+      "t_min_ms": 30,
+      "t_max_ms": 30
+     }
+    }
+   ]
+  },
+  {
+   "name": "kmeans_two_scenes",
+   "seed": 41,
+   "policy": {
+    "raw_window_epochs": 1,
+    "summary_epoch_ratio": 1,
+    "max_states_per_scene": 2
+   },
+   "states": [
+    {
+     "x": 0.437,
+     "y": 0.432,
+     "z": 0.371,
+     "timestamp_ms": 1000,
+     "vector": [
+      1.025,
+      0.402,
+      0.18,
+      -0.242
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.57,
+     "metadata": {}
+    },
+    {
+     "x": 0.217,
+     "y": 0.889,
+     "z": 0.133,
+     "timestamp_ms": 1001,
+     "vector": [
+      0.093,
+      0.885,
+      0.054,
+      -0.137
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.9,
+     "metadata": {}
+    },
+    {
+     "x": 0.135,
+     "y": 0.88,
+     "z": 0.347,
+     "timestamp_ms": 1002,
+     "vector": [
+      -0.03,
+      -0.183,
+      0.225,
+      0.95
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.6,
+     "metadata": {}
+    },
+    {
+     "x": 0.817,
+     "y": 0.849,
+     "z": 0.242,
+     "timestamp_ms": 1003,
+     "vector": [
+      1.073,
+      0.402,
+      0.123,
+      -0.245
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.56,
+     "metadata": {}
+    },
+    {
+     "x": 0.034,
+     "y": 0.954,
+     "z": 0.001,
+     "timestamp_ms": 1004,
+     "vector": [
+      -0.203,
+      0.912,
+      0.23,
+      -0.158
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.53,
+     "metadata": {}
+    },
+    {
+     "x": 0.779,
+     "y": 0.212,
+     "z": 0.455,
+     "timestamp_ms": 1005,
+     "vector": [
+      0.39,
+      -0.189,
+      -0.104,
+      1.033
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.64,
+     "metadata": {}
+    },
+    {
+     "x": 0.644,
+     "y": 0.933,
+     "z": 0.251,
+     "timestamp_ms": 1006,
+     "vector": [
+      0.099,
+      1.108,
+      0.357,
+      -0.212
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.71,
+     "metadata": {}
+    },
+    {
+     "x": 0.883,
+     "y": 0.864,
+     "z": 0.746,
+     "timestamp_ms": 1007,
+     "vector": [
+      0.858,
+      0.215,
+      0.063,
+      0.177
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.64,
+     "metadata": {}
+    },
+    {
+     "x": 0.97,
+     "y": 0.114,
+     "z": 0.585,
+     "timestamp_ms": 1008,
+     "vector": [
+      1.216,
+      0.158,
+      0.15,
+      -0.131
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.73,
+     "metadata": {}
+    }
+   ],
+   "expect": [
+    {
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "timestamp_ms": 1003,
+     "x": 0.4305,
+     "y": 0.911,
+     "z": 0.192,
+     "confidence": 0.8049999999999999,
+     "vector": [
+      0.09259455182516688,
+      0.9611507384768625,
+      0.19821021250074783,
+      -0.16830988847387104
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 2,
+      "t_min_ms": 1001,
+      "t_max_ms": 1006
+     }
+    },
+    {
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "timestamp_ms": 1003,
+     "x": 0.7413333333333334,
+     "y": 0.465,
+     "z": 0.3993333333333333,
+     "confidence": 0.62,
+     "vector": [
+      0.9375217833255396,
+      0.27214724066359963,
+      0.12815249482391955,
+      -0.17483055585249954
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 3,
+      "t_min_ms": 1000,
+      "t_max_ms": 1008
+     }
+    },
+    {
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "timestamp_ms": 1003,
+     "x": 0.457,
+     "y": 0.546,
+     "z": 0.401,
+     "confidence": 0.62,
+     "vector": [
+      0.1753509575717575,
+      -0.18119598949081608,
+      0.058937405183840726,
+      0.965891524624431
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 2,
+      "t_min_ms": 1002,
+      "t_max_ms": 1005
+     }
+    },
+    {
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "timestamp_ms": 1005,
+     "x": 0.4585,
+     "y": 0.909,
+     "z": 0.3735,
+     "confidence": 0.585,
+     "vector": [
+      0.4902051993513801,
+      0.8434523048381761,
+      0.21928263116023572,
+      0.014219692805612544
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 2,
+      "t_min_ms": 1004,
+      "t_max_ms": 1007
+     }
+    }
+   ]
+  },
+  {
+   "name": "refold_summaries",
+   "seed": 7,
+   "policy": {
+    "raw_window_epochs": 1,
+    "summary_epoch_ratio": 1,
+    "max_states_per_scene": 2
+   },
+   "states": [
+    {
+     "x": 0.795,
+     "y": 0.711,
+     "z": 0.778,
+     "timestamp_ms": 100,
+     "vector": [
+      1,
+      0,
+      0
+     ],
+     "scene_id": "s",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {
+      "consolidated": true,
+      "source_count": 5,
+      "t_min_ms": 50,
+      "t_max_ms": 140
+     }
+    },
+    {
+     "x": 0.578,
+     "y": 0.027,
+     "z": 0.448,
+     "timestamp_ms": 300,
+     "vector": [
+      0,
+      1,
+      0
+     ],
+     "scene_id": "s",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {
+      "consolidated": true,
+      "source_count": 2,
+      "t_min_ms": 280,
+      "t_max_ms": 320
+     }
+    },
+    {
+     "x": 0.248,
+     "y": 0.399,
+     "z": 0.615,
+     "timestamp_ms": 400,
+     "vector": [
+      0.9,
+      0.1,
+      0
+     ],
+     "scene_id": "s",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {}
+    },
+    {
+     "x": 0.71,
+     "y": 0.412,
+     "z": 0.266,
+     "timestamp_ms": 410,
+     "vector": [
+      0,
+      0.8,
+      0.2
+     ],
+     "scene_id": "s",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {}
+    }
+   ],
+   "expect": [
+    {
+     "scene_id": "s",
+     "scale_level": "patch",
+     "timestamp_ms": 250,
+     "x": 0.5215000000000001,
+     "y": 0.5549999999999999,
+     "z": 0.6965,
+     "confidence": 0.8,
+     "vector": [
+      0.9986178293325098,
+      0.052558833122763673,
+      0.0
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 6,
+      "t_min_ms": 50,
+      "t_max_ms": 400
+     }
+    },
+    {
+     "scene_id": "s",
+     "scale_level": "patch",
+     "timestamp_ms": 355,
+     "x": 0.6439999999999999,
+     "y": 0.2195,
+     "z": 0.357,
+     "confidence": 0.8,
+     "vector": [
+      0.0,
+      0.9938837346736189,
+      0.11043152607484655
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 3,
+      "t_min_ms": 280,
+      "t_max_ms": 410
+     }
+    }
+   ]
+  },
+  {
+   "name": "duplicates_reseed",
+   "seed": 12,
+   "policy": {
+    "raw_window_epochs": 1,
+    "summary_epoch_ratio": 1,
+    "max_states_per_scene": 3
+   },
+   "states": [
+    {
+     "x": 0.339,
+     "y": 0.615,
+     "z": 0.593,
+     "timestamp_ms": 1,
+     "vector": [
+      1,
+      0
+     ],
+     "scene_id": "d",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {}
+    },
+    {
+     "x": 0.693,
+     "y": 0.189,
+     "z": 0.938,
+     "timestamp_ms": 2,
+     "vector": [
+      1,
+      0
+     ],
+     "scene_id": "d",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {}
+    },
+    {
+     "x": 0.629,
+     "y": 0.492,
+     "z": 0.786,
+     "timestamp_ms": 3,
+     "vector": [
+      1,
+      0
+     ],
+     "scene_id": "d",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {}
+    },
+    {
+     "x": 0.923,
+     "y": 0.411,
+     "z": 0.527,
+     "timestamp_ms": 4,
+     "vector": [
+      1,
+      0
+     ],
+     "scene_id": "d",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {}
+    },
+    {
+     "x": 0.3,
+     "y": 0.563,
+     "z": 0.684,
+     "timestamp_ms": 5,
+     "vector": [
+      0,
+      1
+     ],
+     "scene_id": "d",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {}
+    }
+   ],
+   "expect": [
+    {
+     "scene_id": "d",
+     "scale_level": "patch",
+     "timestamp_ms": 1,
+     "x": 0.339,
+     "y": 0.615,
+     "z": 0.593,
+     "confidence": 0.8,
+     "vector": [
+      1.0,
+      0.0
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 1,
+      "t_min_ms": 1,
+      "t_max_ms": 1
+     }
+    },
+    {
+     "scene_id": "d",
+     "scale_level": "patch",
+     "timestamp_ms": 3,
+     "x": 0.7483333333333334,
+     "y": 0.36400000000000005,
+     "z": 0.7503333333333333,
+     "confidence": 0.8000000000000002,
+     "vector": [
+      1.0,
+      0.0
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 3,
+      "t_min_ms": 2,
+      "t_max_ms": 4
+     }
+    },
+    {
+     "scene_id": "d",
+     "scale_level": "patch",
+     "timestamp_ms": 5,
+     "x": 0.3,
+     "y": 0.563,
+     "z": 0.684,
+     "confidence": 0.8,
+     "vector": [
+      0.0,
+      1.0
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 1,
+      "t_min_ms": 5,
+      "t_max_ms": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "one_per_scene",
+   "seed": 5,
+   "policy": {
+    "raw_window_epochs": 1,
+    "summary_epoch_ratio": 1,
+    "max_states_per_scene": 1
+   },
+   "states": [
+    {
+     "x": 0.942,
+     "y": 0.567,
+     "z": 0.673,
+     "timestamp_ms": 7,
+     "vector": [
+      0.224,
+      0.924,
+      0.38,
+      0.142
+     ],
+     "scene_id": "m",
+     "scale_level": "frame",
+     "confidence": 0.8,
+     "metadata": {}
+    },
+    {
+     "x": 0.331,
+     "y": 0.262,
+     "z": 0.799,
+     "timestamp_ms": 10,
+     "vector": [
+      0.235,
+      1.13,
+      0.454,
+      0.057
+     ],
+     "scene_id": "m",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {}
+    },
+    {
+     "x": 0.561,
+     "y": 0.517,
+     "z": 0.739,
+     "timestamp_ms": 13,
+     "vector": [
+      -0.185,
+      0.801,
+      0.539,
+      0.207
+     ],
+     "scene_id": "m",
+     "scale_level": "frame",
+     "confidence": 0.8,
+     "metadata": {}
+    },
+    {
+     "x": 0.11,
+     "y": 0.844,
+     "z": 0.922,
+     "timestamp_ms": 16,
+     "vector": [
+      0.229,
+      0.764,
+      0.444,
+      0.171
+     ],
+     "scene_id": "m",
+     "scale_level": "patch",
+     "confidence": 0.8,
+     "metadata": {}
+    }
+   ],
+   "expect": [
+    {
+     "scene_id": "m",
+     "scale_level": "frame",
+     "timestamp_ms": 11,
+     "x": 0.48600000000000004,
+     "y": 0.5475,
+     "z": 0.78325,
+     "confidence": 0.8,
+     "vector": [
+      0.12205075682831093,
+      0.8781345705003126,
+      0.4408871275487892,
+      0.14000653417482187
+     ],
+     "metadata": {
+      "consolidated": true,
+      "source_count": 4,
+      "t_min_ms": 7,
+      "t_max_ms": 16
+     }
+    }
+   ]
+  }
+ ],
+ "long_run": [
+  {
+   "name": "consolidate",
+   "epoch_ms": 1000,
+   "base_ms": 4102444800000,
+   "policy": {
+    "consolidation": {
+     "raw_window_epochs": 3,
+     "summary_epoch_ratio": 4,
+     "max_states_per_scene": 2
+    },
+    "retention": null
+   },
+   "states": [
+    {
+     "key": "c1",
+     "dt_ms": 330,
+     "x": 0.371,
+     "y": 0.591,
+     "z": 0.228,
+     "vector": [
+      0.753,
+      0.381,
+      0.043,
+      0.219
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.54
+    },
+    {
+     "key": "c2",
+     "dt_ms": 890,
+     "x": 0.999,
+     "y": 0.16,
+     "z": 0.547,
+     "vector": [
+      0.303,
+      0.168,
+      0.157,
+      0.808
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.65,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "c3",
+     "dt_ms": 327,
+     "x": 0.55,
+     "y": 0.988,
+     "z": 0.822,
+     "vector": [
+      0.341,
+      -0.057,
+      -0.024,
+      0.907
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.87
+    },
+    {
+     "key": "c4",
+     "dt_ms": 618,
+     "x": 0.22,
+     "y": 0.036,
+     "z": 0.953,
+     "vector": [
+      0.216,
+      0.111,
+      0.009,
+      1.157
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.69,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "c5",
+     "dt_ms": 1808,
+     "x": 0.779,
+     "y": 0.527,
+     "z": 0.46,
+     "vector": [
+      0.861,
+      0.105,
+      0.082,
+      0.139
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.55,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c6",
+     "dt_ms": 1143,
+     "x": 0.743,
+     "y": 0.72,
+     "z": 0.537,
+     "vector": [
+      0.752,
+      0.445,
+      -0.121,
+      0.208
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.54
+    },
+    {
+     "key": "c7",
+     "dt_ms": 1376,
+     "x": 0.91,
+     "y": 0.629,
+     "z": 0.414,
+     "vector": [
+      1.131,
+      0.061,
+      -0.199,
+      0.24
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.61
+    },
+    {
+     "key": "c8",
+     "dt_ms": 1706,
+     "x": 0.595,
+     "y": 0.529,
+     "z": 0.723,
+     "vector": [
+      1.02,
+      0.352,
+      0.031,
+      0.029
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.88
+    },
+    {
+     "key": "c9",
+     "dt_ms": 1610,
+     "x": 0.312,
+     "y": 0.683,
+     "z": 0.236,
+     "vector": [
+      0.078,
+      0.852,
+      0.207,
+      0.11
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.52
+    },
+    {
+     "key": "c10",
+     "dt_ms": 1001,
+     "x": 0.983,
+     "y": 0.303,
+     "z": 0.486,
+     "vector": [
+      0.01,
+      0.211,
+      0.093,
+      0.832
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.99,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "c11",
+     "dt_ms": 2476,
+     "x": 0.861,
+     "y": 0.813,
+     "z": 0.146,
+     "vector": [
+      0.798,
+      0.149,
+      -0.113,
+      0.164
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.88,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "c12",
+     "dt_ms": 2299,
+     "x": 0.2,
+     "y": 0.195,
+     "z": 0.262,
+     "vector": [
+      1.175,
+      0.125,
+      -0.152,
+      0.239
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.66
+    },
+    {
+     "key": "c13",
+     "dt_ms": 2821,
+     "x": 0.02,
+     "y": 0.197,
+     "z": 0.193,
+     "vector": [
+      0.878,
+      0.028,
+      0.074,
+      0.213
+     ],
+     "scene_id": "dock",
+     "scale_level": "sequence",
+     "confidence": 0.96,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c14",
+     "dt_ms": 2677,
+     "x": 0.094,
+     "y": 0.652,
+     "z": 0.338,
+     "vector": [
+      -0.05,
+      1.027,
+      0.084,
+      0.026
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.85
+    },
+    {
+     "key": "c15",
+     "dt_ms": 2509,
+     "x": 0.971,
+     "y": 0.008,
+     "z": 0.739,
+     "vector": [
+      0.136,
+      0.842,
+      0.473,
+      0.069
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.97
+    },
+    {
+     "key": "c16",
+     "dt_ms": 2354,
+     "x": 0.173,
+     "y": 0.848,
+     "z": 0.027,
+     "vector": [
+      0.249,
+      1.162,
+      0.059,
+      0.151
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.63
+    },
+    {
+     "key": "c17",
+     "dt_ms": 3254,
+     "x": 0.177,
+     "y": 0.466,
+     "z": 0.047,
+     "vector": [
+      -0.08,
+      0.948,
+      0.05,
+      -0.137
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.65
+    },
+    {
+     "key": "c18",
+     "dt_ms": 4317,
+     "x": 0.374,
+     "y": 0.911,
+     "z": 0.594,
+     "vector": [
+      0.935,
+      0.289,
+      -0.051,
+      -0.015
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.6
+    },
+    {
+     "key": "c19",
+     "dt_ms": 4997,
+     "x": 0.238,
+     "y": 0.929,
+     "z": 0.053,
+     "vector": [
+      0.778,
+      0.431,
+      -0.165,
+      0.166
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.53,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c20",
+     "dt_ms": 4827,
+     "x": 0.267,
+     "y": 0.746,
+     "z": 0.095,
+     "vector": [
+      1.119,
+      -0.033,
+      0.228,
+      -0.076
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.97
+    },
+    {
+     "key": "c21",
+     "dt_ms": 4738,
+     "x": 0.237,
+     "y": 0.915,
+     "z": 0.26,
+     "vector": [
+      0.234,
+      0.851,
+      0.398,
+      -0.205
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.62
+    },
+    {
+     "key": "c22",
+     "dt_ms": 4741,
+     "x": 0.757,
+     "y": 0.822,
+     "z": 0.623,
+     "vector": [
+      -0.052,
+      0.831,
+      0.12,
+      0.023
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 1.0,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "c23",
+     "dt_ms": 4673,
+     "x": 0.535,
+     "y": 0.847,
+     "z": 0.161,
+     "vector": [
+      -0.241,
+      0.94,
+      0.474,
+      0.079
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.7
+    },
+    {
+     "key": "c24",
+     "dt_ms": 4810,
+     "x": 0.251,
+     "y": 0.632,
+     "z": 0.033,
+     "vector": [
+      -0.232,
+      0.857,
+      0.053,
+      -0.023
+     ],
+     "scene_id": "hall",
+     "scale_level": "sequence",
+     "confidence": 0.97,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c25",
+     "dt_ms": 4077,
+     "x": 0.961,
+     "y": 0.425,
+     "z": 0.988,
+     "vector": [
+      0.374,
+      0.246,
+      0.06,
+      1.217
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.5
+    },
+    {
+     "key": "c26",
+     "dt_ms": 4198,
+     "x": 0.747,
+     "y": 0.936,
+     "z": 0.358,
+     "vector": [
+      0.436,
+      0.184,
+      0.036,
+      1.216
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.64
+    },
+    {
+     "key": "c27",
+     "dt_ms": 4640,
+     "x": 0.13,
+     "y": 0.296,
+     "z": 0.209,
+     "vector": [
+      0.17,
+      -0.138,
+      0.239,
+      0.875
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.69
+    },
+    {
+     "key": "c28",
+     "dt_ms": 4646,
+     "x": 0.128,
+     "y": 0.261,
+     "z": 0.729,
+     "vector": [
+      -0.041,
+      -0.079,
+      -0.114,
+      1.138
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.79,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "c29",
+     "dt_ms": 5628,
+     "x": 0.072,
+     "y": 0.57,
+     "z": 0.203,
+     "vector": [
+      0.807,
+      -0.013,
+      -0.246,
+      -0.104
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.66
+    },
+    {
+     "key": "c30",
+     "dt_ms": 5155,
+     "x": 0.739,
+     "y": 0.796,
+     "z": 0.717,
+     "vector": [
+      1.233,
+      0.132,
+      0.03,
+      0.14
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.71
+    },
+    {
+     "key": "c31",
+     "dt_ms": 5653,
+     "x": 0.131,
+     "y": 0.19,
+     "z": 0.953,
+     "vector": [
+      0.984,
+      -0.007,
+      0.043,
+      0.193
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.85,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "c32",
+     "dt_ms": 5484,
+     "x": 0.598,
+     "y": 0.9,
+     "z": 0.533,
+     "vector": [
+      0.054,
+      1.087,
+      0.442,
+      -0.052
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.72
+    },
+    {
+     "key": "c33",
+     "dt_ms": 5533,
+     "x": 0.783,
+     "y": 0.664,
+     "z": 0.575,
+     "vector": [
+      0.04,
+      0.848,
+      0.051,
+      -0.061
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.51
+    },
+    {
+     "key": "c34",
+     "dt_ms": 5097,
+     "x": 0.265,
+     "y": 0.771,
+     "z": 0.034,
+     "vector": [
+      0.247,
+      -0.027,
+      0.079,
+      0.832
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.55
+    },
+    {
+     "key": "c35",
+     "dt_ms": 5832,
+     "x": 0.815,
+     "y": 0.266,
+     "z": 0.34,
+     "vector": [
+      0.226,
+      0.023,
+      0.099,
+      0.78
+     ],
+     "scene_id": "lab",
+     "scale_level": "sequence",
+     "confidence": 0.72,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "c36",
+     "dt_ms": 5985,
+     "x": 0.242,
+     "y": 0.178,
+     "z": 0.91,
+     "vector": [
+      0.447,
+      0.163,
+      -0.053,
+      0.931
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.59,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c37",
+     "dt_ms": 5136,
+     "x": 0.789,
+     "y": 0.341,
+     "z": 0.306,
+     "vector": [
+      0.01,
+      0.027,
+      -0.233,
+      0.918
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.93
+    },
+    {
+     "key": "c38",
+     "dt_ms": 6199,
+     "x": 0.102,
+     "y": 0.073,
+     "z": 0.004,
+     "vector": [
+      1.201,
+      0.224,
+      0.2,
+      0.06
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.74
+    },
+    {
+     "key": "c39",
+     "dt_ms": 6220,
+     "x": 0.645,
+     "y": 0.158,
+     "z": 0.602,
+     "vector": [
+      0.819,
+      0.404,
+      -0.039,
+      0.246
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.77,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "c40",
+     "dt_ms": 6059,
+     "x": 0.917,
+     "y": 0.871,
+     "z": 0.643,
+     "vector": [
+      0.913,
+      0.333,
+      -0.044,
+      0.006
+     ],
+     "scene_id": "dock",
+     "scale_level": "sequence",
+     "confidence": 0.83
+    },
+    {
+     "key": "c41",
+     "dt_ms": 6926,
+     "x": 0.578,
+     "y": 0.128,
+     "z": 0.461,
+     "vector": [
+      0.762,
+      -0.033,
+      -0.018,
+      0.017
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.78
+    },
+    {
+     "key": "c42",
+     "dt_ms": 7726,
+     "x": 0.295,
+     "y": 0.781,
+     "z": 0.163,
+     "vector": [
+      0.064,
+      1.065,
+      0.167,
+      -0.209
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.72
+    },
+    {
+     "key": "c43",
+     "dt_ms": 7157,
+     "x": 0.996,
+     "y": 0.999,
+     "z": 0.803,
+     "vector": [
+      0.037,
+      1.017,
+      0.26,
+      0.186
+     ],
+     "scene_id": "hall",
+     "scale_level": "sequence",
+     "confidence": 0.66
+    },
+    {
+     "key": "c44",
+     "dt_ms": 7569,
+     "x": 0.673,
+     "y": 0.313,
+     "z": 0.358,
+     "vector": [
+      0.042,
+      -0.183,
+      0.202,
+      0.791
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.56
+    },
+    {
+     "key": "c45",
+     "dt_ms": 7434,
+     "x": 0.988,
+     "y": 0.402,
+     "z": 0.2,
+     "vector": [
+      0.149,
+      -0.042,
+      -0.142,
+      1.125
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.89,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c46",
+     "dt_ms": 8959,
+     "x": 0.848,
+     "y": 0.445,
+     "z": 0.465,
+     "vector": [
+      1.106,
+      0.233,
+      -0.111,
+      -0.055
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 1.0
+    },
+    {
+     "key": "c47",
+     "dt_ms": 8095,
+     "x": 0.075,
+     "y": 0.66,
+     "z": 0.952,
+     "vector": [
+      0.217,
+      0.058,
+      0.221,
+      0.807
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.7
+    },
+    {
+     "key": "c48",
+     "dt_ms": 8512,
+     "x": 0.394,
+     "y": 0.741,
+     "z": 0.926,
+     "vector": [
+      0.299,
+      -0.154,
+      -0.167,
+      1.074
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.85
+    },
+    {
+     "key": "c49",
+     "dt_ms": 8265,
+     "x": 0.288,
+     "y": 0.779,
+     "z": 0.47,
+     "vector": [
+      -0.044,
+      0.199,
+      0.147,
+      1.225
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.88
+    },
+    {
+     "key": "c50",
+     "dt_ms": 8953,
+     "x": 0.785,
+     "y": 0.513,
+     "z": 0.663,
+     "vector": [
+      0.095,
+      0.239,
+      -0.053,
+      1.069
+     ],
+     "scene_id": "lab",
+     "scale_level": "sequence",
+     "confidence": 0.68
+    },
+    {
+     "key": "c51",
+     "dt_ms": 9277,
+     "x": 0.44,
+     "y": 0.749,
+     "z": 0.819,
+     "vector": [
+      1.18,
+      0.378,
+      -0.027,
+      0.191
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.76,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "c52",
+     "dt_ms": 9685,
+     "x": 0.056,
+     "y": 0.204,
+     "z": 0.342,
+     "vector": [
+      1.217,
+      0.431,
+      -0.067,
+      0.24
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.69,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "c53",
+     "dt_ms": 9048,
+     "x": 0.607,
+     "y": 0.134,
+     "z": 0.635,
+     "vector": [
+      0.766,
+      0.05,
+      -0.018,
+      0.15
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.99
+    },
+    {
+     "key": "c54",
+     "dt_ms": 9844,
+     "x": 0.344,
+     "y": 0.143,
+     "z": 0.061,
+     "vector": [
+      0.421,
+      -0.121,
+      -0.186,
+      1.194
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.82
+    },
+    {
+     "key": "c55",
+     "dt_ms": 10654,
+     "x": 0.155,
+     "y": 0.586,
+     "z": 0.226,
+     "vector": [
+      0.901,
+      0.368,
+      0.219,
+      0.015
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.87,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c56",
+     "dt_ms": 10257,
+     "x": 0.054,
+     "y": 0.854,
+     "z": 0.191,
+     "vector": [
+      0.839,
+      0.172,
+      -0.11,
+      -0.018
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.55
+    },
+    {
+     "key": "c57",
+     "dt_ms": 10165,
+     "x": 0.898,
+     "y": 0.804,
+     "z": 0.575,
+     "vector": [
+      1.101,
+      0.441,
+      0.227,
+      -0.097
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.91
+    },
+    {
+     "key": "c58",
+     "dt_ms": 10245,
+     "x": 0.505,
+     "y": 0.0,
+     "z": 0.707,
+     "vector": [
+      0.301,
+      -0.192,
+      0.196,
+      1.171
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.96
+    },
+    {
+     "key": "c59",
+     "dt_ms": 11966,
+     "x": 0.649,
+     "y": 0.584,
+     "z": 0.41,
+     "vector": [
+      0.807,
+      0.162,
+      -0.233,
+      -0.199
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.7
+    },
+    {
+     "key": "c60",
+     "dt_ms": 11366,
+     "x": 0.557,
+     "y": 0.332,
+     "z": 0.584,
+     "vector": [
+      -0.134,
+      0.78,
+      0.294,
+      -0.028
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.69
+    },
+    {
+     "key": "c61",
+     "dt_ms": 11665,
+     "x": 0.001,
+     "y": 0.922,
+     "z": 0.983,
+     "vector": [
+      0.056,
+      -0.225,
+      -0.061,
+      0.832
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.95
+    },
+    {
+     "key": "c62",
+     "dt_ms": 12189,
+     "x": 0.918,
+     "y": 0.193,
+     "z": 0.957,
+     "vector": [
+      0.005,
+      1.022,
+      0.294,
+      0.059
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.55
+    },
+    {
+     "key": "c63",
+     "dt_ms": 12055,
+     "x": 0.598,
+     "y": 0.258,
+     "z": 0.714,
+     "vector": [
+      0.414,
+      -0.225,
+      -0.128,
+      0.828
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.83
+    },
+    {
+     "key": "c64",
+     "dt_ms": 12045,
+     "x": 0.988,
+     "y": 0.971,
+     "z": 0.021,
+     "vector": [
+      0.19,
+      -0.228,
+      -0.104,
+      1.127
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.68
+    },
+    {
+     "key": "c65",
+     "dt_ms": 12227,
+     "x": 0.895,
+     "y": 0.078,
+     "z": 0.368,
+     "vector": [
+      0.383,
+      -0.154,
+      0.025,
+      1.082
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.87
+    },
+    {
+     "key": "c66",
+     "dt_ms": 12929,
+     "x": 0.045,
+     "y": 0.284,
+     "z": 0.371,
+     "vector": [
+      0.009,
+      0.209,
+      0.031,
+      0.776
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.76
+    },
+    {
+     "key": "c67",
+     "dt_ms": 13454,
+     "x": 0.377,
+     "y": 0.102,
+     "z": 0.592,
+     "vector": [
+      0.133,
+      1.066,
+      0.079,
+      -0.045
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.66
+    },
+    {
+     "key": "c68",
+     "dt_ms": 13638,
+     "x": 0.065,
+     "y": 0.122,
+     "z": 0.091,
+     "vector": [
+      0.129,
+      0.948,
+      0.272,
+      -0.147
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.59
+    },
+    {
+     "key": "c69",
+     "dt_ms": 13745,
+     "x": 0.59,
+     "y": 0.071,
+     "z": 0.034,
+     "vector": [
+      -0.006,
+      0.773,
+      0.533,
+      0.098
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.92
+    },
+    {
+     "key": "c70",
+     "dt_ms": 14668,
+     "x": 0.905,
+     "y": 0.455,
+     "z": 0.644,
+     "vector": [
+      0.972,
+      0.017,
+      0.091,
+      -0.151
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.75
+    },
+    {
+     "key": "c71",
+     "dt_ms": 15787,
+     "x": 0.659,
+     "y": 0.165,
+     "z": 0.809,
+     "vector": [
+      1.174,
+      0.053,
+      0.105,
+      -0.125
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.54
+    },
+    {
+     "key": "c72",
+     "dt_ms": 15964,
+     "x": 0.965,
+     "y": 0.284,
+     "z": 0.557,
+     "vector": [
+      1.119,
+      0.318,
+      -0.204,
+      0.214
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.51
+    },
+    {
+     "key": "c73",
+     "dt_ms": 15570,
+     "x": 0.351,
+     "y": 0.074,
+     "z": 0.563,
+     "vector": [
+      0.972,
+      -0.026,
+      -0.101,
+      0.022
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.81
+    },
+    {
+     "key": "c74",
+     "dt_ms": 15165,
+     "x": 0.211,
+     "y": 0.861,
+     "z": 0.253,
+     "vector": [
+      -0.023,
+      0.804,
+      0.095,
+      -0.193
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.81,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "c75",
+     "dt_ms": 15156,
+     "x": 0.117,
+     "y": 0.824,
+     "z": 0.113,
+     "vector": [
+      0.044,
+      0.203,
+      0.183,
+      0.932
+     ],
+     "scene_id": "lab",
+     "scale_level": "sequence",
+     "confidence": 0.9
+    },
+    {
+     "key": "c76",
+     "dt_ms": 15631,
+     "x": 0.363,
+     "y": 0.426,
+     "z": 0.434,
+     "vector": [
+      -0.021,
+      -0.19,
+      0.111,
+      1.182
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.65,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c77",
+     "dt_ms": 15354,
+     "x": 0.807,
+     "y": 0.073,
+     "z": 0.041,
+     "vector": [
+      0.05,
+      0.092,
+      0.001,
+      0.952
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.97
+    },
+    {
+     "key": "c78",
+     "dt_ms": 15318,
+     "x": 0.2,
+     "y": 0.748,
+     "z": 0.605,
+     "vector": [
+      0.308,
+      -0.22,
+      -0.234,
+      1.189
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.78
+    },
+    {
+     "key": "c79",
+     "dt_ms": 5178,
+     "x": 0.608,
+     "y": 0.141,
+     "z": 0.996,
+     "vector": [
+      1.043,
+      0.398,
+      0.188,
+      -0.043
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.9
+    },
+    {
+     "key": "c80",
+     "dt_ms": 5914,
+     "x": 0.592,
+     "y": 0.228,
+     "z": 0.742,
+     "vector": [
+      1.019,
+      0.423,
+      0.094,
+      0.118
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.9
+    },
+    {
+     "key": "c81",
+     "dt_ms": 16836,
+     "x": 0.326,
+     "y": 0.079,
+     "z": 0.186,
+     "vector": [
+      1.213,
+      0.025,
+      -0.038,
+      -0.089
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.63
+    },
+    {
+     "key": "c82",
+     "dt_ms": 16201,
+     "x": 0.85,
+     "y": 0.156,
+     "z": 0.452,
+     "vector": [
+      0.227,
+      0.809,
+      0.39,
+      -0.015
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.5,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c83",
+     "dt_ms": 16522,
+     "x": 0.699,
+     "y": 0.376,
+     "z": 0.603,
+     "vector": [
+      0.038,
+      0.099,
+      -0.068,
+      1.043
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.5,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "c84",
+     "dt_ms": 17310,
+     "x": 0.979,
+     "y": 0.403,
+     "z": 0.776,
+     "vector": [
+      1.128,
+      0.409,
+      -0.06,
+      0.023
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.86
+    },
+    {
+     "key": "c85",
+     "dt_ms": 17833,
+     "x": 0.669,
+     "y": 0.071,
+     "z": 0.357,
+     "vector": [
+      -0.062,
+      1.116,
+      0.484,
+      0.176
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.98,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "c86",
+     "dt_ms": 17148,
+     "x": 0.762,
+     "y": 0.31,
+     "z": 0.57,
+     "vector": [
+      -0.082,
+      1.188,
+      0.385,
+      -0.042
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.51
+    },
+    {
+     "key": "c87",
+     "dt_ms": 17136,
+     "x": 0.483,
+     "y": 0.055,
+     "z": 0.801,
+     "vector": [
+      0.235,
+      1.173,
+      0.333,
+      0.116
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.53,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "c88",
+     "dt_ms": 17409,
+     "x": 0.721,
+     "y": 0.381,
+     "z": 0.822,
+     "vector": [
+      -0.057,
+      0.861,
+      0.225,
+      -0.183
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.9
+    },
+    {
+     "key": "c89",
+     "dt_ms": 17627,
+     "x": 0.844,
+     "y": 0.785,
+     "z": 0.461,
+     "vector": [
+      0.192,
+      0.244,
+      0.13,
+      1.041
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.66
+    },
+    {
+     "key": "c90",
+     "dt_ms": 17408,
+     "x": 0.425,
+     "y": 0.745,
+     "z": 0.21,
+     "vector": [
+      0.126,
+      0.089,
+      -0.049,
+      1.175
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.73
+    },
+    {
+     "key": "c91",
+     "dt_ms": 17873,
+     "x": 0.994,
+     "y": 0.329,
+     "z": 0.2,
+     "vector": [
+      0.062,
+      -0.182,
+      0.03,
+      0.909
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.71
+    },
+    {
+     "key": "c92",
+     "dt_ms": 18107,
+     "x": 0.457,
+     "y": 0.329,
+     "z": 0.932,
+     "vector": [
+      0.854,
+      0.013,
+      0.221,
+      -0.179
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.75,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c93",
+     "dt_ms": 18344,
+     "x": 0.038,
+     "y": 0.411,
+     "z": 0.59,
+     "vector": [
+      0.785,
+      0.079,
+      -0.196,
+      0.245
+     ],
+     "scene_id": "dock",
+     "scale_level": "sequence",
+     "confidence": 0.51
+    },
+    {
+     "key": "c94",
+     "dt_ms": 18825,
+     "x": 0.638,
+     "y": 0.413,
+     "z": 0.969,
+     "vector": [
+      0.036,
+      1.192,
+      0.109,
+      -0.174
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.96
+    },
+    {
+     "key": "c95",
+     "dt_ms": 18950,
+     "x": 0.597,
+     "y": 0.376,
+     "z": 0.53,
+     "vector": [
+      0.439,
+      0.24,
+      0.206,
+      0.854
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.8
+    },
+    {
+     "key": "c96",
+     "dt_ms": 18308,
+     "x": 0.181,
+     "y": 0.769,
+     "z": 0.934,
+     "vector": [
+      0.197,
+      0.192,
+      -0.155,
+      1.169
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.98
+    },
+    {
+     "key": "c97",
+     "dt_ms": 19722,
+     "x": 0.989,
+     "y": 0.681,
+     "z": 0.376,
+     "vector": [
+      0.179,
+      0.832,
+      0.538,
+      0.103
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.67
+    },
+    {
+     "key": "c98",
+     "dt_ms": 19091,
+     "x": 0.612,
+     "y": 0.646,
+     "z": 0.839,
+     "vector": [
+      -0.03,
+      0.885,
+      0.503,
+      0.088
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.55
+    },
+    {
+     "key": "c99",
+     "dt_ms": 19564,
+     "x": 0.914,
+     "y": 0.958,
+     "z": 0.045,
+     "vector": [
+      0.179,
+      -0.014,
+      0.182,
+      0.816
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.62,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "c100",
+     "dt_ms": 19591,
+     "x": 0.198,
+     "y": 0.82,
+     "z": 0.396,
+     "vector": [
+      0.188,
+      0.126,
+      -0.091,
+      1.062
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.84
+    },
+    {
+     "key": "c101",
+     "dt_ms": 20782,
+     "x": 0.097,
+     "y": 0.529,
+     "z": 0.753,
+     "vector": [
+      1.11,
+      0.09,
+      0.183,
+      -0.047
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.7
+    },
+    {
+     "key": "c102",
+     "dt_ms": 20798,
+     "x": 0.441,
+     "y": 0.896,
+     "z": 0.929,
+     "vector": [
+      0.762,
+      0.433,
+      -0.055,
+      -0.231
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.63,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c103",
+     "dt_ms": 20426,
+     "x": 0.335,
+     "y": 0.854,
+     "z": 0.475,
+     "vector": [
+      -0.078,
+      1.122,
+      0.299,
+      0.153
+     ],
+     "scene_id": "hall",
+     "scale_level": "sequence",
+     "confidence": 0.65,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "c104",
+     "dt_ms": 20261,
+     "x": 0.258,
+     "y": 0.487,
+     "z": 0.279,
+     "vector": [
+      0.375,
+      -0.169,
+      0.246,
+      0.813
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.93
+    },
+    {
+     "key": "c105",
+     "dt_ms": 20021,
+     "x": 0.7,
+     "y": 0.357,
+     "z": 0.5,
+     "vector": [
+      0.111,
+      0.101,
+      0.186,
+      0.804
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.85
+    },
+    {
+     "key": "c106",
+     "dt_ms": 20258,
+     "x": 0.125,
+     "y": 0.104,
+     "z": 0.928,
+     "vector": [
+      0.419,
+      0.108,
+      -0.125,
+      0.792
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.67,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c107",
+     "dt_ms": 21149,
+     "x": 0.095,
+     "y": 0.616,
+     "z": 0.891,
+     "vector": [
+      0.814,
+      0.096,
+      -0.094,
+      -0.005
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.63,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "c108",
+     "dt_ms": 21541,
+     "x": 0.214,
+     "y": 0.597,
+     "z": 0.673,
+     "vector": [
+      0.785,
+      0.288,
+      -0.126,
+      -0.197
+     ],
+     "scene_id": "dock",
+     "scale_level": "sequence",
+     "confidence": 0.55
+    },
+    {
+     "key": "c109",
+     "dt_ms": 21269,
+     "x": 0.668,
+     "y": 0.771,
+     "z": 0.179,
+     "vector": [
+      -0.044,
+      0.802,
+      0.156,
+      0.158
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.84
+    },
+    {
+     "key": "c110",
+     "dt_ms": 21581,
+     "x": 0.216,
+     "y": 0.215,
+     "z": 0.554,
+     "vector": [
+      0.181,
+      0.81,
+      0.23,
+      0.146
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.74
+    },
+    {
+     "key": "c111",
+     "dt_ms": 21746,
+     "x": 0.874,
+     "y": 0.309,
+     "z": 0.675,
+     "vector": [
+      -0.12,
+      0.948,
+      0.338,
+      0.2
+     ],
+     "scene_id": "hall",
+     "scale_level": "sequence",
+     "confidence": 0.64
+    },
+    {
+     "key": "c112",
+     "dt_ms": 21884,
+     "x": 0.463,
+     "y": 0.349,
+     "z": 0.93,
+     "vector": [
+      0.023,
+      0.088,
+      0.133,
+      0.815
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.79,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "c113",
+     "dt_ms": 22865,
+     "x": 0.981,
+     "y": 0.301,
+     "z": 0.873,
+     "vector": [
+      0.851,
+      0.173,
+      0.246,
+      0.092
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.92
+    },
+    {
+     "key": "c114",
+     "dt_ms": 22503,
+     "x": 0.975,
+     "y": 0.556,
+     "z": 0.407,
+     "vector": [
+      0.89,
+      0.198,
+      -0.184,
+      0.248
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.61,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "c115",
+     "dt_ms": 22686,
+     "x": 0.016,
+     "y": 0.33,
+     "z": 0.232,
+     "vector": [
+      0.79,
+      0.244,
+      0.192,
+      0.149
+     ],
+     "scene_id": "dock",
+     "scale_level": "sequence",
+     "confidence": 0.53
+    },
+    {
+     "key": "c116",
+     "dt_ms": 22785,
+     "x": 0.189,
+     "y": 0.708,
+     "z": 0.253,
+     "vector": [
+      0.787,
+      0.281,
+      -0.104,
+      0.168
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.85
+    },
+    {
+     "key": "c117",
+     "dt_ms": 22354,
+     "x": 0.747,
+     "y": 0.936,
+     "z": 0.551,
+     "vector": [
+      0.386,
+      -0.219,
+      0.22,
+      1.144
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.6
+    },
+    {
+     "key": "c118",
+     "dt_ms": 22037,
+     "x": 0.95,
+     "y": 0.706,
+     "z": 0.826,
+     "vector": [
+      0.367,
+      -0.083,
+      0.009,
+      0.934
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.51
+    },
+    {
+     "key": "c119",
+     "dt_ms": 22347,
+     "x": 0.997,
+     "y": 0.424,
+     "z": 0.15,
+     "vector": [
+      0.183,
+      -0.119,
+      0.184,
+      0.833
+     ],
+     "scene_id": "lab",
+     "scale_level": "sequence",
+     "confidence": 0.91
+    },
+    {
+     "key": "c120",
+     "dt_ms": 23165,
+     "x": 0.507,
+     "y": 0.217,
+     "z": 0.978,
+     "vector": [
+      1.233,
+      0.131,
+      0.021,
+      0.204
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.89
+    },
+    {
+     "key": "c121",
+     "dt_ms": 23324,
+     "x": 0.417,
+     "y": 0.004,
+     "z": 0.693,
+     "vector": [
+      1.19,
+      0.045,
+      0.07,
+      -0.186
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.74
+    },
+    {
+     "key": "c122",
+     "dt_ms": 23326,
+     "x": 0.108,
+     "y": 0.387,
+     "z": 0.824,
+     "vector": [
+      0.253,
+      -0.006,
+      0.151,
+      1.134
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.94,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "c123",
+     "dt_ms": 23754,
+     "x": 0.575,
+     "y": 0.942,
+     "z": 0.156,
+     "vector": [
+      0.41,
+      0.243,
+      -0.03,
+      0.781
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.68
+    }
+   ],
+   "writes": [
+    [
+     "c1",
+     "c2",
+     "c3",
+     "c4"
+    ],
+    [
+     "c5",
+     "c6",
+     "c7",
+     "c8",
+     "c9",
+     "c10"
+    ],
+    [
+     "c11",
+     "c12",
+     "c13",
+     "c14",
+     "c15",
+     "c16"
+    ],
+    [
+     "c17"
+    ],
+    [
+     "c18",
+     "c19",
+     "c20",
+     "c21",
+     "c22",
+     "c23",
+     "c24",
+     "c25",
+     "c26",
+     "c27",
+     "c28"
+    ],
+    [
+     "c29",
+     "c30",
+     "c31",
+     "c32",
+     "c33",
+     "c34",
+     "c35",
+     "c36",
+     "c37"
+    ],
+    [
+     "c38",
+     "c39",
+     "c40",
+     "c41"
+    ],
+    [
+     "c42",
+     "c43",
+     "c44",
+     "c45"
+    ],
+    [
+     "c46",
+     "c47",
+     "c48",
+     "c49",
+     "c50"
+    ],
+    [
+     "c51",
+     "c52",
+     "c53",
+     "c54"
+    ],
+    [
+     "c55",
+     "c56",
+     "c57",
+     "c58"
+    ],
+    [
+     "c59",
+     "c60",
+     "c61"
+    ],
+    [
+     "c62",
+     "c63",
+     "c64",
+     "c65",
+     "c66"
+    ],
+    [
+     "c67",
+     "c68",
+     "c69"
+    ],
+    [
+     "c70"
+    ],
+    [
+     "c71",
+     "c72",
+     "c73",
+     "c74",
+     "c75",
+     "c76",
+     "c77",
+     "c78",
+     "c79",
+     "c80"
+    ],
+    [
+     "c81",
+     "c82",
+     "c83"
+    ],
+    [
+     "c84",
+     "c85",
+     "c86",
+     "c87",
+     "c88",
+     "c89",
+     "c90",
+     "c91"
+    ],
+    [
+     "c92",
+     "c93",
+     "c94",
+     "c95",
+     "c96"
+    ],
+    [
+     "c97",
+     "c98",
+     "c99",
+     "c100"
+    ],
+    [
+     "c101",
+     "c102",
+     "c103",
+     "c104",
+     "c105",
+     "c106"
+    ],
+    [
+     "c107",
+     "c108",
+     "c109",
+     "c110",
+     "c111",
+     "c112"
+    ],
+    [
+     "c113",
+     "c114",
+     "c115",
+     "c116",
+     "c117",
+     "c118",
+     "c119"
+    ],
+    [
+     "c120",
+     "c121",
+     "c122",
+     "c123"
+    ]
+   ],
+   "queries": [
+    {
+     "vector": [
+      1,
+      0.2,
+      0,
+      0
+     ],
+     "limit": 6,
+     "expect": [
+      "summary:dock:4102444817496",
+      "summary:dock:4102444809994",
+      "c107",
+      "summary:dock:4102444806026",
+      "summary:dock:4102444805679",
+      "c120"
+     ]
+    },
+    {
+     "vector": [
+      0.2,
+      0,
+      0,
+      1
+     ],
+     "limit": 4,
+     "expect": [
+      "summary:lab:4102444818394",
+      "summary:lab:4102444800613",
+      "summary:lab:4102444806726",
+      "c122"
+     ]
+    }
+   ],
+   "expect": {
+    "counts": [
+     [
+      4,
+      0
+     ],
+     [
+      10,
+      0
+     ],
+     [
+      16,
+      0
+     ],
+     [
+      13,
+      3
+     ],
+     [
+      18,
+      5
+     ],
+     [
+      21,
+      6
+     ],
+     [
+      24,
+      6
+     ],
+     [
+      17,
+      12
+     ],
+     [
+      13,
+      12
+     ],
+     [
+      13,
+      12
+     ],
+     [
+      13,
+      12
+     ],
+     [
+      11,
+      15
+     ],
+     [
+      12,
+      16
+     ],
+     [
+      11,
+      16
+     ],
+     [
+      9,
+      17
+     ],
+     [
+      12,
+      20
+     ],
+     [
+      12,
+      21
+     ],
+     [
+      19,
+      22
+     ],
+     [
+      16,
+      23
+     ],
+     [
+      17,
+      26
+     ],
+     [
+      15,
+      29
+     ],
+     [
+      16,
+      29
+     ],
+     [
+      19,
+      29
+     ],
+     [
+      17,
+      34
+     ]
+    ],
+    "raw": [
+     "c107",
+     "c108",
+     "c109",
+     "c110",
+     "c111",
+     "c112",
+     "c113",
+     "c114",
+     "c115",
+     "c116",
+     "c117",
+     "c118",
+     "c119",
+     "c120",
+     "c121",
+     "c122",
+     "c123"
+    ],
+    "summaries": [
+     {
+      "scene_id": "dock",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444801982,
+      "x": 0.5661249999999999,
+      "y": 0.5504166666666667,
+      "z": 0.32895833333333335,
+      "confidence": 0.7820833333333334,
+      "vector": [
+       0.9610757886030534,
+       0.19485801625435467,
+       -0.030639612210427658,
+       0.1934551530097637
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 7,
+       "t_min_ms": 4102444800330,
+       "t_max_ms": 4102444802821
+      }
+     },
+     {
+      "scene_id": "dock",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444802299,
+      "x": 0.2,
+      "y": 0.195,
+      "z": 0.262,
+      "confidence": 0.66,
+      "vector": [
+       0.9669963119295011,
+       0.1028719480776065,
+       -0.1250922888623695,
+       0.1966911647243836
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444802299,
+       "t_max_ms": 4102444802299
+      }
+     },
+     {
+      "scene_id": "dock",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444805679,
+      "x": 0.5515833333333333,
+      "y": 0.27729166666666666,
+      "z": 0.6940833333333334,
+      "confidence": 0.8445833333333334,
+      "vector": [
+       0.9332197038687775,
+       0.3471213245975493,
+       0.07797905849607169,
+       0.05026964050777029
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 7,
+       "t_min_ms": 4102444804997,
+       "t_max_ms": 4102444806220
+      }
+     },
+     {
+      "scene_id": "dock",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444806026,
+      "x": 0.4874166666666666,
+      "y": 0.36641666666666667,
+      "z": 0.56625,
+      "confidence": 0.7808333333333333,
+      "vector": [
+       0.997696551760396,
+       0.024908308367303855,
+       0.017598001103663323,
+       0.060592715212724954
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 5,
+       "t_min_ms": 4102444804317,
+       "t_max_ms": 4102444806926
+      }
+     },
+     {
+      "scene_id": "dock",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444809994,
+      "x": 0.4348333333333333,
+      "y": 0.6175,
+      "z": 0.4205,
+      "confidence": 0.8233333333333334,
+      "vector": [
+       0.9518275712795371,
+       0.2993490183255552,
+       0.06428904234756475,
+       0.016773753713981435
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 7,
+       "t_min_ms": 4102444808959,
+       "t_max_ms": 4102444810654
+      }
+     },
+     {
+      "scene_id": "dock",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444811966,
+      "x": 0.649,
+      "y": 0.584,
+      "z": 0.41,
+      "confidence": 0.7,
+      "vector": [
+       0.9188370588061062,
+       0.18445056199081686,
+       -0.2652900058262983,
+       -0.22657815948254664
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444811966,
+       "t_max_ms": 4102444811966
+      }
+     },
+     {
+      "scene_id": "dock",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444815341,
+      "x": 0.6383333333333333,
+      "y": 0.23133333333333336,
+      "z": 0.672,
+      "confidence": 0.7000000000000001,
+      "vector": [
+       0.9961406638787591,
+       0.01405714856018775,
+       0.03035066166404173,
+       -0.08114808487017475
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 3,
+       "t_min_ms": 4102444814668,
+       "t_max_ms": 4102444815787
+      }
+     },
+     {
+      "scene_id": "dock",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444815964,
+      "x": 0.965,
+      "y": 0.284,
+      "z": 0.557,
+      "confidence": 0.51,
+      "vector": [
+       0.9322744039413777,
+       0.26493588959191966,
+       -0.16995887256840128,
+       0.17829018985116607
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444815964,
+       "t_max_ms": 4102444815964
+      }
+     },
+     {
+      "scene_id": "dock",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444817496,
+      "x": 0.44766666666666666,
+      "y": 0.2976666666666667,
+      "z": 0.5173333333333333,
+      "confidence": 0.6666666666666666,
+      "vector": [
+       0.9810262236867794,
+       0.16099374688141965,
+       -0.09226542218935163,
+       0.05617520602685013
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 3,
+       "t_min_ms": 4102444816836,
+       "t_max_ms": 4102444818344
+      }
+     },
+     {
+      "scene_id": "dock",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444818107,
+      "x": 0.457,
+      "y": 0.329,
+      "z": 0.932,
+      "confidence": 0.75,
+      "vector": [
+       0.9486739975746794,
+       0.014441173265188328,
+       0.2454999455082016,
+       -0.19884384726682391
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444818107,
+       "t_max_ms": 4102444818107
+      }
+     },
+     {
+      "scene_id": "dock",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444820782,
+      "x": 0.097,
+      "y": 0.529,
+      "z": 0.753,
+      "confidence": 0.7,
+      "vector": [
+       1.11,
+       0.09,
+       0.183,
+       -0.047
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444820782,
+       "t_max_ms": 4102444820782
+      }
+     },
+     {
+      "scene_id": "dock",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444820798,
+      "x": 0.441,
+      "y": 0.896,
+      "z": 0.929,
+      "confidence": 0.63,
+      "vector": [
+       0.762,
+       0.433,
+       -0.055,
+       -0.231
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444820798,
+       "t_max_ms": 4102444820798
+      }
+     },
+     {
+      "scene_id": "hall",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444802059,
+      "x": 0.6415,
+      "y": 0.34550000000000003,
+      "z": 0.4875,
+      "confidence": 0.745,
+      "vector": [
+       0.11588965535240164,
+       0.9173695147989176,
+       0.3682475029889397,
+       0.09693573975738266
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 2,
+       "t_min_ms": 4102444801610,
+       "t_max_ms": 4102444802509
+      }
+     },
+     {
+      "scene_id": "hall",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444802884,
+      "x": 0.15525,
+      "y": 0.608,
+      "z": 0.11475000000000002,
+      "confidence": 0.6950000000000001,
+      "vector": [
+       0.005175114221493195,
+       0.9978122723161512,
+       0.05904343225323156,
+       -0.029287548819102636
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 3,
+       "t_min_ms": 4102444802354,
+       "t_max_ms": 4102444803254
+      }
+     },
+     {
+      "scene_id": "hall",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444806125,
+      "x": 0.744,
+      "y": 0.94475,
+      "z": 0.587375,
+      "confidence": 0.675,
+      "vector": [
+       0.029434442926488103,
+       0.9431359562850882,
+       0.32465458655771684,
+       0.065019850498578
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 4,
+       "t_min_ms": 4102444804673,
+       "t_max_ms": 4102444807157
+      }
+     },
+     {
+      "scene_id": "hall",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444806440,
+      "x": 0.46924999999999994,
+      "y": 0.7382500000000001,
+      "z": 0.30725,
+      "confidence": 0.73375,
+      "vector": [
+       -0.0018917761178050133,
+       0.9860450116742506,
+       0.11942163993908701,
+       -0.11597468710760175
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 4,
+       "t_min_ms": 4102444804741,
+       "t_max_ms": 4102444807726
+      }
+     },
+     {
+      "scene_id": "hall",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444811366,
+      "x": 0.557,
+      "y": 0.332,
+      "z": 0.584,
+      "confidence": 0.69,
+      "vector": [
+       -0.134,
+       0.78,
+       0.294,
+       -0.028
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444811366,
+       "t_max_ms": 4102444811366
+      }
+     },
+     {
+      "scene_id": "hall",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444813190,
+      "x": 0.5243333333333333,
+      "y": 0.12866666666666668,
+      "z": 0.3606666666666667,
+      "confidence": 0.6866666666666666,
+      "vector": [
+       0.04327601791513038,
+       0.9273915401656456,
+       0.37156518506818986,
+       0.003380938899619564
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 3,
+       "t_min_ms": 4102444812189,
+       "t_max_ms": 4102444813745
+      }
+     },
+     {
+      "scene_id": "hall",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444814309,
+      "x": 0.294,
+      "y": 0.4815,
+      "z": 0.4225,
+      "confidence": 0.7350000000000001,
+      "vector": [
+       0.05518600976516528,
+       0.985765314918209,
+       0.0925278639674698,
+       -0.12907301274867977
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 2,
+       "t_min_ms": 4102444813454,
+       "t_max_ms": 4102444815165
+      }
+     },
+     {
+      "scene_id": "hall",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444818626,
+      "x": 0.7643055555555556,
+      "y": 0.50225,
+      "z": 0.6065833333333334,
+      "confidence": 0.6252777777777778,
+      "vector": [
+       0.07538577635529377,
+       0.8834952522926601,
+       0.45716882451791324,
+       0.06891871870941992
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 7,
+       "t_min_ms": 4102444816201,
+       "t_max_ms": 4102444819722
+      }
+     },
+     {
+      "scene_id": "hall",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444818825,
+      "x": 0.638,
+      "y": 0.413,
+      "z": 0.969,
+      "confidence": 0.96,
+      "vector": [
+       0.02974986152559187,
+       0.985050970514042,
+       0.09007596961915317,
+       -0.14379099737369405
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444818825,
+       "t_max_ms": 4102444818825
+      }
+     },
+     {
+      "scene_id": "hall",
+      "scale_level": "sequence",
+      "timestamp_ms": 4102444820426,
+      "x": 0.335,
+      "y": 0.854,
+      "z": 0.475,
+      "confidence": 0.65,
+      "vector": [
+       -0.078,
+       1.122,
+       0.299,
+       0.153
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444820426,
+       "t_max_ms": 4102444820426
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444800613,
+      "x": 0.49724999999999997,
+      "y": 0.305,
+      "z": 0.81875,
+      "confidence": 0.725,
+      "vector": [
+       0.26753054028626894,
+       0.0774500193623734,
+       0.040123905710243726,
+       0.959593130814024
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 3,
+       "t_min_ms": 4102444800327,
+       "t_max_ms": 4102444800890
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444801001,
+      "x": 0.983,
+      "y": 0.303,
+      "z": 0.486,
+      "confidence": 0.99,
+      "vector": [
+       0.01158184967518835,
+       0.24437702814647416,
+       0.10771120197925164,
+       0.9636098929756707
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444801001,
+       "t_max_ms": 4102444801001
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444805061,
+      "x": 0.548,
+      "y": 0.42925,
+      "z": 0.7915000000000001,
+      "confidence": 0.5800000000000001,
+      "vector": [
+       0.37155426917626416,
+       0.16084164463626752,
+       -0.007890238280670746,
+       0.9143386323170793
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 3,
+       "t_min_ms": 4102444804077,
+       "t_max_ms": 4102444805985
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444806726,
+      "x": 0.7201666666666666,
+      "y": 0.37637499999999996,
+      "z": 0.28175,
+      "confidence": 0.7283333333333334,
+      "vector": [
+       0.11730849276321652,
+       -0.08465707173956213,
+       0.02106107009209982,
+       0.9892564526232218
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 7,
+       "t_min_ms": 4102444804640,
+       "t_max_ms": 4102444807569
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444809448,
+      "x": 0.375375,
+      "y": 0.26758333333333334,
+      "z": 0.6849166666666666,
+      "confidence": 0.8579166666666667,
+      "vector": [
+       0.24523872990437728,
+       -0.06494844375209755,
+       0.1210957880835023,
+       0.9596746714994119
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 6,
+       "t_min_ms": 4102444808095,
+       "t_max_ms": 4102444810245
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444811665,
+      "x": 0.001,
+      "y": 0.922,
+      "z": 0.983,
+      "confidence": 0.95,
+      "vector": [
+       0.06467590786971894,
+       -0.25985855840512073,
+       -0.07045054250094385,
+       0.9608992026358242
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444811665,
+       "t_max_ms": 4102444811665
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444813851,
+      "x": 0.45091666666666663,
+      "y": 0.4690833333333333,
+      "z": 0.5015833333333334,
+      "confidence": 0.7575,
+      "vector": [
+       0.20774841737320646,
+       -0.16022587013282077,
+       -0.06216389503169155,
+       0.9629662069738466
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 6,
+       "t_min_ms": 4102444812045,
+       "t_max_ms": 4102444815631
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "sequence",
+      "timestamp_ms": 4102444815255,
+      "x": 0.462,
+      "y": 0.44849999999999995,
+      "z": 0.077,
+      "confidence": 0.935,
+      "vector": [
+       0.04900639417368437,
+       0.1537966625663499,
+       0.09592740987189281,
+       0.9822132619491633
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 2,
+       "t_min_ms": 4102444815156,
+       "t_max_ms": 4102444815354
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444818394,
+      "x": 0.52225,
+      "y": 0.5862499999999999,
+      "z": 0.39875,
+      "confidence": 0.7224999999999999,
+      "vector": [
+       0.11506271292370787,
+       0.040220981200646225,
+       -0.053136476365761694,
+       0.9911202548860174
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 3,
+       "t_min_ms": 4102444816522,
+       "t_max_ms": 4102444819591
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444818911,
+      "x": 0.6924166666666667,
+      "y": 0.7973333333333333,
+      "z": 0.3224166666666667,
+      "confidence": 0.7225,
+      "vector": [
+       0.23132719910996608,
+       0.09225434765364533,
+       0.11400819674276952,
+       0.9617582821927766
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 5,
+       "t_min_ms": 4102444817408,
+       "t_max_ms": 4102444819564
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "patch",
+      "timestamp_ms": 4102444820141,
+      "x": 0.479,
+      "y": 0.422,
+      "z": 0.3895,
+      "confidence": 0.89,
+      "vector": [
+       0.278642379814232,
+       -0.03898699964478967,
+       0.24768211539042845,
+       0.9270879180238953
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 2,
+       "t_min_ms": 4102444820021,
+       "t_max_ms": 4102444820261
+      }
+     },
+     {
+      "scene_id": "lab",
+      "scale_level": "frame",
+      "timestamp_ms": 4102444820258,
+      "x": 0.125,
+      "y": 0.104,
+      "z": 0.928,
+      "confidence": 0.67,
+      "vector": [
+       0.45988066827480045,
+       0.11853726055770514,
+       -0.13719590342326984,
+       0.8692732440898377
+      ],
+      "metadata": {
+       "consolidated": true,
+       "source_count": 1,
+       "t_min_ms": 4102444820258,
+       "t_max_ms": 4102444820258
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "retain",
+   "epoch_ms": 1000,
+   "base_ms": 4102444800000,
+   "policy": {
+    "consolidation": {
+     "raw_window_epochs": 4,
+     "summary_epoch_ratio": 2,
+     "max_states_per_scene": 1
+    },
+    "retention": {
+     "max_epochs": 2,
+     "max_age_ms": null
+    }
+   },
+   "states": [
+    {
+     "key": "r1",
+     "dt_ms": 689,
+     "x": 0.729,
+     "y": 0.364,
+     "z": 0.435,
+     "vector": [
+      1.161,
+      0.032,
+      0.106,
+      -0.005
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.62,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "r2",
+     "dt_ms": 828,
+     "x": 0.686,
+     "y": 0.191,
+     "z": 0.036,
+     "vector": [
+      0.943,
+      0.183,
+      0.207,
+      0.209
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.65
+    },
+    {
+     "key": "r3",
+     "dt_ms": 456,
+     "x": 0.966,
+     "y": 0.699,
+     "z": 0.355,
+     "vector": [
+      0.851,
+      0.236,
+      -0.055,
+      -0.09
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.62
+    },
+    {
+     "key": "r4",
+     "dt_ms": 106,
+     "x": 0.1,
+     "y": 0.726,
+     "z": 0.082,
+     "vector": [
+      -0.209,
+      0.762,
+      0.417,
+      0.099
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.59
+    },
+    {
+     "key": "r5",
+     "dt_ms": 651,
+     "x": 0.664,
+     "y": 0.172,
+     "z": 0.779,
+     "vector": [
+      0.201,
+      0.799,
+      0.244,
+      0.148
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.88,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "r6",
+     "dt_ms": 580,
+     "x": 0.118,
+     "y": 0.616,
+     "z": 0.698,
+     "vector": [
+      0.066,
+      1.132,
+      0.069,
+      -0.187
+     ],
+     "scene_id": "hall",
+     "scale_level": "sequence",
+     "confidence": 0.85,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "r7",
+     "dt_ms": 143,
+     "x": 0.926,
+     "y": 0.037,
+     "z": 0.518,
+     "vector": [
+      0.377,
+      -0.075,
+      -0.026,
+      0.979
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.88
+    },
+    {
+     "key": "r8",
+     "dt_ms": 706,
+     "x": 0.956,
+     "y": 0.699,
+     "z": 0.385,
+     "vector": [
+      0.385,
+      0.165,
+      0.214,
+      1.082
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.61
+    },
+    {
+     "key": "r9",
+     "dt_ms": 318,
+     "x": 0.48,
+     "y": 0.074,
+     "z": 0.586,
+     "vector": [
+      0.381,
+      0.084,
+      0.12,
+      0.753
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.62
+    },
+    {
+     "key": "r10",
+     "dt_ms": 1554,
+     "x": 0.772,
+     "y": 0.478,
+     "z": 0.683,
+     "vector": [
+      1.247,
+      0.425,
+      0.1,
+      0.234
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.72,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "r11",
+     "dt_ms": 1053,
+     "x": 0.57,
+     "y": 0.958,
+     "z": 0.182,
+     "vector": [
+      1.133,
+      0.16,
+      -0.166,
+      0.141
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.57
+    },
+    {
+     "key": "r12",
+     "dt_ms": 1127,
+     "x": 0.592,
+     "y": 0.182,
+     "z": 0.365,
+     "vector": [
+      -0.246,
+      1.01,
+      0.056,
+      -0.169
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.59,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "r13",
+     "dt_ms": 1680,
+     "x": 0.843,
+     "y": 0.749,
+     "z": 0.392,
+     "vector": [
+      -0.036,
+      0.796,
+      0.467,
+      0.046
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.89
+    },
+    {
+     "key": "r14",
+     "dt_ms": 1229,
+     "x": 0.672,
+     "y": 0.598,
+     "z": 0.18,
+     "vector": [
+      0.011,
+      1.08,
+      0.144,
+      0.035
+     ],
+     "scene_id": "hall",
+     "scale_level": "sequence",
+     "confidence": 0.84
+    },
+    {
+     "key": "r15",
+     "dt_ms": 1793,
+     "x": 0.867,
+     "y": 0.915,
+     "z": 0.754,
+     "vector": [
+      -0.033,
+      0.105,
+      -0.184,
+      1.204
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.93
+    },
+    {
+     "key": "r16",
+     "dt_ms": 1283,
+     "x": 0.249,
+     "y": 0.436,
+     "z": 0.101,
+     "vector": [
+      0.146,
+      0.12,
+      -0.226,
+      1.246
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.56,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "r17",
+     "dt_ms": 1390,
+     "x": 0.991,
+     "y": 0.873,
+     "z": 0.757,
+     "vector": [
+      0.052,
+      -0.037,
+      0.237,
+      1.075
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.57
+    },
+    {
+     "key": "r18",
+     "dt_ms": 2966,
+     "x": 0.888,
+     "y": 0.854,
+     "z": 0.82,
+     "vector": [
+      1.006,
+      0.296,
+      0.154,
+      0.089
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.64
+    },
+    {
+     "key": "r19",
+     "dt_ms": 2133,
+     "x": 0.921,
+     "y": 0.383,
+     "z": 0.522,
+     "vector": [
+      0.09,
+      0.909,
+      0.378,
+      -0.123
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.94
+    },
+    {
+     "key": "r20",
+     "dt_ms": 2114,
+     "x": 0.805,
+     "y": 0.58,
+     "z": 0.062,
+     "vector": [
+      0.073,
+      0.872,
+      0.39,
+      -0.178
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.65
+    },
+    {
+     "key": "r21",
+     "dt_ms": 2689,
+     "x": 0.889,
+     "y": 0.803,
+     "z": 0.996,
+     "vector": [
+      0.375,
+      -0.247,
+      0.23,
+      0.799
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.95
+    },
+    {
+     "key": "r22",
+     "dt_ms": 3517,
+     "x": 0.239,
+     "y": 0.486,
+     "z": 0.392,
+     "vector": [
+      0.834,
+      0.346,
+      -0.213,
+      0.101
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.75,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "r23",
+     "dt_ms": 3173,
+     "x": 0.93,
+     "y": 0.65,
+     "z": 0.381,
+     "vector": [
+      0.86,
+      0.161,
+      0.023,
+      -0.177
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.59
+    },
+    {
+     "key": "r24",
+     "dt_ms": 3522,
+     "x": 0.936,
+     "y": 0.137,
+     "z": 0.252,
+     "vector": [
+      0.002,
+      1.019,
+      0.432,
+      -0.245
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.93
+    },
+    {
+     "key": "r25",
+     "dt_ms": 3880,
+     "x": 0.957,
+     "y": 0.04,
+     "z": 0.543,
+     "vector": [
+      0.117,
+      1.03,
+      0.06,
+      0.029
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.88
+    },
+    {
+     "key": "r26",
+     "dt_ms": 3144,
+     "x": 0.857,
+     "y": 0.45,
+     "z": 0.356,
+     "vector": [
+      0.095,
+      1.193,
+      0.462,
+      0.003
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.84
+    },
+    {
+     "key": "r27",
+     "dt_ms": 3821,
+     "x": 0.806,
+     "y": 0.017,
+     "z": 0.836,
+     "vector": [
+      0.093,
+      -0.141,
+      -0.022,
+      1.008
+     ],
+     "scene_id": "lab",
+     "scale_level": "sequence",
+     "confidence": 0.99,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "r28",
+     "dt_ms": 4527,
+     "x": 0.454,
+     "y": 0.134,
+     "z": 0.163,
+     "vector": [
+      1.151,
+      0.405,
+      -0.065,
+      -0.022
+     ],
+     "scene_id": "dock",
+     "scale_level": "sequence",
+     "confidence": 0.91
+    },
+    {
+     "key": "r29",
+     "dt_ms": 4586,
+     "x": 0.72,
+     "y": 0.204,
+     "z": 0.874,
+     "vector": [
+      0.18,
+      0.943,
+      0.398,
+      -0.117
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.61,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "r30",
+     "dt_ms": 4697,
+     "x": 0.172,
+     "y": 0.569,
+     "z": 0.425,
+     "vector": [
+      0.176,
+      -0.063,
+      0.175,
+      1.019
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.75
+    },
+    {
+     "key": "r31",
+     "dt_ms": 5226,
+     "x": 0.775,
+     "y": 0.375,
+     "z": 0.903,
+     "vector": [
+      1.157,
+      0.283,
+      -0.022,
+      -0.199
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.64
+    },
+    {
+     "key": "r32",
+     "dt_ms": 5784,
+     "x": 0.499,
+     "y": 0.674,
+     "z": 0.983,
+     "vector": [
+      0.202,
+      1.007,
+      0.224,
+      0.152
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.65
+    },
+    {
+     "key": "r33",
+     "dt_ms": 5884,
+     "x": 0.537,
+     "y": 0.785,
+     "z": 0.648,
+     "vector": [
+      0.14,
+      1.034,
+      0.468,
+      -0.057
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.9
+    },
+    {
+     "key": "r34",
+     "dt_ms": 5062,
+     "x": 0.313,
+     "y": 0.881,
+     "z": 0.585,
+     "vector": [
+      0.006,
+      -0.22,
+      0.243,
+      0.943
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.93,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "r35",
+     "dt_ms": 5971,
+     "x": 0.33,
+     "y": 0.718,
+     "z": 0.926,
+     "vector": [
+      0.182,
+      -0.007,
+      0.16,
+      1.179
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.87
+    },
+    {
+     "key": "r36",
+     "dt_ms": 6465,
+     "x": 0.036,
+     "y": 0.427,
+     "z": 0.357,
+     "vector": [
+      1.089,
+      -0.02,
+      0.2,
+      0.083
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.54
+    },
+    {
+     "key": "r37",
+     "dt_ms": 6776,
+     "x": 0.022,
+     "y": 0.044,
+     "z": 0.498,
+     "vector": [
+      -0.023,
+      0.805,
+      0.495,
+      0.044
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.65,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "r38",
+     "dt_ms": 6154,
+     "x": 0.505,
+     "y": 0.814,
+     "z": 0.877,
+     "vector": [
+      0.085,
+      1.154,
+      0.439,
+      0.21
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.58
+    },
+    {
+     "key": "r39",
+     "dt_ms": 6697,
+     "x": 0.838,
+     "y": 0.08,
+     "z": 0.241,
+     "vector": [
+      0.209,
+      -0.243,
+      0.092,
+      0.957
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.61
+    },
+    {
+     "key": "r40",
+     "dt_ms": 6141,
+     "x": 0.916,
+     "y": 0.546,
+     "z": 0.534,
+     "vector": [
+      0.223,
+      0.129,
+      -0.203,
+      0.82
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.54
+    },
+    {
+     "key": "r41",
+     "dt_ms": 7488,
+     "x": 0.899,
+     "y": 0.74,
+     "z": 0.883,
+     "vector": [
+      0.983,
+      0.126,
+      0.107,
+      -0.158
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.84
+    },
+    {
+     "key": "r42",
+     "dt_ms": 7643,
+     "x": 0.065,
+     "y": 0.745,
+     "z": 0.767,
+     "vector": [
+      0.144,
+      0.843,
+      0.209,
+      0.152
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.56
+    },
+    {
+     "key": "r43",
+     "dt_ms": 7237,
+     "x": 0.611,
+     "y": 0.004,
+     "z": 0.047,
+     "vector": [
+      -0.018,
+      0.969,
+      0.198,
+      -0.045
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.7
+    },
+    {
+     "key": "r44",
+     "dt_ms": 7120,
+     "x": 0.762,
+     "y": 0.023,
+     "z": 0.668,
+     "vector": [
+      -0.135,
+      1.196,
+      0.198,
+      -0.032
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.7
+    },
+    {
+     "key": "r45",
+     "dt_ms": 7142,
+     "x": 0.979,
+     "y": 0.996,
+     "z": 0.106,
+     "vector": [
+      0.006,
+      -0.245,
+      -0.13,
+      1.197
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.82
+    },
+    {
+     "key": "r46",
+     "dt_ms": 7691,
+     "x": 0.203,
+     "y": 0.998,
+     "z": 0.771,
+     "vector": [
+      -0.041,
+      0.075,
+      -0.004,
+      1.048
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.71
+    },
+    {
+     "key": "r47",
+     "dt_ms": 7810,
+     "x": 0.997,
+     "y": 0.063,
+     "z": 0.047,
+     "vector": [
+      0.435,
+      0.082,
+      0.034,
+      0.819
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.91,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "r48",
+     "dt_ms": 8129,
+     "x": 0.92,
+     "y": 0.439,
+     "z": 0.881,
+     "vector": [
+      0.876,
+      0.312,
+      0.0,
+      -0.087
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.89
+    },
+    {
+     "key": "r49",
+     "dt_ms": 8244,
+     "x": 0.136,
+     "y": 0.227,
+     "z": 0.592,
+     "vector": [
+      0.787,
+      0.112,
+      0.068,
+      -0.167
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.58
+    },
+    {
+     "key": "r50",
+     "dt_ms": 8867,
+     "x": 0.548,
+     "y": 0.227,
+     "z": 0.118,
+     "vector": [
+      0.751,
+      0.33,
+      -0.218,
+      -0.101
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.57,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "r51",
+     "dt_ms": 8971,
+     "x": 0.591,
+     "y": 0.186,
+     "z": 0.233,
+     "vector": [
+      -0.137,
+      0.893,
+      0.538,
+      -0.028
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.56
+    },
+    {
+     "key": "r52",
+     "dt_ms": 8177,
+     "x": 0.728,
+     "y": 0.005,
+     "z": 0.02,
+     "vector": [
+      -0.104,
+      1.078,
+      0.09,
+      0.021
+     ],
+     "scene_id": "hall",
+     "scale_level": "sequence",
+     "confidence": 0.84
+    },
+    {
+     "key": "r53",
+     "dt_ms": 8291,
+     "x": 0.887,
+     "y": 0.476,
+     "z": 0.115,
+     "vector": [
+      0.009,
+      0.839,
+      0.303,
+      0.149
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.55
+    },
+    {
+     "key": "r54",
+     "dt_ms": 8801,
+     "x": 0.783,
+     "y": 0.583,
+     "z": 0.84,
+     "vector": [
+      0.444,
+      0.029,
+      -0.23,
+      1.19
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.82,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "r55",
+     "dt_ms": 8199,
+     "x": 0.557,
+     "y": 0.333,
+     "z": 0.672,
+     "vector": [
+      0.052,
+      -0.239,
+      0.246,
+      1.057
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.64,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "r56",
+     "dt_ms": 9398,
+     "x": 0.556,
+     "y": 0.389,
+     "z": 0.35,
+     "vector": [
+      1.167,
+      0.238,
+      -0.148,
+      0.167
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.89
+    },
+    {
+     "key": "r57",
+     "dt_ms": 9146,
+     "x": 0.716,
+     "y": 0.918,
+     "z": 0.088,
+     "vector": [
+      1.07,
+      0.059,
+      -0.071,
+      -0.136
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.79
+    },
+    {
+     "key": "r58",
+     "dt_ms": 9646,
+     "x": 0.918,
+     "y": 0.379,
+     "z": 0.225,
+     "vector": [
+      1.011,
+      -0.025,
+      -0.101,
+      0.013
+     ],
+     "scene_id": "dock",
+     "scale_level": "sequence",
+     "confidence": 0.78
+    },
+    {
+     "key": "r59",
+     "dt_ms": 9541,
+     "x": 0.638,
+     "y": 0.315,
+     "z": 0.385,
+     "vector": [
+      -0.005,
+      0.778,
+      0.178,
+      -0.089
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.99,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "r60",
+     "dt_ms": 9209,
+     "x": 0.561,
+     "y": 0.43,
+     "z": 0.721,
+     "vector": [
+      0.237,
+      -0.16,
+      -0.093,
+      1.102
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.57,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "r61",
+     "dt_ms": 9644,
+     "x": 0.989,
+     "y": 0.027,
+     "z": 0.292,
+     "vector": [
+      -0.043,
+      -0.056,
+      0.071,
+      1.067
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.51
+    },
+    {
+     "key": "r62",
+     "dt_ms": 9357,
+     "x": 0.479,
+     "y": 0.247,
+     "z": 0.077,
+     "vector": [
+      0.164,
+      -0.041,
+      -0.211,
+      1.112
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.61
+    }
+   ],
+   "writes": [
+    [
+     "r1",
+     "r2",
+     "r3",
+     "r4",
+     "r5",
+     "r6",
+     "r7",
+     "r8",
+     "r9"
+    ],
+    [
+     "r10",
+     "r11",
+     "r12",
+     "r13",
+     "r14",
+     "r15",
+     "r16",
+     "r17"
+    ],
+    [
+     "r18",
+     "r19",
+     "r20",
+     "r21"
+    ],
+    [
+     "r22",
+     "r23",
+     "r24",
+     "r25",
+     "r26",
+     "r27"
+    ],
+    [
+     "r28",
+     "r29",
+     "r30"
+    ],
+    [
+     "r31",
+     "r32",
+     "r33",
+     "r34",
+     "r35"
+    ],
+    [
+     "r36",
+     "r37",
+     "r38",
+     "r39",
+     "r40"
+    ],
+    [
+     "r41",
+     "r42",
+     "r43",
+     "r44",
+     "r45",
+     "r46",
+     "r47"
+    ],
+    [
+     "r48",
+     "r49",
+     "r50",
+     "r51",
+     "r52",
+     "r53",
+     "r54",
+     "r55"
+    ],
+    [
+     "r56",
+     "r57",
+     "r58",
+     "r59",
+     "r60",
+     "r61",
+     "r62"
+    ]
+   ],
+   "queries": [
+    {
+     "vector": [
+      0,
+      1,
+      0.3,
+      0
+     ],
+     "limit": 5,
+     "expect": [
+      "r59",
+      "r53",
+      "r52",
+      "r51",
+      "r48"
+     ]
+    }
+   ],
+   "expect": {
+    "counts": [
+     [
+      9,
+      0
+     ],
+     [
+      17,
+      0
+     ],
+     [
+      12,
+      0
+     ],
+     [
+      10,
+      0
+     ],
+     [
+      9,
+      0
+     ],
+     [
+      8,
+      0
+     ],
+     [
+      10,
+      0
+     ],
+     [
+      12,
+      0
+     ],
+     [
+      15,
+      0
+     ],
+     [
+      15,
+      0
+     ]
+    ],
+    "raw": [
+     "r48",
+     "r49",
+     "r50",
+     "r51",
+     "r52",
+     "r53",
+     "r54",
+     "r55",
+     "r56",
+     "r57",
+     "r58",
+     "r59",
+     "r60",
+     "r61",
+     "r62"
+    ],
+    "summaries": []
+   }
+  },
+  {
+   "name": "only_retention",
+   "epoch_ms": 1000,
+   "base_ms": 4102444800000,
+   "policy": {
+    "consolidation": null,
+    "retention": {
+     "max_epochs": null,
+     "max_age_ms": 2500
+    }
+   },
+   "states": [
+    {
+     "key": "o1",
+     "dt_ms": 288,
+     "x": 0.477,
+     "y": 0.016,
+     "z": 0.047,
+     "vector": [
+      1.218,
+      0.066,
+      0.094,
+      0.142
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.83
+    },
+    {
+     "key": "o2",
+     "dt_ms": 980,
+     "x": 0.672,
+     "y": 0.485,
+     "z": 0.061,
+     "vector": [
+      -0.235,
+      0.951,
+      0.415,
+      -0.147
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.67
+    },
+    {
+     "key": "o3",
+     "dt_ms": 265,
+     "x": 0.657,
+     "y": 0.765,
+     "z": 0.163,
+     "vector": [
+      0.067,
+      0.895,
+      0.506,
+      -0.129
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.95
+    },
+    {
+     "key": "o4",
+     "dt_ms": 926,
+     "x": 0.082,
+     "y": 0.125,
+     "z": 0.782,
+     "vector": [
+      0.23,
+      -0.029,
+      0.189,
+      1.113
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.84
+    },
+    {
+     "key": "o5",
+     "dt_ms": 1996,
+     "x": 0.748,
+     "y": 0.851,
+     "z": 0.845,
+     "vector": [
+      0.974,
+      0.281,
+      0.182,
+      0.182
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.95
+    },
+    {
+     "key": "o6",
+     "dt_ms": 1641,
+     "x": 0.749,
+     "y": 0.309,
+     "z": 0.358,
+     "vector": [
+      0.119,
+      1.154,
+      0.364,
+      -0.223
+     ],
+     "scene_id": "hall",
+     "scale_level": "frame",
+     "confidence": 0.76
+    },
+    {
+     "key": "o7",
+     "dt_ms": 1006,
+     "x": 0.177,
+     "y": 0.618,
+     "z": 0.43,
+     "vector": [
+      0.05,
+      0.151,
+      0.161,
+      1.214
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.57,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "o8",
+     "dt_ms": 1128,
+     "x": 0.729,
+     "y": 0.521,
+     "z": 0.917,
+     "vector": [
+      0.246,
+      -0.08,
+      0.141,
+      0.954
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.91
+    },
+    {
+     "key": "o9",
+     "dt_ms": 2059,
+     "x": 0.738,
+     "y": 0.09,
+     "z": 0.342,
+     "vector": [
+      1.081,
+      0.17,
+      0.177,
+      -0.052
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.98
+    },
+    {
+     "key": "o10",
+     "dt_ms": 2542,
+     "x": 0.838,
+     "y": 0.838,
+     "z": 0.583,
+     "vector": [
+      0.897,
+      -0.016,
+      -0.149,
+      -0.097
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.87
+    },
+    {
+     "key": "o11",
+     "dt_ms": 2541,
+     "x": 0.447,
+     "y": 0.321,
+     "z": 0.292,
+     "vector": [
+      0.072,
+      0.997,
+      0.38,
+      0.12
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.85
+    },
+    {
+     "key": "o12",
+     "dt_ms": 2272,
+     "x": 0.165,
+     "y": 0.219,
+     "z": 0.249,
+     "vector": [
+      0.444,
+      0.103,
+      -0.134,
+      1.179
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.51
+    },
+    {
+     "key": "o13",
+     "dt_ms": 3739,
+     "x": 0.069,
+     "y": 0.578,
+     "z": 0.056,
+     "vector": [
+      1.121,
+      0.245,
+      -0.226,
+      0.173
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.81
+    },
+    {
+     "key": "o14",
+     "dt_ms": 3256,
+     "x": 0.209,
+     "y": 0.744,
+     "z": 0.956,
+     "vector": [
+      0.057,
+      1.211,
+      0.285,
+      0.133
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.91
+    },
+    {
+     "key": "o15",
+     "dt_ms": 3789,
+     "x": 0.336,
+     "y": 0.277,
+     "z": 0.178,
+     "vector": [
+      0.334,
+      0.13,
+      0.045,
+      0.829
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.71
+    },
+    {
+     "key": "o16",
+     "dt_ms": 3575,
+     "x": 0.135,
+     "y": 0.592,
+     "z": 0.64,
+     "vector": [
+      0.212,
+      -0.243,
+      -0.221,
+      1.005
+     ],
+     "scene_id": "lab",
+     "scale_level": "sequence",
+     "confidence": 0.63
+    },
+    {
+     "key": "o17",
+     "dt_ms": 4023,
+     "x": 0.533,
+     "y": 0.272,
+     "z": 0.857,
+     "vector": [
+      1.039,
+      0.113,
+      0.117,
+      -0.171
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.55
+    },
+    {
+     "key": "o18",
+     "dt_ms": 4569,
+     "x": 0.297,
+     "y": 0.478,
+     "z": 0.066,
+     "vector": [
+      0.912,
+      0.209,
+      0.24,
+      -0.138
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.88,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "o19",
+     "dt_ms": 4595,
+     "x": 0.079,
+     "y": 0.653,
+     "z": 0.103,
+     "vector": [
+      0.235,
+      0.85,
+      0.203,
+      0.225
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.84
+    },
+    {
+     "key": "o20",
+     "dt_ms": 4077,
+     "x": 0.386,
+     "y": 0.53,
+     "z": 0.127,
+     "vector": [
+      -0.021,
+      -0.017,
+      0.214,
+      0.864
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.99
+    },
+    {
+     "key": "o21",
+     "dt_ms": 4981,
+     "x": 0.317,
+     "y": 0.727,
+     "z": 0.403,
+     "vector": [
+      0.158,
+      -0.207,
+      0.138,
+      1.093
+     ],
+     "scene_id": "lab",
+     "scale_level": "sequence",
+     "confidence": 0.9,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "o22",
+     "dt_ms": 5544,
+     "x": 0.247,
+     "y": 0.134,
+     "z": 0.474,
+     "vector": [
+      0.852,
+      0.272,
+      0.169,
+      -0.158
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.54,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "o23",
+     "dt_ms": 5258,
+     "x": 0.591,
+     "y": 0.812,
+     "z": 0.576,
+     "vector": [
+      -0.044,
+      1.24,
+      0.244,
+      0.139
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.65,
+     "metadata": {
+      "label": "keys"
+     }
+    },
+    {
+     "key": "o24",
+     "dt_ms": 5018,
+     "x": 0.739,
+     "y": 0.117,
+     "z": 0.685,
+     "vector": [
+      0.006,
+      1.058,
+      0.477,
+      -0.199
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.54
+    },
+    {
+     "key": "o25",
+     "dt_ms": 5313,
+     "x": 0.547,
+     "y": 0.344,
+     "z": 0.742,
+     "vector": [
+      0.059,
+      -0.022,
+      0.024,
+      1.117
+     ],
+     "scene_id": "lab",
+     "scale_level": "frame",
+     "confidence": 0.76,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "o26",
+     "dt_ms": 5620,
+     "x": 0.724,
+     "y": 0.914,
+     "z": 0.582,
+     "vector": [
+      0.417,
+      0.108,
+      0.136,
+      0.861
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.85
+    },
+    {
+     "key": "o27",
+     "dt_ms": 6586,
+     "x": 0.259,
+     "y": 0.428,
+     "z": 0.934,
+     "vector": [
+      1.167,
+      -0.033,
+      -0.07,
+      0.15
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.72,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "o28",
+     "dt_ms": 6707,
+     "x": 0.181,
+     "y": 0.811,
+     "z": 0.679,
+     "vector": [
+      1.246,
+      0.237,
+      -0.109,
+      0.093
+     ],
+     "scene_id": "dock",
+     "scale_level": "frame",
+     "confidence": 0.89
+    },
+    {
+     "key": "o29",
+     "dt_ms": 6404,
+     "x": 0.802,
+     "y": 0.77,
+     "z": 0.705,
+     "vector": [
+      -0.118,
+      1.239,
+      0.161,
+      -0.117
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.71
+    },
+    {
+     "key": "o30",
+     "dt_ms": 6501,
+     "x": 0.65,
+     "y": 0.073,
+     "z": 0.212,
+     "vector": [
+      0.093,
+      0.981,
+      0.444,
+      0.206
+     ],
+     "scene_id": "hall",
+     "scale_level": "sequence",
+     "confidence": 0.62
+    },
+    {
+     "key": "o31",
+     "dt_ms": 6064,
+     "x": 0.951,
+     "y": 0.119,
+     "z": 0.794,
+     "vector": [
+      -0.017,
+      -0.248,
+      0.163,
+      1.193
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.51,
+     "metadata": {
+      "label": "cup"
+     }
+    },
+    {
+     "key": "o32",
+     "dt_ms": 7798,
+     "x": 0.626,
+     "y": 0.343,
+     "z": 0.145,
+     "vector": [
+      0.878,
+      0.03,
+      -0.169,
+      -0.148
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.68
+    },
+    {
+     "key": "o33",
+     "dt_ms": 7952,
+     "x": 0.928,
+     "y": 0.243,
+     "z": 0.519,
+     "vector": [
+      0.818,
+      0.023,
+      0.168,
+      -0.06
+     ],
+     "scene_id": "dock",
+     "scale_level": "patch",
+     "confidence": 0.94,
+     "metadata": {
+      "label": "mug"
+     }
+    },
+    {
+     "key": "o34",
+     "dt_ms": 7620,
+     "x": 0.783,
+     "y": 0.421,
+     "z": 0.545,
+     "vector": [
+      -0.19,
+      1.098,
+      0.51,
+      -0.13
+     ],
+     "scene_id": "hall",
+     "scale_level": "patch",
+     "confidence": 0.97
+    },
+    {
+     "key": "o35",
+     "dt_ms": 7861,
+     "x": 0.011,
+     "y": 0.224,
+     "z": 0.599,
+     "vector": [
+      0.303,
+      0.1,
+      0.009,
+      0.975
+     ],
+     "scene_id": "lab",
+     "scale_level": "patch",
+     "confidence": 0.92
+    }
+   ],
+   "writes": [
+    [
+     "o1",
+     "o2",
+     "o3",
+     "o4"
+    ],
+    [
+     "o5",
+     "o6",
+     "o7",
+     "o8"
+    ],
+    [
+     "o9",
+     "o10",
+     "o11",
+     "o12"
+    ],
+    [
+     "o13",
+     "o14",
+     "o15",
+     "o16"
+    ],
+    [
+     "o17",
+     "o18",
+     "o19",
+     "o20",
+     "o21"
+    ],
+    [
+     "o22",
+     "o23",
+     "o24",
+     "o25",
+     "o26"
+    ],
+    [
+     "o27",
+     "o28",
+     "o29",
+     "o30",
+     "o31"
+    ],
+    [
+     "o32",
+     "o33",
+     "o34",
+     "o35"
+    ]
+   ],
+   "queries": [
+    {
+     "vector": [
+      1,
+      0.2,
+      0,
+      0
+     ],
+     "limit": 3,
+     "expect": [
+      "o28",
+      "o27",
+      "o33"
+     ]
+    }
+   ],
+   "expect": {
+    "counts": [
+     [
+      4,
+      0
+     ],
+     [
+      8,
+      0
+     ],
+     [
+      12,
+      0
+     ],
+     [
+      12,
+      0
+     ],
+     [
+      13,
+      0
+     ],
+     [
+      14,
+      0
+     ],
+     [
+      15,
+      0
+     ],
+     [
+      14,
+      0
+     ]
+    ],
+    "raw": [
+     "o22",
+     "o23",
+     "o24",
+     "o25",
+     "o26",
+     "o27",
+     "o28",
+     "o29",
+     "o30",
+     "o31",
+     "o32",
+     "o33",
+     "o34",
+     "o35"
+    ],
+    "summaries": []
+   }
+  }
+ ]
+}

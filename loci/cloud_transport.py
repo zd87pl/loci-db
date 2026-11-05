@@ -14,7 +14,9 @@ Python's default one (error 1010).
 
 Cloud mode supports ``insert``, ``insert_batch``, ``query``, ``query_scored``,
 ``get_trajectory``, ``get_causal_context``, ``predict_and_retrieve`` and
-``funnel_query``.  ``predict_and_retrieve`` (novelty and its calibrator) and
+``funnel_query``; a client's ``consolidation_policy`` and ``retention_policy``
+go to the server before its first write, and memory ages there as it does
+locally.  ``predict_and_retrieve`` (novelty and its calibrator) and
 ``funnel_query`` run the library's own code in the SDK on top of ``query`` and
 ``query_scored``; the funnel's internal filters (``scale_level`` and
 ``scene_id`` payload filters, an epoch restriction) travel as ``/query``
@@ -32,6 +34,7 @@ omitted when unset and parsed tolerantly so older servers keep working.
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
 from loci.schema import ScoredWorldState, WorldState
@@ -88,6 +91,15 @@ def _cloud_filters(
         body["epoch_ids"] = sorted(epoch_ids)
         body["epoch_size_ms"] = epoch_size_ms
     return body
+
+
+def _policy_payload(epoch_size_ms: int, consolidation: Any, retention: Any) -> dict[str, Any]:
+    """The client's ageing policies (dataclasses or None) for ``POST /policy``."""
+    return {
+        "epoch_size_ms": epoch_size_ms,
+        "consolidation": asdict(consolidation) if consolidation is not None else None,
+        "retention": asdict(retention) if retention is not None else None,
+    }
 
 
 def _insert_payload(state: WorldState) -> dict[str, Any]:
@@ -286,6 +298,11 @@ class CloudTransport:
         body = {"state_id": state_id, "window_ms": window_ms}
         return _parse_query_results(self._request("POST", "/causal_context", body))
 
+    def set_policy(self, epoch_size_ms: int, consolidation: Any, retention: Any) -> dict[str, Any]:
+        return self._request(
+            "POST", "/policy", _policy_payload(epoch_size_ms, consolidation, retention)
+        )
+
 
 class AsyncCloudTransport:
     """Async HTTP transport — uses :mod:`httpx` (already a dev dep; runtime optional)."""
@@ -388,3 +405,9 @@ class AsyncCloudTransport:
     async def get_causal_context(self, state_id: str, window_ms: int = 5000) -> list[WorldState]:
         body = {"state_id": state_id, "window_ms": window_ms}
         return _parse_query_results(await self._request("POST", "/causal_context", body))
+
+    async def set_policy(
+        self, epoch_size_ms: int, consolidation: Any, retention: Any
+    ) -> dict[str, Any]:
+        body = _policy_payload(epoch_size_ms, consolidation, retention)
+        return await self._request("POST", "/policy", body)

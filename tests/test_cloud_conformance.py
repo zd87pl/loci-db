@@ -40,7 +40,8 @@ import pytest
 from loci import AsyncLociClient, LocalLociClient, LociClient, WorldState, cloud_transport
 from loci.cloud_transport import CloudTransport, _cloud_filters, _insert_payload, _query_payload
 from loci.retrieval.novelty import NoveltyCalibrator
-from loci.temporal.consolidation import data_collection_name
+from loci.temporal.consolidation import ConsolidationPolicy, data_collection_name
+from loci.temporal.retention import RetentionPolicy
 
 GOLDEN_PATH = Path(__file__).resolve().parents[1] / "cloud/workers/test/conformance-golden.json"
 GOLDEN: dict[str, Any] = json.loads(GOLDEN_PATH.read_text())
@@ -415,7 +416,7 @@ class _FakeWorker:
                         "body": body,
                     }
                 )
-                actions = "insert|insert_batch|query|trajectory|causal_context"
+                actions = "insert|insert_batch|query|trajectory|causal_context|policy"
                 m = re.fullmatch(rf"/p/{REF}/({actions})", self.path)
                 if m is None:
                     return self._send(404, {"detail": "not found", "code": "not_found"})
@@ -434,6 +435,18 @@ class _FakeWorker:
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.base_url = f"http://127.0.0.1:{self.server.server_address[1]}/p/{REF}"
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+
+    def policy(self, body: dict) -> dict:
+        """The default space's ageing policies: a store that applies them, as the Worker does."""
+        assert set(body) == {"epoch_size_ms", "consolidation", "retention"}
+        c, r = body["consolidation"], body["retention"]
+        self.store = LocalLociClient(
+            vector_size=GOLDEN["vector_size"],
+            epoch_size_ms=body["epoch_size_ms"],
+            consolidation_policy=ConsolidationPolicy(**c) if c else None,
+            retention_policy=RetentionPolicy(**r) if r else None,
+        )
+        return {"epoch_ms": body["epoch_size_ms"], "consolidation": c, "retention": r}
 
     def insert(self, body: dict) -> dict:
         assert set(body) <= set(GOLDEN["wire"]["insert_keys"])

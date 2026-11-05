@@ -65,10 +65,10 @@ Vector databases store the *what*. LOCI stores all three, indexes them together,
 | Space + time + similarity in one call | DIY | not applicable | **one `query(...)`** | yes, same results |
 | "Is this new?" | not built in | not built in | **calibrated novelty score** | yes, the same score |
 | Trajectories and causal links | not built in | not built in | **built in** | yes |
-| Memory that ages gracefully | TTL / delete | varies | **episodic → summary consolidation, bounded storage** | planned |
+| Memory that ages gracefully | TTL / delete | varies | **episodic → summary consolidation, bounded storage** | yes, the same summaries |
 | Infra needed to try it | a server | varies | **none** (in-process), or Qdrant for production | a project key |
 
-The LOCI Cloud column covers what `LociClient` cloud mode does against the managed service ([cloud/workers](cloud/workers/README.md)). "Yes" means a shared conformance suite runs the same golden cases through the library and the service in CI. "Planned" rows are milestones in [docs/CLOUD_PLATFORM_DESIGN.md](docs/CLOUD_PLATFORM_DESIGN.md).
+The LOCI Cloud column covers what `LociClient` cloud mode does against the managed service ([cloud/workers](cloud/workers/README.md)). "Yes" means a shared conformance suite runs the same golden cases through the library and the service in CI. What comes next (robot clients, scale, fleets) is in [docs/CLOUD_PLATFORM_DESIGN.md](docs/CLOUD_PLATFORM_DESIGN.md) §11.
 
 ## Quick start
 
@@ -414,9 +414,10 @@ Upgrading a deployment created before the bounded two-collection layout? Run `lo
 The same client talks to a LOCI Cloud project when given its URL and key. To get them, run `cloud/workers/scripts/bootstrap.py --sdk`, or ask the operator.
 
 ```python
-from loci import LociClient
+from loci import ConsolidationPolicy, LociClient
 
-client = LociClient(base_url="https://<worker>/p/<ref>", api_key="loci_sk_...", vector_size=512)
+client = LociClient(base_url="https://<worker>/p/<ref>", api_key="loci_sk_...", vector_size=512,
+                    consolidation_policy=ConsolidationPolicy(raw_window_epochs=720))  # ages on the server
 ids = client.insert_batch(states)
 hits = client.query(vector=v, spatial_bounds=region, time_window_ms=(t0, t1), limit=10)
 path = client.get_trajectory(ids[0], steps_back=5, steps_forward=5)

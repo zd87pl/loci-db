@@ -94,7 +94,7 @@ Each result is a full `WorldState`: metadata, scale level, confidence, causal li
 
 `AsyncLociClient` takes the same arguments (`async with AsyncLociClient(...) as client`) and needs `httpx`.
 
-Cloud mode supports every `LociClient` read and write: `insert`, `insert_batch`, `query`, `query_scored`, `get_trajectory`, `get_causal_context`, `predict_and_retrieve` (novelty, with or without a `NoveltyCalibrator`) and `funnel_query`, each checked against the library by the conformance suite. `predict_and_retrieve` and `funnel_query` run the library's own code in the SDK, on top of the Worker's `query` and `query_scored`, so novelty and the funnel's gating are computed one way. Memory that ages (consolidation and retention) is M3 in [docs/CLOUD_PLATFORM_DESIGN.md](../../docs/CLOUD_PLATFORM_DESIGN.md) §11.
+Cloud mode supports every `LociClient` read and write: `insert`, `insert_batch`, `query`, `query_scored`, `get_trajectory`, `get_causal_context`, `predict_and_retrieve` (novelty, with or without a `NoveltyCalibrator`) and `funnel_query`, each checked against the library by the conformance suite. `predict_and_retrieve` and `funnel_query` run the library's own code in the SDK, on top of the Worker's `query` and `query_scored`, so novelty and the funnel's gating are computed one way. A client's `consolidation_policy` and `retention_policy` make the space age as `LocalLociClient` does (below).
 
 **3. The same calls with curl** (curl's own User-Agent is accepted):
 
@@ -240,6 +240,13 @@ Either way the exact bounds decide membership, so the index only narrows the sca
   The library checks epoch membership after its over-fetched top-k; the Worker checks it before ranking, so the Worker never returns fewer results because states outside the epochs took the top-k slots.
 - **`trajectory`** (`state_id`, `steps_back`, `steps_forward`, each 0–1000, default 10) and **`causal_context`** (`state_id`, `window_ms`, default 5,000) return the anchor's scene in time order, as `get_trajectory` and `get_causal_context` do. An unknown id returns no results. `causal_context` stops at 10,000 states and then adds `"truncated": true`.
 - **Labels.** A state is filed under its `metadata.label` (normalised), so `where`, `ask`, `digest` and v1 `query` label filters see SDK data. States without a label are stored with an empty label and left out of `where`, `ask`, `changes` and `digest`.
+- **Memory that ages.** A client constructed with `consolidation_policy` or `retention_policy` sends them once, before its first write, to `POST <project>/policy` (`{"epoch_size_ms", "consolidation", "retention"}`, with the library's field names; secret key only). The space then ages as `LocalLociClient` does:
+  - after each `insert` or `insert_batch` request, consolidation runs first, then retention, on max(wall clock, the newest timestamp written), so replayed or future-dated streams age on their own time;
+  - consolidation folds each raw epoch that leaves the raw window into its coarse group: the group's summaries and the epoch's raw states, in write order, go through `consolidate_states` (a port in `src/consolidation.ts`, including numpy's seeded k-means start) and replace the group's summaries;
+  - retention deletes raw states below its cutoff and never touches summaries;
+  - `query` searches summaries next to raw states, with the same filters and over-fetch, and merges both before the re-rank. Summaries come back as WorldStates whose metadata has `consolidated`, `source_count`, `t_min_ms` and `t_max_ms`. Trajectories, causal context and predecessors stay raw-only, as in the library.
+
+  Only SDK states (those with a `scene_id`) age; device observations keep the device API's lifecycle. Deleted states with a label leave tombstones, so `digest` removes them from device caches. A space's epochs must be the client's: a new default space takes the client's `epoch_size_ms`, and an existing one with other epochs answers `409`. A pass folds at most 64 epochs, and a longer backlog continues from alarms. The SDK splits batches above 100 states into several requests, and maintenance runs after each, where the library runs it once per call. `GET /spaces/default/stats` counts `summaries` next to `observations`.
 
 Clients must send their own `User-Agent` (see Production below); the SDK sends `loci-python/<version>`.
 
@@ -359,7 +366,12 @@ Two tests use the same file:
 - `test/conformance.test.ts` sends it through the Worker's SDK endpoints and v1 `/query`.
 - `tests/test_cloud_conformance.py` runs it through `LocalLociClient`, and through `LociClient` and `AsyncLociClient` in cloud mode against a fake server.
 
-Regenerate the expectations from the library after an intended ranking change: `LOCI_REGEN_GOLDEN=1 pytest tests/test_cloud_conformance.py`.
+`test/ageing-golden.json` covers memory that ages, from numpy and the library (`tests/test_cloud_ageing.py`); `test/ageing.test.ts` checks the Worker against it:
+
+- numpy's `default_rng(seed).choice` draws in sequence, and `consolidate_states` cases (pass-through, k-means over two scenes, re-folding summaries, duplicate vectors that empty a cluster, one state per scene), against `src/consolidation.ts`;
+- three long runs written through the SDK endpoints, with timestamps after the test clock: consolidation with a late write into a folded epoch, retention tighter than the raw window, and retention alone. After every write the raw and summary counts must be the library's; at the end, the raw states left, the summaries and the ranking of queries over both.
+
+Regenerate the expectations from the library after an intended ranking change: `LOCI_REGEN_GOLDEN=1 pytest tests/test_cloud_conformance.py tests/test_cloud_ageing.py`.
 
 ## Schema
 
@@ -369,5 +381,7 @@ The space object migrates itself on construction (`SCHEMA_VERSION` in `src/space
 - **Version 3** adds the 4D address (`epoch`, `r4`, `r8`, `r12`, with an `(epoch, r12)` index) and an index on `t`.
   - Existing rows are backfilled 5,000 per pass: the first pass runs on construction, the rest from alarms.
   - Until the backfill finishes, queries use the 3D cell and the time index.
+
+Summaries live in their own `summary` table (`scene`, `scale`, position, `t`, `confidence`, a float32 `emb` and the summary metadata), created on construction; the ageing policy, the newest SDK timestamp and the last retention cutoff are rows of `meta`.
 
 `emb_scale IS NULL` marks a float32 embedding; otherwise `emb` is int8.

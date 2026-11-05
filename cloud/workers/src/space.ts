@@ -6,6 +6,10 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { age, changesAnswer, listAnswer, parseIntent, resolveLabel, wherePhrase, whereAnswer } from "./ask";
+import {
+  type AgeingPolicy, type ConsolidationPolicy, type Member, coarseId, coarseTimeRange, consolidateStates, foldCutoffMs,
+  retentionCutoffMs,
+} from "./consolidation";
 import { hilbert3, hilbert4, hilbertRanges, hilbertRanges3 } from "./hilbert";
 import type {
   Address, BatchResult, Change, Digest, Env, Extents, Frame, InsertResult, Observation, ObservationIn, QueryHit, QueryResult,
@@ -93,6 +97,64 @@ function rowToHit(r: Row, includeEmbedding: boolean, similarity: number | null =
   };
 }
 
+/** A summary as a query hit: the space's frame, no label, room or links, as the library's summary states. */
+function summaryToHit(r: Row, meta: SpaceMeta, includeEmbedding: boolean, similarity: number | null, score: number | null): QueryHit {
+  return {
+    obs: {
+      id: String(r.id), label: "", frame: meta.frame, room: null, x: Number(r.x), y: Number(r.y), z: Number(r.z), t: Number(r.t),
+      confidence: Number(r.confidence), device_id: null, metadata: JSON.parse(String(r.meta)) as Record<string, unknown>, media: null,
+      rev: Number(r.rev),
+    },
+    sdk: { scene_id: String(r.scene), scale_level: String(r.scale), prev_state_id: null, next_state_id: null },
+    address: null,
+    similarity,
+    score,
+    embedding: includeEmbedding ? decodeEmbedding(r.emb as ArrayBuffer, null) : null,
+  };
+}
+
+/**
+ * Inclusive time bounds for a table: the window, narrowed to an epoch restriction's envelope as the
+ * library's _timestamp_range does, widened to whole coarse groups when summaries are searched.
+ */
+function timeBounds(spec: QuerySpec, p: ConsolidationPolicy | null): [number | null, number | null] {
+  let [t0, t1] = [spec.timeStart, spec.timeEnd];
+  if (spec.epochs?.ids.length) {
+    const { ms, ids } = spec.epochs;
+    let [eLo, eHi] = [Math.min(...ids) * ms, (Math.max(...ids) + 1) * ms - 1];
+    if (p) {
+      eLo = Math.min(eLo, coarseTimeRange(coarseId(Math.min(...ids), p), p, ms)[0]);
+      eHi = Math.max(eHi, coarseTimeRange(coarseId(Math.max(...ids), p), p, ms)[1]);
+    }
+    [t0, t1] = [Math.max(t0 ?? eLo, eLo), Math.min(t1 ?? eHi, eHi)];
+  }
+  return [t0, t1];
+}
+
+/** The filters raw rows and summaries share: box, time, confidence, scenes, scale levels. */
+function exactConditions(spec: QuerySpec, [t0, t1]: [number | null, number | null], cond: (sql: string, ...v: SqlStorageValue[]) => void) {
+  if (spec.region) {
+    const [rlo, rhi] = [spec.region.lo, spec.region.hi];
+    cond("x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND z BETWEEN ? AND ?", rlo[0], rhi[0], rlo[1], rhi[1], rlo[2], rhi[2]);
+  }
+  if (t0 !== null) cond("t >= ?", t0);
+  if (t1 !== null) cond("t <= ?", t1);
+  if (spec.minConfidence !== null) cond("confidence >= ?", spec.minConfidence);
+  // JSON arrays keep these to one bound parameter each, however many values the funnel carries.
+  if (spec.scenes) cond("scene IN (SELECT value FROM json_each(?))", JSON.stringify(spec.scenes));
+  if (spec.scales) cond("scale IN (SELECT value FROM json_each(?))", JSON.stringify(spec.scales));
+}
+
+/** A raw SDK state or a summary as consolidate_states takes it. */
+function member(r: Row): Member {
+  return {
+    x: Number(r.x), y: Number(r.y), z: Number(r.z), t: Number(r.t),
+    vector: decodeEmbedding(r.emb as ArrayBuffer, (r.emb_scale ?? null) as number | null),
+    scene: String(r.scene), scale: (r.scale as string | null) ?? "patch", confidence: Number(r.confidence),
+    metadata: r.meta ? (JSON.parse(String(r.meta)) as Record<string, unknown>) : {},
+  };
+}
+
 function rowToSdk(r: Row): SdkFields {
   return {
     scene_id: (r.scene as string | null) ?? null,
@@ -151,6 +213,17 @@ export class SpaceObject extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS tombstones (id TEXT PRIMARY KEY, label TEXT NOT NULL, room TEXT, rev INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS tombstones_rev ON tombstones(rev);
       CREATE TABLE IF NOT EXISTS tts_cache (k TEXT PRIMARY KEY, pcm BLOB NOT NULL, used INTEGER NOT NULL);
+      -- Consolidated SDK states (loci_summary): float32 vectors, metadata with source_count and t_min_ms / t_max_ms.
+      CREATE TABLE IF NOT EXISTS summary (
+        id TEXT PRIMARY KEY,
+        scene TEXT NOT NULL, scale TEXT NOT NULL,
+        x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL,
+        t INTEGER NOT NULL,
+        confidence REAL NOT NULL,
+        emb BLOB NOT NULL, meta TEXT NOT NULL,
+        rev INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS summary_t ON summary(t);
     `);
     this.migrate();
     if (this.backfillAddresses()) void ctx.storage.setAlarm(Date.now() + BACKFILL_DELAY_MS);
@@ -216,7 +289,119 @@ export class SpaceObject extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
-    if (this.backfillAddresses()) await this.ctx.storage.setAlarm(Date.now() + BACKFILL_DELAY_MS);
+    const backfill = this.backfillAddresses();
+    if (this.maintain() || backfill) await this.ctx.storage.setAlarm(Date.now() + BACKFILL_DELAY_MS);
+  }
+
+  // ── Memory that ages (LocalLociClient's consolidation and retention) ──────
+
+  /** Epochs one maintenance pass folds at most; a longer backlog continues from an alarm. */
+  static foldEpochsPerPass = 64;
+
+  /** The space's ageing policies, set by the SDK client that writes to it (POST <project>/policy). */
+  policy(): AgeingPolicy {
+    const r = this.sql.exec("SELECT v FROM meta WHERE k = 'policy'").toArray()[0];
+    return r ? (JSON.parse(String(r.v)) as AgeingPolicy) : { consolidation: null, retention: null };
+  }
+
+  setPolicy(meta: SpaceMeta, policy: AgeingPolicy): AgeingPolicy {
+    if (!this.getMeta()) this.configure(meta);
+    this.sql.exec("INSERT INTO meta (k, v) VALUES ('policy', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", JSON.stringify(policy));
+    return policy;
+  }
+
+  private metaNumber(k: string): number {
+    const r = this.sql.exec("SELECT v FROM meta WHERE k = ?", k).toArray()[0];
+    return r ? Number(r.v) : 0;
+  }
+
+  private setMetaNumber(k: string, v: number): void {
+    this.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, String(v));
+  }
+
+  /**
+   * One maintenance pass, as LocalLociClient._maybe_purge runs after each insert: consolidation, then
+   * retention, on max(wall clock, newest SDK timestamp written), so replayed or future-dated streams age
+   * on their own time. Only SDK states (rows with a scene) age; device observations keep the device API's
+   * lifecycle. Deleted rows with a label leave tombstones for digest. Returns true while folds remain.
+   */
+  private maintain(): boolean {
+    const policy = this.policy();
+    const meta = this.getMeta();
+    if (!meta || (!policy.consolidation && !policy.retention)) return false;
+    const epochMs = epochOf(meta);
+    const now = Math.max(Date.now(), this.metaNumber("newest_t"));
+    const rev = this.rev() + 1;
+    let more = false;
+    let changed = false;
+    try {
+      this.ctx.storage.transactionSync(() => {
+        if (policy.consolidation) {
+          const cutoff = foldCutoffMs(now, epochMs, policy.consolidation);
+          const epochs = cutoff <= 0 ? [] : this.sql.exec(
+            "SELECT DISTINCT CAST(t / ? AS INTEGER) AS e FROM obs WHERE scene IS NOT NULL AND t < ? ORDER BY e LIMIT ?",
+            epochMs, cutoff, SpaceObject.foldEpochsPerPass + 1,
+          ).toArray().map((r) => Number(r.e));
+          more = epochs.length > SpaceObject.foldEpochsPerPass;
+          for (const e of epochs.slice(0, SpaceObject.foldEpochsPerPass)) this.consolidateEpoch(e, epochMs, policy.consolidation, rev);
+          changed = epochs.length > 0;
+        }
+        // While folds remain, retention waits: the library folds every stale epoch before it purges.
+        if (policy.retention && !more) {
+          const cutoff = retentionCutoffMs(now, epochMs, policy.retention);
+          if (cutoff > this.metaNumber("retention_cutoff")) {
+            changed = this.deleteSdkRows("t < ?", [cutoff], rev) || changed;
+            this.setMetaNumber("retention_cutoff", cutoff);
+          }
+        }
+        if (changed) this.setRev(rev);
+      });
+    } catch (e) {
+      console.error("maintenance failed", e); // as the library: logged, and retried on the next write
+      return false;
+    }
+    return more;
+  }
+
+  /**
+   * _consolidate_epoch: the coarse group's summaries plus the epoch's raw states, in write order, are
+   * consolidated (seeded by the epoch) and replace the group's summaries; the epoch's raw states go.
+   */
+  private consolidateEpoch(e: number, epochMs: number, p: ConsolidationPolicy, rev: number): void {
+    const [tMin, tMax] = coarseTimeRange(coarseId(e, p), p, epochMs);
+    const existing = this.sql.exec("SELECT * FROM summary WHERE t BETWEEN ? AND ? ORDER BY rowid", tMin, tMax).toArray();
+    const raw = this.sql.exec(
+      "SELECT * FROM obs WHERE scene IS NOT NULL AND t >= ? AND t < ? ORDER BY rowid", e * epochMs, (e + 1) * epochMs,
+    ).toArray();
+    const summaries = consolidateStates([...existing, ...raw].map(member), p, e);
+    this.sql.exec("DELETE FROM summary WHERE t BETWEEN ? AND ?", tMin, tMax);
+    for (const s of summaries) {
+      this.sql.exec(
+        "INSERT INTO summary (id, scene, scale, x, y, z, t, confidence, emb, meta, rev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        crypto.randomUUID(), s.scene, s.scale, s.x, s.y, s.z, s.t, s.confidence, new Float32Array(s.vector).buffer,
+        JSON.stringify(s.metadata), rev,
+      );
+    }
+    this.deleteSdkRows("t >= ? AND t < ?", [e * epochMs, (e + 1) * epochMs], rev);
+  }
+
+  /** Delete SDK states matching `where`, leaving tombstones for the labelled ones. True when any went. */
+  private deleteSdkRows(where: string, args: SqlStorageValue[], rev: number): boolean {
+    this.sql.exec(
+      `INSERT OR REPLACE INTO tombstones (id, label, room, rev) SELECT id, label, room, ? FROM obs WHERE scene IS NOT NULL AND label != '' AND ${where}`,
+      rev, ...args,
+    );
+    const n = this.sql.exec(`SELECT COUNT(*) AS n FROM obs WHERE scene IS NOT NULL AND ${where}`, ...args).one().n;
+    this.sql.exec(`DELETE FROM obs WHERE scene IS NOT NULL AND ${where}`, ...args);
+    return Number(n) > 0;
+  }
+
+  /** After an SDK write: note the newest timestamp, then age, with any backlog continued from an alarm. */
+  private afterSdkWrite(states: SdkStateIn[]): void {
+    if (!states.length) return;
+    const newest = Math.max(...states.map((st) => st.timestamp_ms));
+    if (newest > this.metaNumber("newest_t")) this.setMetaNumber("newest_t", newest);
+    if (this.maintain()) void this.ctx.storage.setAlarm(Date.now() + BACKFILL_DELAY_MS);
   }
 
   private getMeta(): SpaceMeta | null {
@@ -438,18 +623,66 @@ export class SpaceObject extends DurableObject<Env> {
   /**
    * Region / time / label / room / confidence filters, then either newest first or, with a vector,
    * the library's ranking: top limit x OVERFETCH by cosine, re-ranked by similarity x exp(-ln2 age / half-life).
+   * Summaries are searched alongside raw rows with the same filters (but no Hilbert cover), as LocalLociClient
+   * searches loci_summary next to loci_data, and the two candidate lists merge before the re-rank.
    */
   query(meta: SpaceMeta, spec: QuerySpec, nowMs: number = Date.now()): QueryResult {
+    const consolidation = this.policy().consolidation;
+    const raw = this.rawFilter(meta, spec);
+    // Summaries carry no label or room, and pass an epoch restriction only through their coarse group.
+    const summaries = spec.labels || spec.room || (spec.epochs && !consolidation) ? null : this.summaryFilter(spec, consolidation);
+    const tables = [{ table: "obs", ...raw }, ...(summaries ? [{ table: "summary", ...summaries }] : [])];
+    const hit = (table: string, r: Row, similarity: number | null, score: number | null) =>
+      table === "obs" ? rowToHit(r, spec.includeEmbedding, similarity, score) : summaryToHit(r, meta, spec.includeEmbedding, similarity, score);
+
+    if (!spec.vector) {
+      const rows = tables.flatMap(({ table, filter, args }) =>
+        this.sql.exec(`SELECT * FROM ${table} ${filter} ORDER BY t DESC, id LIMIT ?`, ...args, spec.limit).toArray().map((r) => ({ table, r })),
+      );
+      rows.sort((a, b) => Number(b.r.t) - Number(a.r.t) || (String(a.r.id) < String(b.r.id) ? -1 : 1));
+      return { hits: rows.slice(0, spec.limit).map(({ table, r }) => hit(table, r, null, null)), truncated: false };
+    }
+
+    const q = spec.vector;
+    const qNorm = norm(q);
+    type Candidate = { table: string; id: string; t: number; similarity: number; score: number };
+    const bySimilarity = (a: Candidate, b: Candidate) => b.similarity - a.similarity || b.t - a.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    let truncated = false;
+    const top: Candidate[] = [];
+    for (const { table, filter, args } of tables) {
+      const scored: Candidate[] = [];
+      let seen = 0;
+      // Summaries always hold float32 vectors.
+      const scale = table === "obs" ? "emb_scale" : "NULL AS emb_scale";
+      const cursor = this.sql.exec(`SELECT id, t, emb, ${scale} FROM ${table} ${filter} ORDER BY t DESC, id LIMIT ?`, ...args, MAX_VECTOR_SCAN + 1);
+      for (const r of cursor) {
+        if (++seen > MAX_VECTOR_SCAN) break;
+        const v = decodeEmbedding(r.emb as ArrayBuffer, r.emb_scale as number | null);
+        if (v.length === q.length) scored.push({ table, id: String(r.id), t: Number(r.t), similarity: cosine(q, qNorm, v), score: 0 });
+      }
+      truncated ||= seen > MAX_VECTOR_SCAN;
+      top.push(...scored.sort(bySimilarity).slice(0, spec.limit * OVERFETCH));
+    }
+    const lambda = spec.halfLifeMs > 0 ? Math.LN2 / spec.halfLifeMs : 0;
+    for (const c of top) c.score = c.similarity * Math.exp(Math.max(-lambda * Math.max(0, nowMs - c.t), MIN_DECAY_EXPONENT));
+    top.sort((a, b) => b.score - a.score || bySimilarity(a, b));
+    return {
+      hits: top.slice(0, spec.limit).map((c) => hit(c.table, this.sql.exec(`SELECT * FROM ${c.table} WHERE id = ?`, c.id).one(), c.similarity, c.score)),
+      truncated,
+    };
+  }
+
+  /** WHERE clause for raw rows: index pre-filters as in the library, then the exact bounds that decide membership. */
+  private rawFilter(meta: SpaceMeta, spec: QuerySpec): { filter: string; args: SqlStorageValue[] } {
     const where: string[] = [];
     const args: SqlStorageValue[] = [];
     const cond = (sql: string, ...values: SqlStorageValue[]) => {
       where.push(sql);
       args.push(...values);
     };
-    // Index pre-filters, as in the library; the exact bounds below decide membership.
     const { lo, hi } = meta.extents;
     const epochMs = epochOf(meta);
-    const { timeStart: t0, timeEnd: t1 } = spec;
+    const [t0, t1] = timeBounds(spec, null);
     if (t0 !== null && t1 !== null && t0 <= t1 && Math.floor(t0 / epochMs) === Math.floor(t1 / epochMs) && this.addressReady()) {
       // A window inside one epoch: the 4D address, through obs_epoch_r12.
       const epoch = Math.floor(t0 / epochMs);
@@ -466,52 +699,34 @@ export class SpaceObject extends DurableObject<Env> {
       const ranges = hilbertRanges3(vec3InUnit(spec.region.lo, lo, hi), vec3InUnit(spec.region.hi, lo, hi), HILBERT_ORDER);
       cond(`(${ranges.map(() => "h8 BETWEEN ? AND ?").join(" OR ")})`, ...ranges.flat());
     }
-    if (spec.region) {
-      const [rlo, rhi] = [spec.region.lo, spec.region.hi];
-      cond("x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND z BETWEEN ? AND ?", rlo[0], rhi[0], rlo[1], rhi[1], rlo[2], rhi[2]);
-    }
-    if (spec.timeStart !== null) cond("t >= ?", spec.timeStart);
-    if (spec.timeEnd !== null) cond("t <= ?", spec.timeEnd);
+    exactConditions(spec, [t0, t1], cond);
     if (spec.labels) cond(`label IN (${spec.labels.map(() => "?").join(", ")})`, ...spec.labels);
     if (spec.room) cond("room = ?", spec.room);
-    // JSON arrays keep these to one bound parameter each, however many values the funnel carries.
-    if (spec.scenes) cond("scene IN (SELECT value FROM json_each(?))", JSON.stringify(spec.scenes));
-    if (spec.scales) cond("scale IN (SELECT value FROM json_each(?))", JSON.stringify(spec.scales));
     if (spec.epochs) {
       // t is never negative here, so truncation is the library's floor division.
       cond("CAST(t / ? AS INTEGER) IN (SELECT value FROM json_each(?))", spec.epochs.ms, JSON.stringify(spec.epochs.ids));
     }
-    if (spec.minConfidence !== null) cond("confidence >= ?", spec.minConfidence);
     if (spec.vector) cond("emb IS NOT NULL");
-    const filter = where.length ? `WHERE ${where.join(" AND ")}` : "";
-    const hit = (r: Row, similarity: number | null, score: number | null) => rowToHit(r, spec.includeEmbedding, similarity, score);
+    return { filter: where.length ? `WHERE ${where.join(" AND ")}` : "", args };
+  }
 
-    if (!spec.vector) {
-      const rows = this.sql.exec(`SELECT * FROM obs ${filter} ORDER BY t DESC, id LIMIT ?`, ...args, spec.limit).toArray();
-      return { hits: rows.map((r) => hit(r, null, null)), truncated: false };
-    }
-
-    const q = spec.vector;
-    const qNorm = norm(q);
-    const scored: { id: string; t: number; similarity: number; score: number }[] = [];
-    let seen = 0;
-    const cursor = this.sql.exec(`SELECT id, t, emb, emb_scale FROM obs ${filter} ORDER BY t DESC, id LIMIT ?`, ...args, MAX_VECTOR_SCAN + 1);
-    for (const r of cursor) {
-      if (++seen > MAX_VECTOR_SCAN) break;
-      const v = decodeEmbedding(r.emb as ArrayBuffer, r.emb_scale as number | null);
-      if (v.length === q.length) scored.push({ id: String(r.id), t: Number(r.t), similarity: cosine(q, qNorm, v), score: 0 });
-    }
-    const bySimilarity = (a: (typeof scored)[number], b: (typeof scored)[number]) =>
-      b.similarity - a.similarity || b.t - a.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-    scored.sort(bySimilarity);
-    const lambda = spec.halfLifeMs > 0 ? Math.LN2 / spec.halfLifeMs : 0;
-    const top = scored.slice(0, spec.limit * OVERFETCH);
-    for (const c of top) c.score = c.similarity * Math.exp(Math.max(-lambda * Math.max(0, nowMs - c.t), MIN_DECAY_EXPONENT));
-    top.sort((a, b) => b.score - a.score || bySimilarity(a, b));
-    return {
-      hits: top.slice(0, spec.limit).map((c) => hit(this.sql.exec("SELECT * FROM obs WHERE id = ?", c.id).one(), c.similarity, c.score)),
-      truncated: seen > MAX_VECTOR_SCAN,
+  /** WHERE clause for summaries: the exact bounds, and an epoch restriction by coarse group (_epoch_restriction_ok). */
+  private summaryFilter(spec: QuerySpec, p: ConsolidationPolicy | null): { filter: string; args: SqlStorageValue[] } {
+    const where: string[] = [];
+    const args: SqlStorageValue[] = [];
+    const cond = (sql: string, ...values: SqlStorageValue[]) => {
+      where.push(sql);
+      args.push(...values);
     };
+    exactConditions(spec, timeBounds(spec, p), cond);
+    if (spec.epochs && p) {
+      const coarse = [...new Set(spec.epochs.ids.map((e) => coarseId(e, p)))];
+      cond(
+        "CAST(CAST(t / ? AS INTEGER) / ? AS INTEGER) IN (SELECT value FROM json_each(?))",
+        spec.epochs.ms, p.summary_epoch_ratio, JSON.stringify(coarse),
+      );
+    }
+    return { filter: where.length ? `WHERE ${where.join(" AND ")}` : "", args };
   }
 
   /** SDK /query: the space's SDK vector dimension, once set, is enforced like the old server's vector_size. */
@@ -558,6 +773,7 @@ export class SpaceObject extends DurableObject<Env> {
       if (dim === null) this.sql.exec("INSERT INTO meta (k, v) VALUES ('sdk_dim', ?)", String(s.vector.length));
       this.setRev(rev);
     });
+    this.afterSdkWrite([s]);
     return { id, rev };
   }
 
@@ -597,6 +813,7 @@ export class SpaceObject extends DurableObject<Env> {
       if (known === null && states.length) this.sql.exec("INSERT INTO meta (k, v) VALUES ('sdk_dim', ?)", String(dim));
       if (states.length) this.setRev(rev);
     });
+    this.afterSdkWrite(states);
     const scenes = new Set(states.map((st) => st.scene_id));
     return { ids, chains: Object.fromEntries([...chain].filter(([scene]) => scenes.has(scene))), rev: states.length ? rev : rev - 1 };
   }
@@ -653,11 +870,12 @@ export class SpaceObject extends DurableObject<Env> {
     };
   }
 
-  stats(): { observations: number; labels: number; rev: number; newest: number | null; newest_age: string | null } {
+  stats(): { observations: number; summaries: number; labels: number; rev: number; newest: number | null; newest_age: string | null } {
     const r = this.sql.exec("SELECT COUNT(*) AS n, COUNT(DISTINCT NULLIF(label, '')) AS l, MAX(t) AS m FROM obs").toArray()[0];
     const newest = r?.m === null || r?.m === undefined ? null : Number(r.m);
     return {
       observations: Number(r?.n ?? 0),
+      summaries: Number(this.sql.exec("SELECT COUNT(*) AS n FROM summary").one().n),
       labels: Number(r?.l ?? 0),
       rev: this.rev(),
       newest,

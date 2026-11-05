@@ -19,7 +19,7 @@
  *     POST   spaces/<space>/ask                  {"text": "..."}
  *     GET    spaces/<space>/stats
  *     *      spaces/<space>/board/...            ESP32 boards: cache JSON, spoken answers (src/board.ts)
- *   /p/<ref>/{insert,insert_batch,query,trajectory,causal_context}
+ *   /p/<ref>/{insert,insert_batch,query,trajectory,causal_context,policy}
  *                                                  Python SDK cloud mode, on the default space (src/compat.ts)
  */
 
@@ -52,7 +52,7 @@ function routeProject(url: URL, env: Env): { ref: string; rest: string } | null 
     ref = m[1] as string;
     path = m[2] as string;
   }
-  const m = path.match(/^\/(v1\/.*|insert|insert_batch|query|trajectory|causal_context)$/);
+  const m = path.match(/^\/(v1\/.*|insert|insert_batch|query|trajectory|causal_context|policy)$/);
   return m ? { ref, rest: m[1] as string } : null;
 }
 

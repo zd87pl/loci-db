@@ -63,7 +63,7 @@ Vector databases store the *what*. LOCI stores all three, indexes them together,
 | Built for | any embedding | chat and text facts | **sensor and world-model embeddings in space and time** | the same, shared by devices and fleets |
 | `(x, y, z, t)` as a first-class index | payload filters you wire up yourself | not applicable | **Hilbert-bucketed 4D address** | yes, the same address |
 | Space + time + similarity in one call | DIY | not applicable | **one `query(...)`** | yes, same results |
-| "Is this new?" | not built in | not built in | **calibrated novelty score** | planned |
+| "Is this new?" | not built in | not built in | **calibrated novelty score** | yes, the same score |
 | Trajectories and causal links | not built in | not built in | **built in** | yes |
 | Memory that ages gracefully | TTL / delete | varies | **episodic → summary consolidation, bounded storage** | planned |
 | Infra needed to try it | a server | varies | **none** (in-process), or Qdrant for production | a project key |
@@ -420,6 +420,8 @@ client = LociClient(base_url="https://<worker>/p/<ref>", api_key="loci_sk_...", 
 ids = client.insert_batch(states)
 hits = client.query(vector=v, spatial_bounds=region, time_window_ms=(t0, t1), limit=10)
 path = client.get_trajectory(ids[0], steps_back=5, steps_forward=5)
+result = client.predict_and_retrieve(context_vector=v, predictor_fn=model, current_position=(x, y, z))
+coarse_to_fine = client.funnel_query(vector=v, limit=10)
 ```
 
 See [cloud/workers/README.md](cloud/workers/README.md) for the quickstart, the API, limits and which methods cloud mode supports.

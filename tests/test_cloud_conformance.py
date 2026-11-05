@@ -9,6 +9,11 @@ expected result keys in order.  This module checks that
   ``cloud/workers/src/compat.ts`` (``POST /p/<ref>/insert`` and ``/query``,
   float32 vectors, the same request and result keys).
 
+``funnel_query`` and ``predict_and_retrieve`` run the library's code in the SDK
+in both modes, so their golden cases also record the ``query`` and
+``query_scored`` calls that code makes and what each returns; the Worker test
+replays those calls.
+
 ``cloud/workers/test/conformance.test.ts`` runs the same file through the real
 Worker under Miniflare, so the library and the Worker agree on ids, ordering
 and filters.  After an intended change to the ranking, regenerate the
@@ -19,6 +24,7 @@ expectations from the library with::
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import re
@@ -32,7 +38,8 @@ from typing import Any
 import pytest
 
 from loci import AsyncLociClient, LocalLociClient, LociClient, WorldState, cloud_transport
-from loci.cloud_transport import CloudTransport, _insert_payload, _query_payload
+from loci.cloud_transport import CloudTransport, _cloud_filters, _insert_payload, _query_payload
+from loci.retrieval.novelty import NoveltyCalibrator
 from loci.temporal.consolidation import data_collection_name
 
 GOLDEN_PATH = Path(__file__).resolve().parents[1] / "cloud/workers/test/conformance-golden.json"
@@ -149,6 +156,137 @@ def _library_addresses() -> list[dict[str, int]]:
     return out
 
 
+def _spy(client: Any, method: str) -> list[tuple[dict[str, Any], Any]]:
+    """Record each keyword call of ``client.<method>`` and its result; ``delattr`` undoes it."""
+    calls: list[tuple[dict[str, Any], Any]] = []
+    real = getattr(client, method)
+    if inspect.iscoroutinefunction(real):
+
+        async def spy_async(**kwargs: Any) -> Any:
+            calls.append((kwargs, await real(**kwargs)))
+            return calls[-1][1]
+
+        setattr(client, method, spy_async)
+    else:
+
+        def spy(**kwargs: Any) -> Any:
+            calls.append((kwargs, real(**kwargs)))
+            return calls[-1][1]
+
+        setattr(client, method, spy)
+    return calls
+
+
+def _predict_kwargs(view: dict, now: int, calibrator: Any = None) -> dict[str, Any]:
+    spec = GOLDEN["novelty"]
+    window = view.get("window_dt_ms")
+    vector = [float(v) for v in view["vector"]]
+    return {
+        "context_vector": vector,
+        "predictor_fn": lambda _context: vector,
+        "limit": spec["limit"],
+        "current_position": tuple(spec["position"]),
+        "current_timestamp_ms": now,
+        "spatial_search_radius": spec["radius"],
+        "calibrator": calibrator,
+        "search_time_window_ms": (now + window[0], now + window[1]) if window else None,
+    }
+
+
+def _run_novelty(client: Any, now: int, key_of: dict[str, str]) -> dict[str, Any]:
+    """After M1: each view's query_scored call and novelty, then a calibrated sequence."""
+    spec = GOLDEN["novelty"]
+    calls = _spy(client, "query_scored")
+    views = []
+    for view in spec["views"]:
+        result = client.predict_and_retrieve(**_predict_kwargs(view, now))
+        [(kwargs, scored)] = calls[-1:]
+        window = kwargs["time_window_ms"]
+        views.append(
+            {
+                "request": {
+                    "bounds": kwargs["spatial_bounds"],
+                    "window_dt_ms": [window[0] - now, window[1] - now] if window else None,
+                    "limit": kwargs["limit"],
+                },
+                "candidates": [[key_of[c.state.id], c.score] for c in scored],
+                "expect": _keys(result.results, key_of),
+                "novelty": result.prediction_novelty,
+            }
+        )
+    delattr(client, "query_scored")
+    cal = spec["calibrator"]
+    calibrator = NoveltyCalibrator(window_size=cal["window_size"], min_samples=cal["min_samples"])
+    by_name = {v["name"]: v for v in spec["views"]}
+    calibrated = [
+        client.predict_and_retrieve(
+            **_predict_kwargs(by_name[n], now, calibrator)
+        ).prediction_novelty
+        for n in cal["sequence"]
+    ]
+    return {"views": views, "calibrated": calibrated}
+
+
+def _assert_novelty(got: dict[str, Any]) -> None:
+    spec = GOLDEN["novelty"]
+    for view, want in zip(got["views"], spec["views"], strict=True):
+        assert view["request"] == {
+            **want["request"],
+            "bounds": pytest.approx(want["request"]["bounds"]),
+        }
+        assert [k for k, _ in view["candidates"]] == [k for k, _ in want["candidates"]]
+        scores = [s for _, s in view["candidates"]]
+        assert scores == pytest.approx([s for _, s in want["candidates"]], abs=1e-6)
+        assert view["expect"] == want["expect"], want["name"]
+        assert view["novelty"] == pytest.approx(want["novelty"], abs=1e-6), want["name"]
+    assert got["calibrated"] == pytest.approx(spec["calibrator"]["expect"], abs=1e-6)
+
+
+def _funnel_base(now: int) -> int:
+    ms = GOLDEN["funnel"]["epoch_ms"]
+    return now // ms * ms
+
+
+def _funnel_kwargs(q: dict, base: int) -> dict[str, Any]:
+    window = q.get("window_dt_ms")
+    return {
+        "vector": [float(v) for v in q["vector"]],
+        "spatial_bounds": q.get("bounds"),
+        "time_window_ms": (base + window[0], base + window[1]) if window else None,
+        "limit": q["limit"],
+    }
+
+
+def _run_funnel(client: Any, now: int) -> list[dict[str, Any]]:
+    """Each funnel query's passes (filter and result keys) and its final keys."""
+    spec = GOLDEN["funnel"]
+    base = _funnel_base(now)
+    base_epoch = base // spec["epoch_ms"]
+    key_of = {client.insert(_world_state(s, base)): s["key"] for s in spec["states"]}
+    out = []
+    for q in spec["queries"]:
+        calls = _spy(client, "query")
+        final = client.funnel_query(**_funnel_kwargs(q, base))
+        delattr(client, "query")
+        passes = []
+        for kwargs, results in calls:
+            extra, epochs = kwargs["_extra_payload_filter"], kwargs["_epoch_ids"]
+            passes.append(
+                {
+                    "scale_level": extra["scale_level"],
+                    "scene_ids": extra.get("scene_id"),
+                    "epochs": None if epochs is None else sorted(e - base_epoch for e in epochs),
+                    "expect": _keys(results, key_of),
+                }
+            )
+        out.append({"passes": passes, "expect": _keys(final, key_of)})
+    return out
+
+
+def _golden_funnel() -> list[dict[str, Any]]:
+    return [{"passes": q["passes"], "expect": q["expect"]} for q in GOLDEN["funnel"]["queries"]]
+
+
 def _assert_m1(got: dict[str, Any]) -> None:
     want = _golden_m1()
     assert [k for k, _ in got["scores"]] == [k for k, _ in want["scores"]]
@@ -175,7 +313,11 @@ def _run_library(now: int) -> tuple[dict[str, list[str]], dict[str, dict], dict[
         else:
             results[q["name"]] = _keys(client.query(**_query_kwargs(q, now)), key_of)
     links = _links(client, key_of, len(GOLDEN["states"]))
-    return results, links, _run_m1(client, now, key_of)
+    return (
+        results,
+        links,
+        _run_m1(client, now, key_of) | {"novelty": _run_novelty(client, now, key_of)},
+    )
 
 
 def _dump(v: Any, indent: str = "") -> str:
@@ -193,6 +335,7 @@ def test_local_library_matches_golden():
     now = int(time.time() * 1000)
     results, links, m1 = _run_library(now)
     addresses = _library_addresses()
+    funnel = _run_funnel(LocalLociClient(vector_size=GOLDEN["vector_size"]), now)
     if os.environ.get("LOCI_REGEN_GOLDEN"):
         for q in GOLDEN["queries"]:
             q["expect"] = results[q["name"]]
@@ -205,11 +348,18 @@ def test_local_library_matches_golden():
             c["expect"] = keys
         for a, address in zip(GOLDEN["addresses"]["states"], addresses, strict=True):
             a["expect"] = address
+        for view, got in zip(GOLDEN["novelty"]["views"], m1["novelty"]["views"], strict=True):
+            view |= got
+        GOLDEN["novelty"]["calibrator"]["expect"] = m1["novelty"]["calibrated"]
+        for q, got in zip(GOLDEN["funnel"]["queries"], funnel, strict=True):
+            q |= got
         GOLDEN_PATH.write_text(_dump(GOLDEN) + "\n")
     assert results == {q["name"]: q["expect"] for q in GOLDEN["queries"]}
     assert links == GOLDEN["links"]
     _assert_m1(m1)
+    _assert_novelty(m1["novelty"])
     assert addresses == [a["expect"] for a in GOLDEN["addresses"]["states"]]
+    assert funnel == _golden_funnel()
 
 
 def test_wire_keys_match_the_sdk():
@@ -231,6 +381,8 @@ def test_wire_keys_match_the_sdk():
     }
     query = _query_payload([1.0], bounds, (0, 1), 5, 1.2, False, 0.5)
     assert sorted(query) == wire["query_keys"]
+    filters = _cloud_filters({"scale_level": "frame", "scene_id": ["s"]}, {1}, 5000)
+    assert sorted(filters) == wire["query_filter_keys"]
     # The Worker returns every WorldState field; _parse_query_results reads them all.
     assert sorted(WorldState.__dataclass_fields__) == wire["result_keys"]
 
@@ -316,8 +468,17 @@ class _FakeWorker:
         return self._results(states, body)
 
     def query(self, body: dict) -> dict:
-        assert set(body) <= set(GOLDEN["wire"]["query_keys"]) | {"include_scores"}
+        wire = GOLDEN["wire"]
+        assert set(body) <= {*wire["query_keys"], *wire["query_filter_keys"], "include_scores"}
         has_window = body.get("time_start_ms") is not None and body.get("time_end_ms") is not None
+        extra = {
+            field: body[key]
+            for field, key in (("scale_level", "scale_levels"), ("scene_id", "scene_ids"))
+            if key in body
+        }
+        epochs = set(body["epoch_ids"]) if "epoch_ids" in body else None
+        if epochs is not None:
+            assert body["epoch_size_ms"] == self.store._epoch_size_ms
         hits = self.store.query_scored(
             vector=body["vector"],
             spatial_bounds={
@@ -327,6 +488,8 @@ class _FakeWorker:
             time_window_ms=(body["time_start_ms"], body["time_end_ms"]) if has_window else None,
             limit=body.get("limit", 10),
             min_confidence=body.get("min_confidence"),
+            _extra_payload_filter=extra or None,
+            _epoch_ids=epochs,
         )
         out = self._results([h.state for h in hits], body)
         if body.get("include_scores"):
@@ -368,6 +531,8 @@ def test_sdk_cloud_mode_matches_golden(fake_worker):
 
     # insert_batch, query_scored, get_trajectory and get_causal_context, as in the library.
     _assert_m1(_run_m1(client, now, key_of))
+    # predict_and_retrieve: the same candidates, so the same novelty, calibrated or not.
+    _assert_novelty(_run_novelty(client, now, key_of))
 
     paths = {r["path"] for r in fake_worker.requests}
     assert paths == {
@@ -375,6 +540,25 @@ def test_sdk_cloud_mode_matches_golden(fake_worker):
         for action in ("insert", "insert_batch", "query", "trajectory", "causal_context")
     }
     assert all(r["ua"].startswith("loci-python/") for r in fake_worker.requests)
+
+
+def test_sdk_funnel_matches_golden():
+    """Each funnel pass goes to /query with its scale, scene and epoch filters."""
+    fake = _FakeWorker()
+    fake.thread.start()
+    try:
+        client = LociClient(base_url=fake.base_url, api_key=KEY, vector_size=4)
+        assert _run_funnel(client, int(time.time() * 1000)) == _golden_funnel()
+    finally:
+        fake.server.shutdown()
+        fake.server.server_close()
+    funnel_bodies = [r["body"] for r in fake.requests if r["path"].endswith("/query")]
+    assert {tuple(b["scale_levels"]) for b in funnel_bodies} == {
+        ("sequence",),
+        ("frame",),
+        ("patch",),
+    }
+    assert any("scene_ids" in b and "epoch_ids" in b for b in funnel_bodies)
 
 
 def test_sdk_splits_large_batches_and_chains_scenes(monkeypatch):
@@ -425,6 +609,10 @@ async def test_async_sdk_cloud_mode_keeps_the_project_path(fake_worker):
         assert [key_of[h.state.id] for h in scored] == q["expect"]
         b = next(k for k, v in key_of.items() if v == "b")
         assert _keys(await client.get_trajectory(b, 1, 0), key_of) == ["e", "b"]
+        # The golden views ran after the batch; "unseen" has no analog with or without it.
+        unseen = next(v for v in GOLDEN["novelty"]["views"] if v["name"] == "unseen")
+        result = await client.predict_and_retrieve(**_predict_kwargs(unseen, now))
+        assert result.prediction_novelty == pytest.approx(unseen["novelty"], abs=1e-6)
     paths = {r["path"] for r in fake_worker.requests}
     assert paths == {f"/p/{REF}/{a}" for a in ("insert", "query", "trajectory")}
     assert all(r["ua"].startswith("loci-python/") for r in fake_worker.requests)

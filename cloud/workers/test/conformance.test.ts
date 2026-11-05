@@ -21,12 +21,28 @@ interface Golden {
   states: GState[];
   queries: GQuery[];
   links: Links;
-  wire: { insert_keys: string[]; query_keys: string[]; result_keys: string[] };
+  wire: { insert_keys: string[]; query_keys: string[]; query_filter_keys: string[]; result_keys: string[] };
   scored: { query: string; scores: [string, number][] };
   batch: { states: GState[]; links: Links };
   trajectories: { anchor: string; steps_back: number; steps_forward: number; expect: string[] }[];
   causal: { anchor: string; window_ms: number; expect: string[] }[];
   addresses: { epoch_ms: number; states: { x: number; y: number; z: number; timestamp_ms: number; expect: Json }[] };
+  novelty: {
+    views: {
+      name: string; vector: number[]; novelty: number;
+      request: { bounds: Record<string, number>; window_dt_ms: [number, number] | null; limit: number };
+      candidates: [string, number][];
+    }[];
+  };
+  funnel: {
+    epoch_ms: number;
+    states: GState[];
+    queries: {
+      name: string; vector: number[]; bounds?: Record<string, number>; window_dt_ms?: [number, number]; limit: number;
+      passes: { scale_level: string; scene_ids: string[] | null; epochs: number[] | null; expect: string[] }[];
+      expect: string[];
+    }[];
+  };
 }
 const G = goldenJson as unknown as Golden;
 const MISSING_ID = "00000000-0000-0000-0000-000000000000";
@@ -35,10 +51,10 @@ const now = Date.now();
 let project: Awaited<ReturnType<typeof newProject>>;
 const keyOf: Record<string, string> = {};
 
-/** What loci.cloud_transport._insert_payload sends. */
-function insertBody(s: GState): Json {
+/** What loci.cloud_transport._insert_payload sends; times are offsets from `clock`. */
+function insertBody(s: GState, clock = now): Json {
   const body: Json = {
-    x: s.x, y: s.y, z: s.z, timestamp_ms: now + s.dt_ms, vector: s.vector, scene_id: s.scene_id,
+    x: s.x, y: s.y, z: s.z, timestamp_ms: clock + s.dt_ms, vector: s.vector, scene_id: s.scene_id,
     scale_level: s.scale_level ?? "patch", confidence: s.confidence,
   };
   if (s.metadata && Object.keys(s.metadata).length) body.metadata = s.metadata;
@@ -47,8 +63,8 @@ function insertBody(s: GState): Json {
   return body;
 }
 
-/** What loci.cloud_transport._query_payload sends for LociClient.query(...). */
-function sdkQueryBody(q: GQuery): Json {
+/** What loci.cloud_transport._query_payload sends for LociClient.query(...); times are offsets from `clock`. */
+function sdkQueryBody(q: Pick<GQuery, "vector" | "bounds" | "window_dt_ms" | "min_confidence" | "limit">, clock = now): Json {
   const body: Json = { vector: q.vector, limit: q.limit, overlap_factor: 1.2 };
   if (q.min_confidence !== undefined) body.min_confidence = q.min_confidence;
   if (q.bounds) {
@@ -57,8 +73,20 @@ function sdkQueryBody(q: GQuery): Json {
       body[`${a}_max`] = q.bounds[`${a}_max`] ?? 1;
     }
   }
-  if (q.window_dt_ms) [body.time_start_ms, body.time_end_ms] = [now + q.window_dt_ms[0], now + q.window_dt_ms[1]];
+  if (q.window_dt_ms) [body.time_start_ms, body.time_end_ms] = [clock + q.window_dt_ms[0], clock + q.window_dt_ms[1]];
   return body;
+}
+
+/** loci.retrieval.predict._clamped_cosine: novelty is 1 minus the best of these over the candidates. */
+function clampedCosine(a: number[], b: number[]): number {
+  if (a.length !== b.length || a.length === 0) return 0;
+  let [dot, na, nb] = [0, 0, 0];
+  a.forEach((x, i) => {
+    dot += x * b[i]!;
+    na += x * x;
+    nb += b[i]! * b[i]!;
+  });
+  return na > 0 && nb > 0 ? Math.max(0, Math.min(1, dot / Math.sqrt(na * nb))) : 0;
 }
 
 function v1QueryBody(q: GQuery): Json {
@@ -156,7 +184,7 @@ describe("conformance, M1: scores, batches, trajectories, causal context, the 4D
   });
 
   it("links an insert_batch as LocalLociClient.insert_batch does", async () => {
-    const r = await call("POST", `${project.base}/insert_batch`, { token: project.sk, body: { states: G.batch.states.map(insertBody) } });
+    const r = await call("POST", `${project.base}/insert_batch`, { token: project.sk, body: { states: G.batch.states.map((s) => insertBody(s)) } });
     expect(r.status).toBe(200);
     G.batch.states.forEach((s, i) => (keyOf[r.body.ids[i]] = s.key));
     expect(await links(project.base, project.sk, keyOf)).toEqual(G.batch.links);
@@ -183,7 +211,7 @@ describe("conformance, M1: scores, batches, trajectories, causal context, the 4D
     const sorted = [...G.batch.states].sort((a, b) => (a.scene_id < b.scene_id ? -1 : a.scene_id > b.scene_id ? 1 : 0) || a.dt_ms - b.dt_ms);
     let chains: Record<string, string> = {};
     for (const chunk of [sorted.slice(0, 2), sorted.slice(2)]) {
-      const r = await call("POST", `${p.base}/insert_batch`, { token: p.sk, body: { states: chunk.map(insertBody), chains } });
+      const r = await call("POST", `${p.base}/insert_batch`, { token: p.sk, body: { states: chunk.map((s) => insertBody(s)), chains } });
       expect(r.status).toBe(200);
       chunk.forEach((s, i) => (keys[r.body.ids[i]] = s.key));
       chains = { ...chains, ...r.body.chains };
@@ -203,5 +231,73 @@ describe("conformance, M1: scores, batches, trajectories, causal context, the 4D
     const r = await call("POST", `${p.v1}/spaces/default/query`, { token: p.pk, body: { limit: 100 } });
     expect(r.body.results).toHaveLength(G.addresses.states.length);
     for (const x of r.body.results as Json[]) expect(x.address).toEqual(want[x.id]);
+  });
+});
+
+describe("conformance, M2: predict_and_retrieve novelty, funnel_query", () => {
+  // Both run in the SDK on the library's code (loci.retrieval); the Worker must answer the queries
+  // they make as the library does. The golden file records each call and its answer.
+
+  it.each(G.novelty.views)("novelty: the $name view gets the library's candidates", async (v) => {
+    const { bounds, window_dt_ms, limit } = v.request;
+    const body = { ...sdkQueryBody({ vector: v.vector, bounds, window_dt_ms: window_dt_ms ?? undefined, limit }), include_scores: true };
+    const r = await call("POST", `${project.base}/query`, { token: project.pk, body });
+    expect(r.status).toBe(200);
+    expect(r.body.results.map((x: Json) => keyOf[x.id])).toEqual(v.candidates.map(([k]) => k));
+    r.body.results.forEach((x: Json, i: number) => expect(x.score).toBeCloseTo(v.candidates[i]![1], 6));
+    const best = Math.max(0, ...r.body.results.map((x: Json) => clampedCosine(v.vector, x.vector)));
+    expect(1 - best).toBeCloseTo(v.novelty, 6);
+  });
+
+  it("scores a familiar view near 0 and an unseen one at 1", () => {
+    const novelty = Object.fromEntries(G.novelty.views.map((v) => [v.name, v.novelty]));
+    expect(novelty.familiar).toBeCloseTo(0, 6);
+    expect(novelty.unseen).toBe(1);
+  });
+
+  describe("funnel", () => {
+    const F = G.funnel;
+    // Offsets are from the clock rounded down to an epoch boundary, so the epochs are the library's.
+    const base = Math.floor(now / F.epoch_ms) * F.epoch_ms;
+    const keys: Record<string, string> = {};
+    let p: Awaited<ReturnType<typeof newProject>>;
+
+    beforeAll(async () => {
+      p = await newProject("Funnel");
+      for (const s of F.states) {
+        const r = await call("POST", `${p.base}/insert`, { token: p.sk, body: insertBody(s, base) });
+        expect(r.status).toBe(200);
+        keys[r.body.id] = s.key;
+      }
+    });
+
+    /** What LociClient.query sends for one funnel pass: limit x 3 and the pass's filters. */
+    function passBody(q: (typeof F.queries)[number], pass: (typeof q.passes)[number]): Json {
+      const body = sdkQueryBody({ ...q, limit: q.limit * 3 }, base);
+      body.scale_levels = [pass.scale_level];
+      if (pass.scene_ids) body.scene_ids = pass.scene_ids;
+      if (pass.epochs) {
+        body.epoch_ids = pass.epochs.map((e) => e + base / F.epoch_ms);
+        body.epoch_size_ms = F.epoch_ms;
+      }
+      return body;
+    }
+
+    it("sends only the keys the SDK sends", () => {
+      const allowed = [...G.wire.query_keys, ...G.wire.query_filter_keys];
+      for (const q of F.queries) for (const pass of q.passes) expect(Object.keys(passBody(q, pass)).every((k) => allowed.includes(k))).toBe(true);
+    });
+
+    it.each(F.queries)("funnel $name: every pass, then the finest scale with hits", async (q) => {
+      let finest: string[] = [];
+      for (const pass of q.passes) {
+        const r = await call("POST", `${p.base}/query`, { token: p.pk, body: passBody(q, pass) });
+        expect(r.status).toBe(200);
+        const got = r.body.results.map((x: Json) => keys[x.id]);
+        expect(got, `${q.name} ${pass.scale_level}`).toEqual(pass.expect);
+        if (got.length) finest = got;
+      }
+      expect(finest.slice(0, q.limit)).toEqual(q.expect);
+    });
   });
 });

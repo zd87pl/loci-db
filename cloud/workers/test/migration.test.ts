@@ -8,7 +8,7 @@ import type { QuerySpec, SpaceMeta } from "../src/types";
 const meta: SpaceMeta = { ref: "migrationref", space: "home", frame: "room", extents: { lo: [-10, -1, -10], hi: [10, 4, 10] }, epoch_ms: 5000 };
 const spec: QuerySpec = {
   region: { lo: [-1, -1, -1], hi: [1, 1, 1] }, timeStart: null, timeEnd: null, labels: null, room: null, minConfidence: null,
-  vector: null, halfLifeMs: 0, limit: 10, includeEmbedding: false,
+  vector: null, halfLifeMs: 0, limit: 10, includeEmbedding: false, scenes: null, scales: null, epochs: null,
 };
 
 /** Roll an object back to the Phase 0 schema and write Phase 0 rows at (0, 0, 0), t = 1..n. */

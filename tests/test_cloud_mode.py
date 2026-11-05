@@ -102,12 +102,27 @@ def test_sync_query_routes_through_cloud():
     assert body["min_confidence"] == 0.75
 
 
-def test_sync_query_unsupported_options_raise():
+def test_sync_query_sends_internal_filters():
+    """funnel_query's filters ride to /query; the epoch size is the client's."""
+    client, transport = _make_sync_client()
+    transport._request = MagicMock(return_value={"results": []})
+    client.query(
+        vector=[0.0] * 4,
+        _extra_payload_filter={"scale_level": "frame", "scene_id": ["b", "a"]},
+        _epoch_ids={7, 3},
+    )
+    body = transport._request.call_args.args[2]
+    assert body["scale_levels"] == ["frame"]
+    assert body["scene_ids"] == ["b", "a"]
+    assert (body["epoch_ids"], body["epoch_size_ms"]) == ([3, 7], 5000)
+
+
+def test_sync_query_other_payload_filters_raise():
     client, _ = _make_sync_client()
-    with pytest.raises(CloudModeUnsupportedError):
-        client.query(vector=[0.0] * 4, _extra_payload_filter={"scene_id": "x"})
-    with pytest.raises(CloudModeUnsupportedError):
-        client.query(vector=[0.0] * 4, _epoch_ids={1})
+    with pytest.raises(CloudModeUnsupportedError, match="scale_level and scene_id"):
+        client.query(vector=[0.0] * 4, _extra_payload_filter={"confidence": 0.5})
+    with pytest.raises(CloudModeUnsupportedError, match="scale_level and scene_id"):
+        client.query(vector=[0.0] * 4, _extra_payload_filter={"scene_id": 3})
 
 
 def test_sync_local_mode_unchanged_shape():
@@ -119,11 +134,16 @@ def test_sync_local_mode_unchanged_shape():
     assert client._cloud is None
 
 
-# ── Cloud-mode guards: unsupported methods raise, never AttributeError/[] ──
+# ── Cloud-mode routing: every client method has a cloud path ───────────────
 
 
 def _predictor(vec: list[float]) -> list[float]:
     return vec
+
+
+def _scored_response(vector: list[float]) -> dict:
+    hit = {"id": "p1", "x": 0.5, "y": 0.5, "z": 0.5, "timestamp_ms": 1, "scene_id": "s"}
+    return {"results": [hit | {"vector": vector, "score": 1.0, "decayed_score": 0.9}]}
 
 
 class TestSyncCloudGuards:
@@ -145,12 +165,14 @@ class TestSyncCloudGuards:
             limit=3,
             overlap_factor=1.2,
             min_confidence=0.5,
+            filters={},
         )
 
-    def test_query_scored_advanced_filters_raise(self):
-        client, _ = _make_sync_client()
-        with pytest.raises(CloudModeUnsupportedError, match="advanced filtering"):
+    def test_query_scored_sends_internal_filters(self):
+        client, transport = _make_sync_client()
+        with patch.object(transport, "query_scored", return_value=[]) as m:
             client.query_scored(vector=[0.0] * 4, _epoch_ids={1})
+        assert m.call_args.kwargs["filters"] == {"epoch_ids": [1], "epoch_size_ms": 5000}
 
     def test_trajectory_and_causal_context_route_through_cloud(self):
         client, transport = _make_sync_client()
@@ -163,25 +185,31 @@ class TestSyncCloudGuards:
         traj.assert_called_once_with("some-id", 2, 3)
         ctx.assert_called_once_with("some-id", 750)
 
-    def test_funnel_query_raises(self):
-        client, _ = _make_sync_client()
-        with pytest.raises(CloudModeUnsupportedError, match="funnel_query"):
-            client.funnel_query(vector=[0.0] * 4)
+    def test_funnel_query_runs_on_cloud_queries(self):
+        """The library's funnel, one /query per scale level (tests/test_cloud_conformance.py)."""
+        client, transport = _make_sync_client()
+        transport._request = MagicMock(return_value={"results": []})
+        assert client.funnel_query(vector=[0.0] * 4, limit=2) == []
+        bodies = [c.args[2] for c in transport._request.call_args_list]
+        assert [b["scale_levels"] for b in bodies] == [["sequence"], ["frame"], ["patch"]]
+        assert all(b["limit"] == 6 for b in bodies)
 
-    def test_predict_and_retrieve_extended_path_raises(self):
-        client, _ = _make_sync_client()
-        with pytest.raises(CloudModeUnsupportedError, match="predict_and_retrieve"):
-            client.predict_and_retrieve(
-                context_vector=[0.0] * 4,
-                predictor_fn=_predictor,
-                current_position=(0.5, 0.5, 0.5),
-            )
-        with pytest.raises(CloudModeUnsupportedError, match="predict_and_retrieve"):
-            client.predict_and_retrieve(
-                context_vector=[0.0] * 4,
-                predictor_fn=_predictor,
-                return_prediction=True,
-            )
+    def test_predict_and_retrieve_extended_path_scores_novelty(self):
+        """Novelty is computed in the SDK from the cloud's scored candidates."""
+        client, transport = _make_sync_client()
+        transport._request = MagicMock(return_value=_scored_response([1.0, 0.0, 0.0, 0.0]))
+        result = client.predict_and_retrieve(
+            context_vector=[1.0, 0.0, 0.0, 0.0],
+            predictor_fn=_predictor,
+            current_position=(0.5, 0.5, 0.5),
+            return_prediction=True,
+        )
+        assert [s.id for s in result.results] == ["p1"]
+        assert result.prediction_novelty == pytest.approx(0.0)
+        assert result.predicted_vector == [1.0, 0.0, 0.0, 0.0]
+        body = transport._request.call_args.args[2]
+        assert body["include_scores"] is True
+        assert (body["x_min"], body["x_max"]) == pytest.approx((0.2, 0.8))
 
     def test_predict_and_retrieve_legacy_path_works_via_query(self):
         """The legacy path is a plain query and stays supported in cloud mode."""
@@ -221,9 +249,12 @@ class TestAsyncCloudGuards:
         m.assert_awaited_once()
 
     @pytest.mark.asyncio
-    async def test_query_scored_advanced_filters_raise(self):
+    async def test_query_scored_filters(self):
         client = self._make_async_client()
-        with pytest.raises(CloudModeUnsupportedError, match="advanced filtering"):
+        with patch.object(client._cloud, "query_scored", AsyncMock(return_value=[])) as m:
+            await client.query_scored(vector=[0.0] * 4, _extra_payload_filter={"scene_id": "s"})
+        assert m.call_args.kwargs["filters"] == {"scene_ids": ["s"]}
+        with pytest.raises(CloudModeUnsupportedError, match="scale_level and scene_id"):
             await client.query_scored(vector=[0.0] * 4, _extra_payload_filter={"k": 1})
 
     @pytest.mark.asyncio
@@ -239,20 +270,34 @@ class TestAsyncCloudGuards:
         ctx.assert_awaited_once_with("some-id", 750)
 
     @pytest.mark.asyncio
-    async def test_funnel_query_raises(self):
+    async def test_funnel_query_runs_on_cloud_queries(self):
         client = self._make_async_client()
-        with pytest.raises(CloudModeUnsupportedError, match="funnel_query"):
-            await client.funnel_query(vector=[0.0] * 4)
+        bodies: list[dict] = []
+
+        async def _fake_request(method, path, body=None):
+            bodies.append(body)
+            return {"results": []}
+
+        client._cloud._request = _fake_request  # type: ignore[assignment]
+        assert await client.funnel_query(vector=[0.0] * 4) == []
+        assert [b["scale_levels"] for b in bodies] == [["sequence"], ["frame"], ["patch"]]
 
     @pytest.mark.asyncio
-    async def test_predict_and_retrieve_extended_path_raises(self):
+    async def test_predict_and_retrieve_extended_path_scores_novelty(self):
         client = self._make_async_client()
-        with pytest.raises(CloudModeUnsupportedError, match="predict_and_retrieve"):
-            await client.predict_and_retrieve(
-                context_vector=[0.0] * 4,
-                predictor_fn=_predictor,
-                current_position=(0.5, 0.5, 0.5),
-            )
+
+        async def _fake_request(method, path, body=None):
+            assert body["include_scores"] is True
+            return _scored_response([0.0, 1.0, 0.0, 0.0])
+
+        client._cloud._request = _fake_request  # type: ignore[assignment]
+        result = await client.predict_and_retrieve(
+            context_vector=[1.0, 0.0, 0.0, 0.0],
+            predictor_fn=_predictor,
+            current_position=(0.5, 0.5, 0.5),
+        )
+        assert [s.id for s in result.results] == ["p1"]
+        assert result.prediction_novelty == pytest.approx(1.0)  # orthogonal: no analog
 
     @pytest.mark.asyncio
     async def test_predict_and_retrieve_legacy_path_works_via_query(self):

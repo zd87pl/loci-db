@@ -94,7 +94,7 @@ Each result is a full `WorldState`: metadata, scale level, confidence, causal li
 
 `AsyncLociClient` takes the same arguments (`async with AsyncLociClient(...) as client`) and needs `httpx`.
 
-Cloud mode supports `insert`, `insert_batch`, `query`, `query_scored`, `get_trajectory` and `get_causal_context`, each checked against the library by the conformance suite. `funnel_query` and the scored or calibrated forms of `predict_and_retrieve` still raise `CloudModeUnsupportedError`; they are M2 in [docs/CLOUD_PLATFORM_DESIGN.md](../../docs/CLOUD_PLATFORM_DESIGN.md) §11.
+Cloud mode supports every `LociClient` read and write: `insert`, `insert_batch`, `query`, `query_scored`, `get_trajectory`, `get_causal_context`, `predict_and_retrieve` (novelty, with or without a `NoveltyCalibrator`) and `funnel_query`, each checked against the library by the conformance suite. `predict_and_retrieve` and `funnel_query` run the library's own code in the SDK, on top of the Worker's `query` and `query_scored`, so novelty and the funnel's gating are computed one way. Memory that ages (consolidation and retention) is M3 in [docs/CLOUD_PLATFORM_DESIGN.md](../../docs/CLOUD_PLATFORM_DESIGN.md) §11.
 
 **3. The same calls with curl** (curl's own User-Agent is accepted):
 
@@ -233,6 +233,11 @@ Either way the exact bounds decide membership, so the index only narrows the sca
 
   The reply has the ids in input order and each scene's last id (`chains`). The SDK sends bigger batches in sorted chunks and passes `chains` on, so a split batch links exactly like one call.
 - **`query` with `"include_scores": true`** adds `score` (cosine similarity) and `decayed_score` to each result, for `query_scored`.
+- **Funnel filters on `query`**, which `funnel_query` (and the MCP server's scene filter) send. Each applies before ranking:
+  - `scene_ids` and `scale_levels`: lists of up to 10,000 strings; a state matches when its `scene_id` or `scale_level` is in the list.
+  - `epoch_ids` with `epoch_size_ms`: a state matches when `timestamp_ms // epoch_size_ms` is in the list. The epoch size is the client's (`LociClient(epoch_size_ms=...)`), which need not be the space's. The time window is narrowed to the epochs' envelope, as the library does, so the time index (or, inside one epoch, the 4D address) applies. An empty list matches nothing.
+
+  The library checks epoch membership after its over-fetched top-k; the Worker checks it before ranking, so the Worker never returns fewer results because states outside the epochs took the top-k slots.
 - **`trajectory`** (`state_id`, `steps_back`, `steps_forward`, each 0–1000, default 10) and **`causal_context`** (`state_id`, `window_ms`, default 5,000) return the anchor's scene in time order, as `get_trajectory` and `get_causal_context` do. An unknown id returns no results. `causal_context` stops at 10,000 states and then adds `"truncated": true`.
 - **Labels.** A state is filed under its `metadata.label` (normalised), so `where`, `ask`, `digest` and v1 `query` label filters see SDK data. States without a label are stored with an empty label and left out of `where`, `ask`, `changes` and `digest`.
 
@@ -345,7 +350,9 @@ Errors have the shape `{"detail": "<message>", "code": "<code>"}`:
 - labels;
 - causal links from single inserts and from batches, including a batch split into chained requests;
 - scores, trajectories and causal context;
-- the 4D address at epoch boundaries.
+- the 4D address at epoch boundaries;
+- `predict_and_retrieve`: each view's `query_scored` call and its candidates, the novelty a familiar, a partly new and an unseen view score, and a sequence through one `NoveltyCalibrator`;
+- `funnel_query`: each pass (scale level, scene and epoch filters) and its results, for gating by scene and epoch, a funnel that stops at frames, a one-epoch window and one with no coarse hits. Its states are offsets from an epoch boundary, so their epochs do not depend on when the test runs.
 
 Two tests use the same file:
 

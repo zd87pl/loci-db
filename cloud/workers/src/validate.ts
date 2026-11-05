@@ -178,5 +178,8 @@ export function validateQuery(body: unknown): QuerySpec {
     halfLifeMs: halfLifeS * 1000,
     limit: limit as number,
     includeEmbedding: b.include_embedding === true,
+    scenes: null,
+    scales: null,
+    epochs: null,
   };
 }

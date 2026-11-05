@@ -309,3 +309,55 @@ describe("SDK compatibility layer, M1 endpoints", () => {
     expect(r.body.results[0]).not.toHaveProperty("score");
   });
 });
+
+describe("SDK compatibility layer, M2 funnel filters", () => {
+  let C: Awaited<ReturnType<typeof newProject>>;
+  // Three states 1 s apart, in one of the space's 5 s epochs but three 1 s client epochs.
+  const t0 = Math.floor((now - 60_000) / 5000) * 5000 + 500;
+  const keyOf: Record<string, string> = {};
+  const query = (extra: Json) => call("POST", `${C.base}/query`, { token: C.pk, body: { vector: [1, 0, 0, 0], ...extra } });
+  const keys = (r: { body: Json }) => r.body.results.map((x: Json) => keyOf[x.id]).sort();
+
+  beforeAll(async () => {
+    C = await newProject("Compat M2");
+    for (const [key, dt, scene, scale] of [["a", 0, "lab", "sequence"], ["b", 1000, "lab", "frame"], ["c", 2000, "yard", "frame"]] as const) {
+      const r = await call("POST", `${C.base}/insert`, { token: C.sk, body: sdkState({ timestamp_ms: t0 + dt, scene_id: scene, scale_level: scale }) });
+      keyOf[r.body.id] = key;
+    }
+  });
+
+  it("validates the filters", async () => {
+    for (const extra of [
+      { scene_ids: "lab" },
+      { scene_ids: [""] },
+      { scene_ids: Array.from({ length: 10_001 }, (_, i) => `s${i}`) },
+      { scale_levels: [1] },
+      { epoch_ids: [1] },
+      { epoch_size_ms: 1000 },
+      { epoch_ids: [-1], epoch_size_ms: 1000 },
+      { epoch_ids: [1.5], epoch_size_ms: 1000 },
+      { epoch_ids: [1], epoch_size_ms: 0 },
+    ]) {
+      expect((await query(extra)).status, JSON.stringify(extra).slice(0, 80)).toBe(422);
+    }
+  });
+
+  it("filters by scene and scale level", async () => {
+    expect(keys(await query({ scene_ids: ["lab"] }))).toEqual(["a", "b"]);
+    expect(keys(await query({ scale_levels: ["frame"] }))).toEqual(["b", "c"]);
+    expect(keys(await query({ scene_ids: ["lab", "yard"], scale_levels: ["frame", "patch"] }))).toEqual(["b", "c"]);
+    expect(keys(await query({ scene_ids: ["attic"] }))).toEqual([]);
+  });
+
+  it("restricts to epochs in the client's epoch size, within the window", async () => {
+    const e = Math.floor(t0 / 1000);
+    expect(keys(await query({ epoch_ids: [e + 1], epoch_size_ms: 1000 }))).toEqual(["b"]);
+    expect(keys(await query({ epoch_ids: [e, e + 2], epoch_size_ms: 1000 }))).toEqual(["a", "c"]);
+    expect(keys(await query({ epoch_ids: [Math.floor(t0 / 5000)], epoch_size_ms: 5000 }))).toEqual(["a", "b", "c"]);
+    // An empty restriction matches nothing, as the library's funnel dead end does.
+    expect(keys(await query({ epoch_ids: [], epoch_size_ms: 1000 }))).toEqual([]);
+    // The window and the epochs' envelope intersect.
+    expect(keys(await query({ epoch_ids: [e, e + 2], epoch_size_ms: 1000, time_start_ms: t0 + 1, time_end_ms: t0 + 5000 }))).toEqual(["c"]);
+    expect(keys(await query({ epoch_ids: [e], epoch_size_ms: 1000, time_start_ms: t0 + 1000, time_end_ms: t0 + 5000 }))).toEqual([]);
+  });
+});

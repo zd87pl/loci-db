@@ -96,6 +96,11 @@ export interface QuerySpec {
   halfLifeMs: number;
   limit: number;
   includeEmbedding: boolean;
+  /** SDK only (LociClient's funnel filters): scene ids and scale levels to keep; null keeps all. */
+  scenes: string[] | null;
+  scales: string[] | null;
+  /** SDK only: keep rows with floor(t / ms) in ids, in the client's epoch size (not necessarily the space's). */
+  epochs: { ms: number; ids: number[] } | null;
 }
 
 /** WorldState fields stored for observations written through the SDK compatibility layer. */

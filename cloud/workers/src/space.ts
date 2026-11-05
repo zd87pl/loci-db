@@ -450,7 +450,7 @@ export class SpaceObject extends DurableObject<Env> {
     const { lo, hi } = meta.extents;
     const epochMs = epochOf(meta);
     const { timeStart: t0, timeEnd: t1 } = spec;
-    if (t0 !== null && t1 !== null && Math.floor(t0 / epochMs) === Math.floor(t1 / epochMs) && this.addressReady()) {
+    if (t0 !== null && t1 !== null && t0 <= t1 && Math.floor(t0 / epochMs) === Math.floor(t1 / epochMs) && this.addressReady()) {
       // A window inside one epoch: the 4D address, through obs_epoch_r12.
       const epoch = Math.floor(t0 / epochMs);
       cond("epoch = ?", epoch);
@@ -474,6 +474,13 @@ export class SpaceObject extends DurableObject<Env> {
     if (spec.timeEnd !== null) cond("t <= ?", spec.timeEnd);
     if (spec.labels) cond(`label IN (${spec.labels.map(() => "?").join(", ")})`, ...spec.labels);
     if (spec.room) cond("room = ?", spec.room);
+    // JSON arrays keep these to one bound parameter each, however many values the funnel carries.
+    if (spec.scenes) cond("scene IN (SELECT value FROM json_each(?))", JSON.stringify(spec.scenes));
+    if (spec.scales) cond("scale IN (SELECT value FROM json_each(?))", JSON.stringify(spec.scales));
+    if (spec.epochs) {
+      // t is never negative here, so truncation is the library's floor division.
+      cond("CAST(t / ? AS INTEGER) IN (SELECT value FROM json_each(?))", spec.epochs.ms, JSON.stringify(spec.epochs.ids));
+    }
     if (spec.minConfidence !== null) cond("confidence >= ?", spec.minConfidence);
     if (spec.vector) cond("emb IS NOT NULL");
     const filter = where.length ? `WHERE ${where.join(" AND ")}` : "";

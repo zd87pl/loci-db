@@ -55,6 +55,19 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **RFC-0001** (`docs/RFC-0001-memory-for-world-models.md`): strategic
   direction and R&D roadmap to v1.0.
 
+### Performance
+- **Columnar index in the in-memory backend.** `MemoryStore` keeps a
+  columnar shadow of each collection: one contiguous float64 vector matrix
+  plus a lazily built column for every payload field a filter uses. Payload
+  filters (Hilbert `any` sets, x/y/z/time/confidence ranges, `scene_id`
+  equality) are now vectorised numpy passes instead of a Python loop over
+  every point. Results, scores, ordering and tie-breaking are unchanged; any
+  condition that cannot be vectorised exactly falls back to the per-point
+  check. Same-machine p50 at N=10,000 (x86_64, no `loci-core`): spatial bbox
+  158 ms → 7.4 ms, vector-only 46.8 ms → 2.0 ms, label filter 5.6 ms → 1.1 ms.
+  Differential property tests against the old algorithm live in
+  `tests/test_memory_store_index.py`.
+
 ### Correctness fixes
 - Temporal decay now defaults to a **one-hour half-life** (`DEFAULT_DECAY_LAMBDA`, derived via `lambda_from_half_life()`); the decay exponent is clamped so very old results degrade to similarity-order instead of collapsing to a 0.0 tie. Derive custom rates from a half-life rather than setting the per-millisecond `decay_lambda` directly.
 - `predict_and_retrieve` novelty is now computed on an absolute scale: 0 = strong historical analog, 1 = no analog, independent of the rest of the result batch.

@@ -269,6 +269,8 @@ We publish what we measure, including where LOCI loses. All numbers below come s
 
 Adding a temporal window to a spatial query roughly halves its cost through indexed time-range filtering (40.0 ms vs 97.5 ms p50 at N=100), but the exact spatial post-filter dominates spatial query time in the pure-Python in-memory backend. Accelerating that path is the motivation for the optional native Rust primitives in `loci-core/`.
 
+> **Update (0.4.0, unreleased):** the table above predates the columnar index in `MemoryStore`. On the same machine (x86_64, Python 3.13, no `loci-core`), spatial bounding-box queries at N=10,000 dropped from 158 ms to 7.4 ms p50 and stay roughly flat as N grows. The remaining spatial cost is mostly enumerating the Hilbert bucket cover. Re-run `python benchmarks/benchmark_retrieval.py` on the reference Mac to refresh the table.
+
 Insert throughput: **~60,000 to 67,000 states/s** (in-memory backend, 128-dim vectors).
 
 ```bash

@@ -103,7 +103,12 @@ class GridSlam:
             txy = poses[sel, :2]  # (K,2)
             w = rp[None, :, :] + txy[:, None, :]  # (K,N,2)
             ij = np.floor((w - self.origin) / res).astype(np.int32)
-            inb = (ij[..., 0] >= 0) & (ij[..., 0] < self.n) & (ij[..., 1] >= 0) & (ij[..., 1] < self.n)
+            inb = (
+                (ij[..., 0] >= 0)
+                & (ij[..., 0] < self.n)
+                & (ij[..., 1] >= 0)
+                & (ij[..., 1] < self.n)
+            )
             ij = np.clip(ij, 0, self.n - 1)
             vals = self.field[ij[..., 1], ij[..., 0]] * inb
             out[sel] = vals.mean(axis=1)
@@ -124,7 +129,9 @@ class GridSlam:
             xs = np.arange(-hw, hw + 1e-9, st)
             ys = np.arange(-hy, hy + 1e-9, sty)
             gx, gy, gt = np.meshgrid(xs, xs, ys, indexing="ij")
-            cand = np.stack([gx.ravel() + best[0], gy.ravel() + best[1], gt.ravel() + best[2]], axis=1)
+            cand = np.stack(
+                [gx.ravel() + best[0], gy.ravel() + best[1], gt.ravel() + best[2]], axis=1
+            )
             s = self._score_many(sub if hw > 0.02 else pts, cand)
             k = int(np.argmax(s))
             best, best_s = cand[k].copy(), float(s[k])
@@ -156,7 +163,13 @@ class GridSlam:
         with self.lock:
             dx, dy, dth = motion_delta
             cy, sy = math.cos(self.pose[2]), math.sin(self.pose[2])
-            prior = np.array([self.pose[0] + cy * dx - sy * dy, self.pose[1] + sy * dx + cy * dy, wrap(self.pose[2] + dth)])
+            prior = np.array(
+                [
+                    self.pose[0] + cy * dx - sy * dy,
+                    self.pose[1] + sy * dx + cy * dy,
+                    wrap(self.pose[2] + dth),
+                ]
+            )
             self.scans += 1
             if len(pts) < self.cfg.min_points:
                 self.pose = prior
@@ -182,7 +195,11 @@ class GridSlam:
             if moved and s >= 0.35:
                 self._integrate(pts, self.pose)
                 self._last_update_pose = self.pose.copy()
-            if not self.trail or math.hypot(self.pose[0] - self.trail[-1][0], self.pose[1] - self.trail[-1][1]) > 0.05:
+            if (
+                not self.trail
+                or math.hypot(self.pose[0] - self.trail[-1][0], self.pose[1] - self.trail[-1][1])
+                > 0.05
+            ):
                 self.trail.append((float(self.pose[0]), float(self.pose[1])))
                 del self.trail[:-4000]
             return self.pose.copy()
@@ -236,9 +253,15 @@ class GridSlam:
         import os
 
         with self.lock:
-            lo, pose, trail = self.logodds.copy(), self.pose.copy(), np.array(self.trail or [(0.0, 0.0)])
+            lo, pose, trail = (
+                self.logodds.copy(),
+                self.pose.copy(),
+                np.array(self.trail or [(0.0, 0.0)]),
+            )
         tmp = path + ".tmp.npz"
-        np.savez_compressed(tmp, logodds=lo, pose=pose, trail=trail, res=self.cfg.resolution, size=self.cfg.size_m)
+        np.savez_compressed(
+            tmp, logodds=lo, pose=pose, trail=trail, res=self.cfg.resolution, size=self.cfg.size_m
+        )
         os.replace(tmp, path)
 
     def load(self, path: str) -> None:

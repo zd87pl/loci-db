@@ -5,7 +5,8 @@ from __future__ import annotations
 import math
 import os
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -29,9 +30,15 @@ class AskRequest(BaseModel):
     text: str
 
 
-def make_router(get_source: Callable[[], RoverDetectionSource | None], memory: Any, static_dir: str,
-                ask: Callable[[str], dict] | None = None, *, run: Any = None,
-                cloud_status: Callable[[], dict | None] | None = None) -> APIRouter:
+def make_router(
+    get_source: Callable[[], RoverDetectionSource | None],
+    memory: Any,
+    static_dir: str,
+    ask: Callable[[str], dict] | None = None,
+    *,
+    run: Any = None,
+    cloud_status: Callable[[], dict | None] | None = None,
+) -> APIRouter:
     r = APIRouter()
     token = os.environ.get("LOCI_ROVER_TOKEN", "").strip()
 
@@ -73,7 +80,9 @@ def make_router(get_source: Callable[[], RoverDetectionSource | None], memory: A
         s = get_source()
         if s is None or not s.latest_jpeg:
             raise HTTPException(status_code=404, detail="no frame yet")
-        return Response(s.latest_jpeg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+        return Response(
+            s.latest_jpeg, media_type="image/jpeg", headers={"Cache-Control": "no-store"}
+        )
 
     @r.get("/api/rover/map.png")
     async def map_png():
@@ -91,7 +100,10 @@ def make_router(get_source: Callable[[], RoverDetectionSource | None], memory: A
             import traceback
 
             logging.getLogger(__name__).exception("scene failed")
-            raise HTTPException(status_code=500, detail=f"{type(exc).__name__}: {exc} @ {traceback.format_exc(limit=-2)}")
+            raise HTTPException(
+                status_code=500,
+                detail=f"{type(exc).__name__}: {exc} @ {traceback.format_exc(limit=-2)}",
+            ) from exc
 
     def _cloud() -> dict | None:
         st = cloud_status() if cloud_status is not None else None
@@ -127,11 +139,24 @@ def make_router(get_source: Callable[[], RoverDetectionSource | None], memory: A
             if d.get("frame") != "room" or d.get("x_m") is None:
                 continue
             mx, my, mz = room_to_map((d["x_m"], d["y_m"], d["z_m"]))
-            objs.append({"label": d["label"], "x": round(mx, 2), "y": round(my, 2), "h": round(mz, 2),
-                         "conf": d.get("confidence"), "t": d.get("timestamp_ms"), "seen": d.get("last_seen_time"),
-                         "sightings": d.get("sightings") or d.get("count")})
+            objs.append(
+                {
+                    "label": d["label"],
+                    "x": round(mx, 2),
+                    "y": round(my, 2),
+                    "h": round(mz, 2),
+                    "conf": d.get("confidence"),
+                    "t": d.get("timestamp_ms"),
+                    "seen": d.get("last_seen_time"),
+                    "sightings": d.get("sightings") or d.get("count"),
+                }
+            )
         trail = list(rv.slam.trail)
-        driven = float(sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(trail, trail[1:])))
+        driven = float(
+            sum(
+                math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(trail, trail[1:], strict=False)
+            )
+        )
         return {
             "t": time.time(),
             "pose": {"x": x, "y": y, "yaw": th},
@@ -163,7 +188,9 @@ def make_router(get_source: Callable[[], RoverDetectionSource | None], memory: A
         import asyncio
 
         out = await asyncio.to_thread(ask, text)
-        out.setdefault("labels", [x.get("label") for x in out.get("results", []) if isinstance(x, dict)])
+        out.setdefault(
+            "labels", [x.get("label") for x in out.get("results", []) if isinstance(x, dict)]
+        )
         return out
 
     @r.post("/api/rover/drive", dependencies=[Depends(guard)])

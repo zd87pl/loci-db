@@ -15,8 +15,16 @@ from demo_spatial.rover.rrc import STOP_ALL, frame, mecanum_rps, motor_speeds_fr
 from demo_spatial.rover.slam import GridSlam  # noqa: E402
 
 # Room: 6 x 4 m box with a pillar, robot starts near the middle.
-WALLS = [((-2.0, -1.5), (4.0, -1.5)), ((4.0, -1.5), (4.0, 2.5)), ((4.0, 2.5), (-2.0, 2.5)), ((-2.0, 2.5), (-2.0, -1.5)),
-         ((1.0, 0.8), (1.4, 0.8)), ((1.4, 0.8), (1.4, 1.2)), ((1.4, 1.2), (1.0, 1.2)), ((1.0, 1.2), (1.0, 0.8))]
+WALLS = [
+    ((-2.0, -1.5), (4.0, -1.5)),
+    ((4.0, -1.5), (4.0, 2.5)),
+    ((4.0, 2.5), (-2.0, 2.5)),
+    ((-2.0, 2.5), (-2.0, -1.5)),
+    ((1.0, 0.8), (1.4, 0.8)),
+    ((1.4, 0.8), (1.4, 1.2)),
+    ((1.4, 1.2), (1.0, 1.2)),
+    ((1.0, 1.2), (1.0, 0.8)),
+]
 
 
 def raycast(pose, n=N_BEAMS, noise=0.01, rng=None):
@@ -43,7 +51,12 @@ def test_slam_tracks_a_loop_with_noisy_odometry():
     rng = np.random.default_rng(0)
     slam = GridSlam()
     true = np.array([0.0, 0.0, 0.0])
-    path = [(0.05, 0.0, 0.0)] * 30 + [(0.0, 0.0, math.radians(6))] * 15 + [(0.05, 0.0, 0.0)] * 20 + [(0.0, 0.03, 0.0)] * 15
+    path = (
+        [(0.05, 0.0, 0.0)] * 30
+        + [(0.0, 0.0, math.radians(6))] * 15
+        + [(0.05, 0.0, 0.0)] * 20
+        + [(0.0, 0.03, 0.0)] * 15
+    )
     worst = 0.0
     for dx, dy, dth in path:
         c, s = math.cos(true[2]), math.sin(true[2])
@@ -81,6 +94,9 @@ def test_lidar_decoder_bins_a_revolution():
 def test_rrc_frames_match_documented_bytes():
     assert frame(2, bytes.fromhex("e803640084030100")).hex() == "aa550208e8036400840301002e"
     assert STOP_ALL.hex() == "aa550302030fd3"
-    assert motor_speeds_frame([-0.5, -0.5, 0.5, 0.5]).hex() == "aa550316010400000000bf01000000bf020000003f030000003f54"
+    assert (
+        motor_speeds_frame([-0.5, -0.5, 0.5, 0.5]).hex()
+        == "aa550316010400000000bf01000000bf020000003f030000003f54"
+    )
     fl, rl, fr, rr = mecanum_rps(0.2, 0.0, 0.0)
     assert fl < 0 and rl < 0 and fr > 0 and rr > 0  # left side mirrored

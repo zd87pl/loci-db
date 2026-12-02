@@ -76,7 +76,7 @@ def test_silent_pad_stops_the_car():
     pad.last_event = time.monotonic()
     _run_tick(pad, 0.9)
     assert calls[-1] == (0.0, 0.0, 0.0) and pad.stale_stops == 1
-    moving_after_stop = calls[calls.index((0.0, 0.0, 0.0)):]
+    moving_after_stop = calls[calls.index((0.0, 0.0, 0.0)) :]
     assert set(moving_after_stop) == {(0.0, 0.0, 0.0)}
 
 
@@ -95,7 +95,9 @@ def test_api_guard_blocks_forged_requests_but_never_stop():
     )
     src = SimpleNamespace(rover=rover)
     app = FastAPI()
-    app.include_router(make_router(lambda: src, SimpleNamespace(), ".", ask=lambda t: {"answer": t}))
+    app.include_router(
+        make_router(lambda: src, SimpleNamespace(), ".", ask=lambda t: {"answer": t})
+    )
     c = TestClient(app)
     assert c.post("/api/rover/drive", json={"vx": 0.2}).status_code == 403
     assert c.post("/api/rover/ask", json={"text": "hi"}).status_code == 403

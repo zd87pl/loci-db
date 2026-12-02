@@ -48,11 +48,13 @@ def _K(w: np.ndarray) -> np.ndarray:
     return np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1.0]])
 
 
-def decode(buf: bytes, *, depth_rot: int = 1) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, bytes] | None:
+def decode(
+    buf: bytes, *, depth_rot: int = 1
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, bytes] | None:
     if len(buf) < HEADER + DEPTH_BYTES:
         return None
     L = int(np.frombuffer(buf[1096:1100], "<u4")[0])
-    if L <= 0 or HEADER + L + DEPTH_BYTES > len(buf):
+    if L <= 0 or len(buf) < HEADER + L + DEPTH_BYTES:
         return None
     w = np.frombuffer(buf[:1024], "<f4")
     jpeg = bytes(buf[HEADER : HEADER + L])
@@ -66,9 +68,12 @@ def decode(buf: bytes, *, depth_rot: int = 1) -> tuple[np.ndarray, np.ndarray, n
 
 
 def find_device() -> str | None:
-    for dev in sorted(glob.glob("/dev/video*"), key=lambda p: int(p.replace("/dev/video", "") or 0)):
+    for dev in sorted(
+        glob.glob("/dev/video*"), key=lambda p: int(p.replace("/dev/video", "") or 0)
+    ):
         try:
-            name = open(f"/sys/class/video4linux/{dev.rsplit('/', 1)[1]}/name").read()
+            with open(f"/sys/class/video4linux/{dev.rsplit('/', 1)[1]}/name") as f:
+                name = f.read()
         except OSError:
             continue
         if "ZNX" in name or "ASJ" in name:
@@ -146,7 +151,9 @@ class Hp60cCamera:
 
     def wait(self, after_seq: int, timeout: float = 1.0) -> RgbdFrame | None:
         with self._cond:
-            self._cond.wait_for(lambda: self.latest is not None and self.latest.seq > after_seq, timeout)
+            self._cond.wait_for(
+                lambda: self.latest is not None and self.latest.seq > after_seq, timeout
+            )
             fr = self.latest
         return fr if fr is not None and fr.seq > after_seq else None
 
@@ -154,8 +161,14 @@ class Hp60cCamera:
         self._stop.set()
 
 
-def box_xyz(fr: RgbdFrame, box_px: tuple[float, float, float, float], *, shrink: float = 0.5,
-            min_mm: int = 200, max_mm: int = 5000) -> tuple[float, float, float] | None:
+def box_xyz(
+    fr: RgbdFrame,
+    box_px: tuple[float, float, float, float],
+    *,
+    shrink: float = 0.5,
+    min_mm: int = 200,
+    max_mm: int = 5000,
+) -> tuple[float, float, float] | None:
     """Metric centre of a colour-image box in the OpenCV colour camera frame (m), or None.
 
     The box is mapped into the depth image through both intrinsics (the depth camera sits

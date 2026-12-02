@@ -74,16 +74,33 @@ def _relative(dx: float, dy: float, yaw: float) -> str:
     fx, ly = c * dx - s * dy, s * dx + c * dy
     dist = math.hypot(fx, ly)
     bearing = math.degrees(math.atan2(ly, fx))
-    side = "ahead" if abs(bearing) < 30 else "behind" if abs(bearing) > 150 else ("to my left" if bearing > 0 else "to my right")
-    return f"{dist:.1f} m {side} ({fx:+.1f} m forward, {ly:+.1f} m left; bearing {bearing:+.0f} deg)"
+    side = (
+        "ahead"
+        if abs(bearing) < 30
+        else "behind"
+        if abs(bearing) > 150
+        else ("to my left" if bearing > 0 else "to my right")
+    )
+    return (
+        f"{dist:.1f} m {side} ({fx:+.1f} m forward, {ly:+.1f} m left; bearing {bearing:+.0f} deg)"
+    )
 
 
-def build_context(memory: Any, pose: tuple[float, float, float] | None, room_to_map: Callable,
-                  *, now_ms: int | None = None, per_label: int = 3) -> tuple[str, int]:
+def build_context(
+    memory: Any,
+    pose: tuple[float, float, float] | None,
+    room_to_map: Callable,
+    *,
+    now_ms: int | None = None,
+    per_label: int = 3,
+) -> tuple[str, int]:
     now_ms = now_ms or int(time.time() * 1000)
     x0, y0, yaw = pose or (0.0, 0.0, 0.0)
-    lines = [f"Now: {datetime.fromtimestamp(now_ms / 1000):%H:%M:%S}. You are {math.hypot(x0, y0):.1f} m "
-             f"from where you started (start point = map origin, facing its +x)."]
+    lines = [
+        f"Now: {datetime.fromtimestamp(now_ms / 1000):%H:%M:%S}. "
+        f"You are {math.hypot(x0, y0):.1f} m from where you started "
+        "(start point = map origin, facing its +x)."
+    ]
     objs = memory.current_objects(None)
     n = 0
     for o in objs:
@@ -104,9 +121,13 @@ def build_context(memory: Any, pose: tuple[float, float, float] | None, room_to_
             if hd.get("x_m") is None:
                 continue
             hx, hy, _ = room_to_map((hd["x_m"], hd["y_m"], hd["z_m"]))
-            older.append(f"{_ago(hd['timestamp_ms'], now_ms)} at {math.hypot(hx - mx, hy - my):.1f} m from its latest spot")
+            older.append(
+                f"{_ago(hd['timestamp_ms'], now_ms)} at "
+                f"{math.hypot(hx - mx, hy - my):.1f} m from its latest spot"
+            )
         lines.append(
-            f"- {d['label']}: {_relative(mx - x0, my - y0, yaw)}; {math.hypot(mx, my):.1f} m from the start point; "
+            f"- {d['label']}: {_relative(mx - x0, my - y0, yaw)}; "
+            f"{math.hypot(mx, my):.1f} m from the start point; "
             f"height {max(0.0, mz):.1f} m; last seen {_ago(d['timestamp_ms'], now_ms)}; first seen "
             f"{_ago(first, now_ms)}; seen {len(hist) or 1}x; confidence {conf:.2f}"
             + (f"; earlier sightings: {'; '.join(older)}" if older else "")
@@ -120,8 +141,12 @@ def build_context(memory: Any, pose: tuple[float, float, float] | None, room_to_
         if d.get("x_m") is not None and d.get("frame") == "room":
             mx, my, _ = room_to_map((d["x_m"], d["y_m"], d["z_m"]))
             pts.append((d["label"], mx, my))
-    near = [f"{a} ~ {b} ({math.hypot(ax - bx, ay - by):.1f} m)" for i, (a, ax, ay) in enumerate(pts)
-            for (b, bx, by) in pts[i + 1 :] if math.hypot(ax - bx, ay - by) < 1.2]
+    near = [
+        f"{a} ~ {b} ({math.hypot(ax - bx, ay - by):.1f} m)"
+        for i, (a, ax, ay) in enumerate(pts)
+        for (b, bx, by) in pts[i + 1 :]
+        if math.hypot(ax - bx, ay - by) < 1.2
+    ]
     if near:
         lines.append("Close pairs: " + "; ".join(near[:30]))
     return "\n".join(lines), n
@@ -163,8 +188,14 @@ class CloudMemory:
     sightings newest first; they are grouped per label into the same shape the prompt uses
     for the local memory.  Positions are the room frame the rover wrote (``frame="room"``)."""
 
-    def __init__(self, get_client: Callable[[], Any], run: RunClock, *, room: str | None = "home",
-                 limit: int = 1000) -> None:
+    def __init__(
+        self,
+        get_client: Callable[[], Any],
+        run: RunClock,
+        *,
+        room: str | None = "home",
+        limit: int = 1000,
+    ) -> None:
         self.get_client = get_client
         self.run = run
         self.room = room  # the space may hold other devices' rooms (the handheld's meeting_room)
@@ -178,7 +209,10 @@ class CloudMemory:
         if client is None:
             return None
         now = int(time.time() * 1000)
-        body: dict[str, Any] = {"time": {"start": self.run.get(), "end": now + 60_000}, "limit": self.limit}
+        body: dict[str, Any] = {
+            "time": {"start": self.run.get(), "end": now + 60_000},
+            "limit": self.limit,
+        }
         if self.room:
             body["room"] = self.room
         try:
@@ -187,7 +221,8 @@ class CloudMemory:
             self.last_error = f"{type(exc).__name__}: {exc}"
             return None
         rows = []
-        # the deployed Worker answers {"results": [obs, ...]}; the typed QueryResult is {"hits": [{"obs"}]}
+        # the deployed Worker answers {"results": [obs, ...]};
+        # the typed QueryResult in cloud/workers is {"hits": [{"obs": ...}]}
         items = res.get("results")
         if items is None:
             items = [h.get("obs") or {} for h in res.get("hits", [])]
@@ -199,16 +234,20 @@ class CloudMemory:
         return rows
 
 
-def build_cloud_context(rows: list[dict], pose, room_to_map: Callable, *, now_ms: int | None = None,
-                        per_label: int = 3) -> tuple[str, int, list[dict]]:
+def build_cloud_context(
+    rows: list[dict], pose, room_to_map: Callable, *, now_ms: int | None = None, per_label: int = 3
+) -> tuple[str, int, list[dict]]:
     """Prompt memory text from cloud sightings (newest first) + per-label summaries for the UI."""
     now_ms = now_ms or int(time.time() * 1000)
     x0, y0, yaw = pose or (0.0, 0.0, 0.0)
     by: dict[str, list[dict]] = {}
     for o in sorted(rows, key=lambda r: -int(r.get("t") or 0)):
         by.setdefault(str(o["label"]), []).append(o)
-    lines = [f"Now: {datetime.fromtimestamp(now_ms / 1000):%H:%M:%S}. You are {math.hypot(x0, y0):.1f} m "
-             f"from where you started (start point = map origin, facing its +x). Memory source: LOCI Cloud."]
+    lines = [
+        f"Now: {datetime.fromtimestamp(now_ms / 1000):%H:%M:%S}. "
+        f"You are {math.hypot(x0, y0):.1f} m from where you started "
+        "(start point = map origin, facing its +x). Memory source: LOCI Cloud."
+    ]
     pts, summary = [], []
     for label, obs in sorted(by.items(), key=lambda kv: -int(kv[1][0].get("t") or 0)):
         last = obs[0]
@@ -217,27 +256,45 @@ def build_cloud_context(rows: list[dict], pose, room_to_map: Callable, *, now_ms
         older = []
         for o in obs[1:per_label]:
             hx, hy, _ = room_to_map((o["x"], o["y"], o["z"]))
-            older.append(f"{_ago(int(o['t']), now_ms)} at {math.hypot(hx - mx, hy - my):.1f} m from its latest spot")
+            older.append(
+                f"{_ago(int(o['t']), now_ms)} at "
+                f"{math.hypot(hx - mx, hy - my):.1f} m from its latest spot"
+            )
         conf = max(float(o.get("confidence") or 0.0) for o in obs)
         lines.append(
-            f"- {label}: {_relative(mx - x0, my - y0, yaw)}; {math.hypot(mx, my):.1f} m from the start point; "
-            f"height {max(0.0, mz):.1f} m; last seen {_ago(int(last['t']), now_ms)}; first seen {_ago(first_t, now_ms)}; "
-            f"seen {len(obs)}x; confidence {conf:.2f}" + (f"; earlier sightings: {'; '.join(older)}" if older else "")
+            f"- {label}: {_relative(mx - x0, my - y0, yaw)}; "
+            f"{math.hypot(mx, my):.1f} m from the start point; "
+            f"height {max(0.0, mz):.1f} m; last seen {_ago(int(last['t']), now_ms)}; "
+            f"first seen {_ago(first_t, now_ms)}; "
+            f"seen {len(obs)}x; confidence {conf:.2f}"
+            + (f"; earlier sightings: {'; '.join(older)}" if older else "")
         )
         pts.append((label, mx, my))
         summary.append({"label": label, "sightings": len(obs)})
     if len(lines) == 1:
         lines.append("(nothing remembered yet in this run)")
-    near = [f"{a} ~ {b} ({math.hypot(ax - bx, ay - by):.1f} m)" for i, (a, ax, ay) in enumerate(pts)
-            for (b, bx, by) in pts[i + 1 :] if math.hypot(ax - bx, ay - by) < 1.2]
+    near = [
+        f"{a} ~ {b} ({math.hypot(ax - bx, ay - by):.1f} m)"
+        for i, (a, ax, ay) in enumerate(pts)
+        for (b, bx, by) in pts[i + 1 :]
+        if math.hypot(ax - bx, ay - by) < 1.2
+    ]
     if near:
         lines.append("Close pairs: " + "; ".join(near[:30]))
     return "\n".join(lines), len(rows), summary
 
 
 class RoverAnswerer:
-    def __init__(self, memory: Any, fallback: Callable[[str], dict], pose: Callable[[], Any],
-                 room_to_map: Callable, env: dict | None = None, *, cloud: CloudMemory | None = None) -> None:
+    def __init__(
+        self,
+        memory: Any,
+        fallback: Callable[[str], dict],
+        pose: Callable[[], Any],
+        room_to_map: Callable,
+        env: dict | None = None,
+        *,
+        cloud: CloudMemory | None = None,
+    ) -> None:
         e = os.environ if env is None else env
         self.memory = memory
         self.cloud = cloud
@@ -283,7 +340,10 @@ class RoverAnswerer:
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
                 system=SYSTEM,
-                output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": SCHEMA}},
+                output_config={
+                    "effort": self.effort,
+                    "format": {"type": "json_schema", "schema": SCHEMA},
+                },
                 messages=[{"role": "user", "content": f"Memory:\n{ctx}\n\nQuestion: {text}"}],
             )
             if resp.stop_reason == "refusal":

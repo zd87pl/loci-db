@@ -10,6 +10,7 @@ a fixed number of beams, which scan matching and the web view both expect.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import math
 import struct
@@ -78,8 +79,14 @@ class FrameDecoder:
     """Bytes -> revolutions.  ``feed`` returns a list of finished ``(ranges, intensities,
     speed_dps, points)`` tuples."""
 
-    def __init__(self, n_beams: int = N_BEAMS, min_range: float = 0.05, max_range: float = 12.0,
-                 yaw_offset_rad: float = 0.0, clockwise: bool = True) -> None:
+    def __init__(
+        self,
+        n_beams: int = N_BEAMS,
+        min_range: float = 0.05,
+        max_range: float = 12.0,
+        yaw_offset_rad: float = 0.0,
+        clockwise: bool = True,
+    ) -> None:
         self.n = n_beams
         self.min_r = min_range
         self.max_r = max_range
@@ -180,7 +187,5 @@ class Lidar:
 
     def close(self) -> None:
         self._stop.set()
-        try:
+        with contextlib.suppress(Exception):
             self._s.close()
-        except Exception:
-            pass

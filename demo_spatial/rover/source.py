@@ -27,7 +27,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from demo_spatial.app.detection_source import CameraPose, DetectionFrame, SourceStatus, SpatialDetection
+from demo_spatial.app.detection_source import (
+    CameraPose,
+    DetectionFrame,
+    SourceStatus,
+    SpatialDetection,
+)
 
 from .camera import Hp60cCamera, RgbdFrame, box_xyz
 from .detector import COCO80, YoloOnnx
@@ -38,9 +43,10 @@ logger = logging.getLogger(__name__)
 #: Household objects worth remembering (COCO names).  People are left out on purpose: they walk
 #: around and would fill "what changed" with noise; set LOCI_ROVER_CLASSES to override.
 DEFAULT_CLASSES = (
-    "backpack,umbrella,handbag,suitcase,bottle,wine glass,cup,bowl,banana,apple,orange,chair,couch,"
-    "potted plant,bed,dining table,tv,laptop,mouse,remote,keyboard,cell phone,microwave,oven,toaster,"
-    "sink,refrigerator,book,clock,vase,scissors,teddy bear,sports ball,cat,dog,bicycle,toilet"
+    "backpack,umbrella,handbag,suitcase,bottle,wine glass,cup,bowl,banana,apple,orange,"
+    "chair,couch,potted plant,bed,dining table,tv,laptop,mouse,remote,keyboard,cell phone,"
+    "microwave,oven,toaster,sink,refrigerator,book,clock,vase,scissors,teddy bear,"
+    "sports ball,cat,dog,bicycle,toilet"
 )
 
 R_ROOM_MAP = np.array([[1.0, 0, 0], [0, 0, 1.0], [0, -1.0, 0]])
@@ -97,13 +103,18 @@ class RoverSourceConfig:
         home = env.get("LOCI_HOME", os.path.expanduser("~/loci-handheld"))
         return cls(
             room=env.get("LOCI_ROVER_ROOM", "home") or "home",
-            model_path=env.get("LOCI_ROVER_MODEL", "") or os.path.join(home, "models", "yolov8n-416.onnx"),
+            model_path=env.get("LOCI_ROVER_MODEL", "")
+            or os.path.join(home, "models", "yolov8n-416.onnx"),
             conf=float(env.get("LOCI_ROVER_CONF", "0.45") or 0.45),
             fps=float(env.get("LOCI_ROVER_FPS", "6") or 6),
             max_turn_rad_s=float(env.get("LOCI_ROVER_MAX_TURN", "0.6") or 0.6),
             min_depth_mm=int(env.get("LOCI_ROVER_DEPTH_MIN_MM", "250") or 250),
             max_depth_mm=int(env.get("LOCI_ROVER_DEPTH_MAX_MM", "4500") or 4500),
-            classes=tuple(c.strip() for c in (env.get("LOCI_ROVER_CLASSES") or DEFAULT_CLASSES).split(",") if c.strip()),
+            classes=tuple(
+                c.strip()
+                for c in (env.get("LOCI_ROVER_CLASSES") or DEFAULT_CLASSES).split(",")
+                if c.strip()
+            ),
         )
 
 
@@ -170,7 +181,9 @@ class RoverDetectionSource:
             and not rv.slam.lost
             and rv.angular_speed() <= self.scfg.max_turn_rad_s
         )
-        return CameraPose(self.scfg.room, "room", T, trusted, 1.0 if trusted else 0.0, (), float(age))
+        return CameraPose(
+            self.scfg.room, "room", T, trusted, 1.0 if trusted else 0.0, (), float(age)
+        )
 
     def events(self) -> Iterator[DetectionFrame]:
         assert self.camera is not None
@@ -212,10 +225,25 @@ class RoverDetectionSource:
         H, W = fr.bgr.shape[:2]
         out, ui = [], []
         for b in boxes:
-            xyz = box_xyz(fr, (b.x0, b.y0, b.x1, b.y1), min_mm=self.scfg.min_depth_mm, max_mm=self.scfg.max_depth_mm)
-            out.append(SpatialDetection(b.label, b.label_id, b.score, b.x0 / W, b.y0 / H, b.x1 / W, b.y1 / H, xyz))
-            ui.append({"label": b.label, "score": round(b.score, 2), "box": [b.x0 / W, b.y0 / H, b.x1 / W, b.y1 / H],
-                       "z_m": None if xyz is None else round(xyz[2], 2)})
+            xyz = box_xyz(
+                fr,
+                (b.x0, b.y0, b.x1, b.y1),
+                min_mm=self.scfg.min_depth_mm,
+                max_mm=self.scfg.max_depth_mm,
+            )
+            out.append(
+                SpatialDetection(
+                    b.label, b.label_id, b.score, b.x0 / W, b.y0 / H, b.x1 / W, b.y1 / H, xyz
+                )
+            )
+            ui.append(
+                {
+                    "label": b.label,
+                    "score": round(b.score, 2),
+                    "box": [b.x0 / W, b.y0 / H, b.x1 / W, b.y1 / H],
+                    "z_m": None if xyz is None else round(xyz[2], 2),
+                }
+            )
         return out, ui
 
     def status(self) -> SourceStatus:
@@ -225,7 +253,9 @@ class RoverDetectionSource:
             fps=round(self.fps, 1),
             frames=self.frames,
             reconnects=cam.reconnects if cam else 0,
-            last_frame_age_s=None if cam is None or cam.latest is None else round(time.monotonic() - cam.latest.t, 2),
+            last_frame_age_s=None
+            if cam is None or cam.latest is None
+            else round(time.monotonic() - cam.latest.t, 2),
             usb_speed=None,
             device=cam.device if cam else None,
             error=self.error or (cam.error if cam else None),

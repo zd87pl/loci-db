@@ -20,10 +20,11 @@ Safety facts that shape this driver:
 from __future__ import annotations
 
 import atexit
+import contextlib
 import glob
 import logging
-import os
 import math
+import os
 import struct
 import threading
 import time
@@ -164,10 +165,8 @@ class RRCBoard:
     def _reconnect(self) -> bool:
         """Reopen after a USB drop and stop the motors at once: the firmware keeps running the
         last setpoint, so nothing else can stop the wheels until the link is back."""
-        try:
+        with contextlib.suppress(Exception):
             self._s.close()
-        except Exception:
-            pass
         port = self.find_port() or self.port_name
         try:
             s = self._open(port)
@@ -203,9 +202,14 @@ class RRCBoard:
     def stop_motors(self) -> None:
         self.write(STOP_ALL)
 
-    def buzzer(self, freq: int = 1900, on_s: float = 0.05, off_s: float = 0.01, repeat: int = 1) -> None:
+    def buzzer(
+        self, freq: int = 1900, on_s: float = 0.05, off_s: float = 0.01, repeat: int = 1
+    ) -> None:
         self.write(
-            frame(FUNC_BUZZER, struct.pack("<HHHH", int(freq), int(on_s * 1000), int(off_s * 1000), int(repeat)))
+            frame(
+                FUNC_BUZZER,
+                struct.pack("<HHHH", int(freq), int(on_s * 1000), int(off_s * 1000), int(repeat)),
+            )
         )
 
     def on_imu(self, fn) -> None:
@@ -246,16 +250,12 @@ class RRCBoard:
 
     def close(self) -> None:
         self._stop.set()
-        try:
+        with contextlib.suppress(Exception):  # best effort: the link may already be gone
             self.stop_motors()
             time.sleep(0.02)
             self.stop_motors()
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             self._s.close()
-        except Exception:
-            pass
 
 
 # ---------------------------------------------------------------------------------------
@@ -296,8 +296,16 @@ class Chassis:
     is what odometry integrates.
     """
 
-    def __init__(self, board: RRCBoard, *, timeout_s: float = 0.6, rate_hz: float = 20.0,
-                 max_vx: float = MAX_VX, max_vy: float = MAX_VY, max_wz: float = MAX_WZ) -> None:
+    def __init__(
+        self,
+        board: RRCBoard,
+        *,
+        timeout_s: float = 0.6,
+        rate_hz: float = 20.0,
+        max_vx: float = MAX_VX,
+        max_vy: float = MAX_VY,
+        max_wz: float = MAX_WZ,
+    ) -> None:
         self.board = board
         self.timeout_s = timeout_s
         self.period = 1.0 / rate_hz
@@ -364,7 +372,5 @@ class Chassis:
         if self._stop.is_set():
             return
         self._stop.set()
-        try:
+        with contextlib.suppress(Exception):
             self.board.stop_motors()
-        except Exception:
-            pass

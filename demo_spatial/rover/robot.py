@@ -8,6 +8,7 @@ start-up) when it is available, else the commanded yaw rate.  The scan matcher c
 from __future__ import annotations
 
 import bisect
+import contextlib
 import fcntl
 import glob
 import logging
@@ -55,7 +56,10 @@ class RoverConfig:
 
     @classmethod
     def from_env(cls, env) -> RoverConfig:
-        cam = tuple(float(v) for v in (env.get("LOCI_ROVER_CAM_XYZ", "0.09,0,0.12") or "0.09,0,0.12").split(","))
+        cam = tuple(
+            float(v)
+            for v in (env.get("LOCI_ROVER_CAM_XYZ", "0.09,0,0.12") or "0.09,0,0.12").split(",")
+        )
         return cls(
             rrc_port=env.get("LOCI_ROVER_RRC_PORT", "auto") or "auto",
             lidar_port=env.get("LOCI_ROVER_LIDAR_PORT", "auto") or "auto",
@@ -181,9 +185,10 @@ class Gamepad:
 
     @staticmethod
     def _abs_caps(ev_dir: str) -> set[int]:
-        """ABS codes the device declares (sysfs bitmask, words of 64 bits, most significant first)."""
+        """ABS codes the device declares (sysfs bitmask, 64-bit words, most significant first)."""
         try:
-            words = open(ev_dir + "/device/capabilities/abs").read().split()
+            with open(ev_dir + "/device/capabilities/abs") as f:
+                words = f.read().split()
         except OSError:
             return set()
         bits = 0
@@ -195,12 +200,14 @@ class Gamepad:
     def _find(cls) -> tuple[str, str, set[int]] | None:
         for ev in sorted(glob.glob("/sys/class/input/event*")):
             try:
-                name = open(ev + "/device/name").read().strip()
+                with open(ev + "/device/name") as f:
+                    name = f.read().strip()
             except OSError:
                 continue
             caps = cls._abs_caps(ev)
             if {cls.ABS_X, cls.ABS_Y} <= caps and any(
-                k in name.lower() for k in ("gamepad", "joystick", "controller", "x-box", "xbox", "shanwan", "pad")
+                k in name.lower()
+                for k in ("gamepad", "joystick", "controller", "x-box", "xbox", "shanwan", "pad")
             ):
                 return "/dev/input/" + ev.rsplit("/", 1)[1], name, caps
         return None
@@ -305,7 +312,9 @@ class Gamepad:
                 self.on_twist(0.0, 0.0, 0.0, source="gamepad")
                 if stale and deflected:
                     self.stale_stops += 1
-                    logger.warning("gamepad silent for %.1f s with a stick deflected: stopped", self.STALE_S)
+                    logger.warning(
+                        "gamepad silent for %.1f s with a stick deflected: stopped", self.STALE_S
+                    )
                 moving = False
 
     def stop(self) -> None:
@@ -432,19 +441,40 @@ class Rover:
         lat = self.lidar.latest
         return {
             "pose": {"x": round(x, 3), "y": round(y, 3), "yaw_deg": round(math.degrees(th), 1)},
-            "battery_v": None if self.board.battery_mv is None else round(self.board.battery_mv / 1000.0, 2),
-            "lidar": {"scans": self.lidar.scans, "rate_hz": round(lat.rate_hz, 1) if lat else None,
-                      "bad_crc": self.lidar.dec.bad_crc, "port": self.lidar.port_name},
-            "slam": {"score": round(self.slam.last_score, 3), "lost": self.slam.lost, "updates": self.slam.updates,
-                     "scan_ms": round(self.scan_ms, 1)},
-            "imu": {"count": self.board.imu_count, "gyro_bias": round(self.odom.gyro_bias, 4),
-                    "calibrated": self.odom.calibrated},
-            "chassis": {"commanded": [round(v, 3) for v in self.chassis.commanded], "estop": self.chassis.estopped,
-                        "source": self.last_cmd_source},
-            "gamepad": None if self.gamepad is None else {"active": self.gamepad.active, "name": self.gamepad.name,
-                                                          "axes": dict(self.gamepad.axes),
-                                                          "turn_axis": self.gamepad.turn_code,
-                                                          "stale_stops": self.gamepad.stale_stops},
+            "battery_v": None
+            if self.board.battery_mv is None
+            else round(self.board.battery_mv / 1000.0, 2),
+            "lidar": {
+                "scans": self.lidar.scans,
+                "rate_hz": round(lat.rate_hz, 1) if lat else None,
+                "bad_crc": self.lidar.dec.bad_crc,
+                "port": self.lidar.port_name,
+            },
+            "slam": {
+                "score": round(self.slam.last_score, 3),
+                "lost": self.slam.lost,
+                "updates": self.slam.updates,
+                "scan_ms": round(self.scan_ms, 1),
+            },
+            "imu": {
+                "count": self.board.imu_count,
+                "gyro_bias": round(self.odom.gyro_bias, 4),
+                "calibrated": self.odom.calibrated,
+            },
+            "chassis": {
+                "commanded": [round(v, 3) for v in self.chassis.commanded],
+                "estop": self.chassis.estopped,
+                "source": self.last_cmd_source,
+            },
+            "gamepad": None
+            if self.gamepad is None
+            else {
+                "active": self.gamepad.active,
+                "name": self.gamepad.name,
+                "axes": dict(self.gamepad.axes),
+                "turn_axis": self.gamepad.turn_code,
+                "stale_stops": self.gamepad.stale_stops,
+            },
             "link": {"rrc_ok": self.board.link_ok, "reconnects": self.board.reconnects},
         }
 
@@ -458,10 +488,8 @@ class Rover:
     def close(self) -> None:
         self._stop.set()
         if self.cfg.map_path and self.slam.updates > 0:
-            try:
+            with contextlib.suppress(Exception):
                 self.slam.save(self.cfg.map_path)
-            except Exception:
-                pass
         try:
             self.chassis.close()
         finally:

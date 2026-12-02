@@ -364,7 +364,11 @@ try:  # MentorPi rover routes (/rover, /api/rover/*); needs cv2 + numpy, harmles
         room=os.environ.get("LOCI_ROVER_ROOM", "home") or "home",
     )
     _rover_answerer = _RoverAnswerer(
-        memory, lambda t: answer_text(voice, memory, t), _rover_pose, _room_to_map, cloud=_rover_cloud
+        memory,
+        lambda t: answer_text(voice, memory, t),
+        _rover_pose,
+        _room_to_map,
+        cloud=_rover_cloud,
     )
     app.include_router(
         _make_rover_router(

@@ -1121,7 +1121,11 @@ def make_detection_source(
         from .oak_source import OakConfig, OakDetectionSource
 
         return OakDetectionSource(OakConfig.from_env(env))
-    raise ValueError(f"unknown detection source {kind!r} (none|sim|replay|oak)")
+    if kind == "rover":
+        from demo_spatial.rover.source import make_rover_source
+
+        return make_rover_source(env)
+    raise ValueError(f"unknown detection source {kind!r} (none|sim|replay|oak|rover)")
 
 
 __all__ = [

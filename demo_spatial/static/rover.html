@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LOCI · Robot memory</title>
+<style>
+  :root {
+    --bg: #090c11; --panel: #10151d; --panel2: #141b25; --line: #1f2835; --line2: #2a3546;
+    --ink: #eef2f7; --ink2: #c3ccd8; --mute: #7d8a9c; --acc: #5cc8ff; --acc2: #2f8fd8;
+    --hit: #ffbe55; --ok: #43d68b; --warn: #ffbe55; --bad: #ff5f6d; --r: 16px;
+    --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* ---------- header ---------- */
+  header { display: flex; align-items: center; gap: 22px; padding: 16px 26px 12px; }
+  .brand { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; min-width: 0; }
+  .brand .logo { font-weight: 800; font-size: 22px; letter-spacing: .5px; }
+  .brand .logo span { color: var(--acc); }
+  .brand .tag { color: var(--mute); font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+  .status { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); color: var(--ink2); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--mute); flex: none; }
+  .chip.ok i { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .chip.warn i { background: var(--warn); } .chip.warn { color: var(--warn); border-color: #4a3a1c; }
+  .chip.bad i { background: var(--bad); } .chip.bad { color: #ffb3ba; border-color: #4d2229; }
+  .chip[hidden] { display: none; }
+
+  /* ---------- story strip ---------- */
+  .story { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0 26px 14px; }
+  .step { background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px; display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .step .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: var(--acc); background: #5cc8ff14; border: 1px solid #5cc8ff40; flex: none; }
+  .step > div:last-child { min-width: 0; }
+  .step .t { font-size: 12px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--mute); font-weight: 600; }
+  .step .v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step .v small { font-size: 13px; font-weight: 500; color: var(--mute); margin-left: 4px; }
+
+  /* ---------- layout ---------- */
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 14px; padding: 0 26px 22px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; position: relative; display: flex; flex-direction: column; min-height: 0; }
+  .card > h2 { margin: 0; padding: 13px 16px 11px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--mute); font-weight: 650; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .card > h2 b { color: var(--ink); font-weight: 650; letter-spacing: .6px; }
+  .card > h2 .sp { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+  aside { display: grid; grid-template-rows: auto auto minmax(150px, 1fr); gap: 14px; min-height: 0; }
+
+  /* map */
+  #mapwrap { flex: 1; position: relative; min-height: 0; }
+  canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  .maptools { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .maptools button { width: 34px; height: 34px; border-radius: 10px; background: #0f141bcc; border: 1px solid var(--line2); font-size: 16px; backdrop-filter: blur(6px); }
+  .legend { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 14px; align-items: center; color: var(--ink2); font-size: 12.5px; background: #0b0f15d9; border: 1px solid var(--line); padding: 7px 12px; border-radius: 10px; backdrop-filter: blur(6px); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .drive { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: flex-end; gap: 12px; }
+  #pad { width: 116px; height: 116px; border-radius: 50%; background: radial-gradient(circle, #16202c 0%, #0d1218 70%); border: 1px solid var(--line2); position: relative; touch-action: none; box-shadow: 0 8px 30px #0008; }
+  #pad i { position: absolute; width: 42px; height: 42px; left: 36px; top: 36px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #8adaff, var(--acc2)); box-shadow: 0 4px 14px #2f8fd880; transition: transform .05s; }
+  .drivebtns { display: flex; flex-direction: column; gap: 8px; }
+  .btn { padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line2); background: var(--panel2); font-weight: 600; font-size: 14px; }
+  .btn:hover { border-color: var(--acc); }
+  #estop { background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 800; letter-spacing: .5px; min-width: 120px; padding: 14px 16px; box-shadow: 0 6px 22px #ff5f6d40; }
+  #estop.resume { background: var(--ok); border-color: var(--ok); color: #03210f; box-shadow: 0 6px 22px #43d68b40; }
+  .keys { color: var(--mute); font-size: 12px; text-align: right; max-width: 150px; }
+
+  /* camera */
+  .cam { position: relative; aspect-ratio: 4 / 3; max-height: 30vh; margin: 0 auto; width: 100%; background: #000; }
+  .camcard { background: #000; }
+  .cam img, .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .live { position: absolute; left: 12px; top: 12px; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #fff; background: #ff5f6dcc; padding: 3px 8px; border-radius: 6px; display: flex; gap: 6px; align-items: center; }
+  .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .camnow { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .camnow span { background: #000a; border: 1px solid #ffffff22; color: #fff; font-size: 12.5px; padding: 3px 9px; border-radius: 99px; backdrop-filter: blur(4px); }
+
+  /* ask */
+  .ask { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .askrow { display: flex; gap: 8px; }
+  .askrow input { flex: 1; min-width: 0; background: var(--bg); color: var(--ink); border: 1px solid var(--line2); border-radius: 12px; padding: 12px 14px; font: 16px var(--font); outline: none; }
+  .askrow input:focus { border-color: var(--acc); box-shadow: 0 0 0 3px #5cc8ff22; }
+  #mic { width: 46px; border-radius: 12px; border: 1px solid var(--line2); background: var(--panel2); font-size: 18px; }
+  #mic.on { background: var(--hit); border-color: var(--hit); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 8px #ffbe5522; } }
+  #go { padding: 0 20px; border-radius: 12px; border: 0; background: var(--acc); color: #00182a; font-weight: 750; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { flex: none; white-space: nowrap; font-size: 12.5px; padding: 6px 11px; border-radius: 99px; background: transparent; border: 1px solid var(--line2); color: var(--ink2); }
+  .chips button:hover { border-color: var(--acc); color: var(--ink); }
+  .answer { background: linear-gradient(180deg, #13202d, #101821); border: 1px solid #1f3346; border-radius: 14px; padding: 12px 16px; max-height: 21vh; overflow: auto; display: none; }
+  .answer.show { display: block; }
+  .answer .q { color: var(--mute); font-size: 13px; margin-bottom: 6px; }
+  .answer .a { font-size: 17px; line-height: 1.5; color: var(--ink); }
+  .answer .meta { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .answer .meta span { font-size: 11.5px; color: var(--ink2); background: #ffffff0a; border: 1px solid var(--line2); padding: 2px 8px; border-radius: 99px; }
+  .thinking { display: inline-flex; gap: 4px; } .thinking b { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); animation: dots 1s infinite; }
+  .thinking b:nth-child(2) { animation-delay: .15s; } .thinking b:nth-child(3) { animation-delay: .3s; }
+  @keyframes dots { 50% { opacity: .25; transform: translateY(-3px); } }
+
+  /* memory list */
+  .memlist { overflow: auto; flex: 1; min-height: 0; padding: 6px 8px 8px; }
+  .obj { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; }
+  .obj:hover, .obj.hot { background: #ffbe5512; }
+  .obj .ic { width: 34px; height: 34px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); display: grid; place-items: center; font-size: 18px; }
+  .obj .nm { font-weight: 600; text-transform: capitalize; }
+  .obj .sub { color: var(--mute); font-size: 12.5px; }
+  .obj .when { color: var(--ink2); font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; }
+  .obj .when small { display: block; color: var(--mute); }
+  .empty { color: var(--mute); padding: 18px 12px; text-align: center; font-size: 14px; }
+
+  /* toasts */
+  #toasts { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 10; pointer-events: none; }
+  .toast { background: #14202c; border: 1px solid #2c4258; color: var(--ink); padding: 9px 16px; border-radius: 99px; font-size: 14px; box-shadow: 0 10px 30px #000a; animation: tin .3s ease-out, tout .4s ease-in 3.2s forwards; display: flex; gap: 8px; align-items: center; }
+  .toast b { color: var(--hit); }
+  @keyframes tin { from { opacity: 0; transform: translateY(-8px); } }
+  @keyframes tout { to { opacity: 0; transform: translateY(-8px); } }
+
+  @media (max-width: 1100px) {
+    body { overflow: auto; } main { grid-template-columns: 1fr; } #mapwrap { height: 62vh; flex: none; }
+    .story { grid-template-columns: repeat(2, 1fr); } aside { grid-template-rows: auto; } .brand .tag { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">LOCI <span>Rover</span></div><div class="tag">A robot that remembers what it saw, where, and when.</div></div>
+  <div class="status">
+    <div class="chip" id="c-link"><i></i><span>connecting…</span></div>
+    <div class="chip" id="c-cloud" hidden><i></i><span>LOCI Cloud</span></div>
+    <div class="chip" id="c-bat"><i></i><span>battery –</span></div>
+    <div class="chip" id="c-drive"><i></i><span>drive –</span></div>
+  </div>
+</header>
+
+<section class="story">
+  <div class="step"><div class="n">1</div><div><div class="t">Sees</div><div class="v" id="s-see">–</div></div></div>
+  <div class="step"><div class="n">2</div><div><div class="t">Maps</div><div class="v" id="s-map">–</div></div></div>
+  <div class="step"><div class="n">3</div><div><div class="t">Remembers</div><div class="v" id="s-mem">–</div></div></div>
+  <div class="step"><div class="n">4</div><div><div class="t">Answers</div><div class="v" id="s-ans">ask below</div></div></div>
+</section>
+
+<main>
+  <section class="card">
+    <h2><b>Live map</b> · what the robot has learned about the space <span class="sp" id="mapnote"></span></h2>
+    <div id="mapwrap">
+      <canvas id="map"></canvas>
+      <div class="maptools">
+        <button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zfit" title="Fit map">⤢</button>
+      </div>
+      <div class="legend">
+        <span><i class="sw" style="background:#e8edf3"></i>robot</span>
+        <span><i class="sw" style="background:#a0d6ff"></i>walls</span>
+        <span><i class="sw" style="background:#5cc8ff55"></i>path</span>
+        <span><i class="sw" style="background:#ffbe55;transform:rotate(45deg)"></i>remembered object</span>
+      </div>
+      <div class="drive">
+        <div class="keys">Drive: gamepad, joystick or W A S D · Q/E strafe · Space stops</div>
+        <div id="pad" title="Drag to drive"><i></i></div>
+        <div class="drivebtns">
+          <button class="btn" id="newrun" title="Forget everything and start a new map here">New run</button>
+          <button class="btn" id="estop">STOP</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <section class="card camcard">
+      <div class="cam"><img id="cam" alt=""><canvas id="boxes"></canvas><div class="live">LIVE</div><div class="camnow" id="camnow"></div></div>
+    </section>
+
+    <section class="card">
+      <h2><b>Ask its memory</b><span class="sp">answers come only from what LOCI stored</span></h2>
+      <div class="ask">
+        <div class="askrow">
+          <input id="q" placeholder="What did you see? Where is the chair?" autocomplete="off">
+          <button id="mic" title="Speak">🎙</button>
+          <button id="go">Ask</button>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="answer" id="answer" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><b>Memory</b> · everything it remembers <span class="sp" id="memnote"></span></h2>
+      <div class="memlist" id="mem"><div class="empty">Nothing remembered yet. Drive around and point the camera at things.</div></div>
+    </section>
+  </aside>
+</main>
+<div id="toasts"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+// mutating calls carry X-Rover (+ the optional LOCI_ROVER_TOKEN from /rover?token=...)
+const TOKEN = (() => { const t = new URLSearchParams(location.search).get('token'); if (t) localStorage.setItem('roverToken', t); return localStorage.getItem('roverToken') || ''; })();
+const HDR = { 'content-type': 'application/json', 'x-rover': '1', ...(TOKEN ? { 'x-rover-token': TOKEN } : {}) };
+const ICON = { chair:'🪑', couch:'🛋️', tv:'📺', laptop:'💻', bottle:'🍾', cup:'☕', 'potted plant':'🪴', book:'📖', backpack:'🎒',
+  'teddy bear':'🧸', refrigerator:'🧊', microwave:'♨️', oven:'🔥', sink:'🚰', bed:'🛏️', clock:'🕰️', vase:'🏺', cat:'🐈', dog:'🐕',
+  bicycle:'🚲', remote:'📡', keyboard:'⌨️', mouse:'🖱️', 'cell phone':'📱', 'dining table':'🍽️', toilet:'🚽', umbrella:'☂️',
+  handbag:'👜', suitcase:'🧳', banana:'🍌', apple:'🍎', orange:'🍊', bowl:'🥣', scissors:'✂️', 'sports ball':'⚽', 'wine glass':'🍷', toaster:'🍞' };
+const icon = l => ICON[l] || '📦';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+function ago(t) { const s = Math.max(0, (Date.now() - t) / 1000); return s < 10 ? 'just now' : s < 60 ? `${s|0}s ago` : s < 3600 ? `${(s/60)|0} min ago` : `${(s/3600).toFixed(1)} h ago`; }
+
+// ---------------------------------------------------------------- map
+const mapC = $('#map'), mctx = mapC.getContext('2d');
+let scene = null, mapImg = null, mapStamp = 0, highlight = new Set(), hiUntil = 0;
+const view = { cx: 0, cy: 0, scale: 70, auto: true };
+function box() { return mapC.getBoundingClientRect(); }
+function fit() { const r = box(), d = devicePixelRatio || 1; mapC.width = r.width * d; mapC.height = r.height * d; mctx.setTransform(d, 0, 0, d, 0, 0); }
+new ResizeObserver(fit).observe($('#mapwrap')); fit();
+const w2s = (x, y) => { const r = box(); return [r.width / 2 + (x - view.cx) * view.scale, r.height / 2 - (y - view.cy) * view.scale]; };
+
+function autoFit() {
+  if (!scene) return;
+  const m = scene.map, p = scene.pose, r = box();
+  let x0 = m.x0, x1 = m.x0 + m.w * m.resolution, y1 = m.y1, y0 = m.y1 - m.h * m.resolution;
+  x0 = Math.min(x0, p.x - 1.5); x1 = Math.max(x1, p.x + 1.5); y0 = Math.min(y0, p.y - 1.5); y1 = Math.max(y1, p.y + 1.5);
+  for (const o of scene.objects) { x0 = Math.min(x0, o.x - .5); x1 = Math.max(x1, o.x + .5); y0 = Math.min(y0, o.y - .5); y1 = Math.max(y1, o.y + .5); }
+  const padB = 150; // keep the drive controls clear
+  const s = Math.min((r.width - 80) / (x1 - x0), (r.height - 60 - padB) / (y1 - y0));
+  const target = Math.max(25, Math.min(160, s));
+  view.scale += (target - view.scale) * 0.08;
+  const tcx = (x0 + x1) / 2, tcy = (y0 + y1) / 2 - (padB / 2) / view.scale;
+  view.cx += (tcx - view.cx) * 0.08; view.cy += (tcy - view.cy) * 0.08;
+}
+
+function roundRect(x, y, w, h, r) { mctx.beginPath(); mctx.moveTo(x + r, y); mctx.arcTo(x + w, y, x + w, y + h, r); mctx.arcTo(x + w, y + h, x, y + h, r); mctx.arcTo(x, y + h, x, y, r); mctx.arcTo(x, y, x + w, y, r); mctx.closePath(); }
+
+function draw() {
+  const r = box(), now = Date.now();
+  mctx.fillStyle = '#0b1017'; mctx.fillRect(0, 0, r.width, r.height);
+  if (scene) {
+    if (view.auto) autoFit();
+    // 1 m grid
+    mctx.strokeStyle = '#ffffff08'; mctx.lineWidth = 1;
+    const gx0 = Math.floor(view.cx - r.width / 2 / view.scale), gx1 = Math.ceil(view.cx + r.width / 2 / view.scale);
+    for (let gx = gx0; gx <= gx1; gx++) { const [a] = w2s(gx, 0); mctx.beginPath(); mctx.moveTo(a, 0); mctx.lineTo(a, r.height); mctx.stroke(); }
+    const gy0 = Math.floor(view.cy - r.height / 2 / view.scale), gy1 = Math.ceil(view.cy + r.height / 2 / view.scale);
+    for (let gy = gy0; gy <= gy1; gy++) { const [, b] = w2s(0, gy); mctx.beginPath(); mctx.moveTo(0, b); mctx.lineTo(r.width, b); mctx.stroke(); }
+    // occupancy map
+    const m = scene.map;
+    if (mapImg) {
+      const [sx, sy] = w2s(m.x0, m.y1), sz = m.resolution * view.scale;
+      mctx.imageSmoothingEnabled = sz < 3; mctx.drawImage(mapImg, sx, sy, mapImg.naturalWidth * sz, mapImg.naturalHeight * sz);
+    }
+    // start point
+    const [s0x, s0y] = w2s(0, 0);
+    mctx.strokeStyle = '#ffffff40'; mctx.setLineDash([3, 4]); mctx.beginPath(); mctx.arc(s0x, s0y, 9, 0, 7); mctx.stroke(); mctx.setLineDash([]);
+    mctx.fillStyle = '#7d8a9c'; mctx.font = '500 11px Inter, -apple-system, sans-serif'; mctx.textBaseline = 'alphabetic'; mctx.fillText('start', s0x + 12, s0y + 4);
+    // path
+    if (scene.trail.length > 1) {
+      mctx.strokeStyle = '#5cc8ff66'; mctx.lineWidth = 3; mctx.lineCap = 'round'; mctx.lineJoin = 'round'; mctx.beginPath();
+      scene.trail.forEach(([x, y], i) => { const [a, b] = w2s(x, y); i ? mctx.lineTo(a, b) : mctx.moveTo(a, b); }); mctx.stroke();
+    }
+    // live lidar
+    mctx.fillStyle = '#5cc8ffcc';
+    for (const [x, y] of scene.scan) { const [a, b] = w2s(x, y); mctx.fillRect(a - 1.2, b - 1.2, 2.4, 2.4); }
+    // robot + camera cone
+    const p = scene.pose, [rx, ry] = w2s(p.x, p.y);
+    mctx.save(); mctx.translate(rx, ry); mctx.rotate(-p.yaw);
+    const g = mctx.createRadialGradient(0, 0, 0, 0, 0, 3 * view.scale);
+    g.addColorStop(0, '#5cc8ff38'); g.addColorStop(1, '#5cc8ff00');
+    mctx.fillStyle = g; mctx.beginPath(); mctx.moveTo(0, 0); mctx.arc(0, 0, 3 * view.scale, -0.55, 0.55); mctx.closePath(); mctx.fill();
+    const L = Math.max(11, 0.12 * view.scale), W = Math.max(9, 0.1 * view.scale);
+    mctx.shadowColor = '#5cc8ff'; mctx.shadowBlur = 14; mctx.fillStyle = '#eef2f7';
+    roundRect(-L, -W, 2 * L, 2 * W, 4); mctx.fill(); mctx.shadowBlur = 0;
+    mctx.fillStyle = '#2f8fd8'; mctx.beginPath(); mctx.moveTo(L + 7, 0); mctx.lineTo(L - 2, -W + 2); mctx.lineTo(L - 2, W - 2); mctx.closePath(); mctx.fill();
+    mctx.restore();
+    // remembered objects: markers first, then labels placed greedily so they never overlap
+    const hot = now < hiUntil;
+    mctx.font = '600 13px Inter, -apple-system, sans-serif'; mctx.textBaseline = 'middle';
+    const placed = [];
+    const OFFS = [[10, -15], [10, 15], [-10, -15], [-10, 15], [10, -39], [10, 39], [-10, -39], [-10, 39], [10, 63], [-10, -63]];
+    const objs = [...scene.objects].sort((p1, p2) => (highlight.has(p2.label) && hot) - (highlight.has(p1.label) && hot) || p2.t - p1.t);
+    for (const o of objs) {
+      const [a, b] = w2s(o.x, o.y), on = hot && highlight.has(o.label);
+      if (on) { mctx.strokeStyle = '#ffbe55'; mctx.lineWidth = 2; mctx.globalAlpha = .6 + .4 * Math.sin(now / 160);
+        mctx.beginPath(); mctx.arc(a, b, 16 + 5 * Math.sin(now / 200), 0, 7); mctx.stroke(); mctx.globalAlpha = 1; }
+      mctx.save(); mctx.translate(a, b); mctx.rotate(Math.PI / 4); mctx.fillStyle = on ? '#fff' : '#ffbe55';
+      mctx.fillRect(-5, -5, 10, 10); mctx.restore();
+      const label = `${icon(o.label)} ${o.label}`, tw = mctx.measureText(label).width + 14;
+      let spot = null;
+      for (const [dx, dy] of OFFS) {
+        const lx = dx >= 0 ? a + dx : a + dx - tw, ly = b + dy, r1 = [lx, ly - 11, lx + tw, ly + 11];
+        if (!placed.some(q => r1[0] < q[2] + 4 && r1[2] + 4 > q[0] && r1[1] < q[3] + 3 && r1[3] + 3 > q[1])) { spot = [lx, ly, r1]; break; }
+      }
+      if (!spot) continue;  // crowded: the diamond stays, the list on the right has the name
+      const [lx, ly, rect] = spot; placed.push(rect);
+      mctx.strokeStyle = '#ffbe5544'; mctx.lineWidth = 1; mctx.beginPath(); mctx.moveTo(a, b); mctx.lineTo(lx + (lx < a ? tw : 0), ly); mctx.stroke();
+      mctx.fillStyle = on ? '#ffbe55' : '#0d131ce6'; roundRect(lx, ly - 11, tw, 22, 11); mctx.fill();
+      mctx.strokeStyle = on ? '#ffbe55' : '#ffbe5566'; mctx.lineWidth = 1; mctx.stroke();
+      mctx.fillStyle = on ? '#1c1200' : '#ffe2b0'; mctx.fillText(label, lx + 7, ly + 1);
+    }
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+let drag = null;
+mapC.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, view.cx, view.cy]; view.auto = false; mapC.setPointerCapture(e.pointerId); mapC.style.cursor = 'grabbing'; });
+mapC.addEventListener('pointermove', e => { if (!drag) return; view.cx = drag[2] - (e.clientX - drag[0]) / view.scale; view.cy = drag[3] + (e.clientY - drag[1]) / view.scale; });
+mapC.addEventListener('pointerup', () => { drag = null; mapC.style.cursor = 'grab'; });
+mapC.addEventListener('dblclick', () => { view.auto = true; });
+mapC.addEventListener('wheel', e => { e.preventDefault(); view.auto = false; view.scale = Math.min(300, Math.max(15, view.scale * (e.deltaY < 0 ? 1.12 : 0.89))); }, { passive: false });
+$('#zin').onclick = () => { view.auto = false; view.scale = Math.min(300, view.scale * 1.25); };
+$('#zout').onclick = () => { view.auto = false; view.scale = Math.max(15, view.scale / 1.25); };
+$('#zfit').onclick = () => { view.auto = true; };
+
+// ---------------------------------------------------------------- camera
+const cam = $('#cam'), bc = $('#boxes'), bctx = bc.getContext('2d');
+function camLoop() {
+  const img = new Image();
+  img.onload = () => { cam.src = img.src; drawBoxes(); setTimeout(camLoop, 120); };
+  img.onerror = () => setTimeout(camLoop, 1000);
+  img.src = '/api/rover/frame.jpg?t=' + Date.now();
+}
+function drawBoxes() {
+  const r = bc.getBoundingClientRect(), d = devicePixelRatio || 1;
+  bc.width = r.width * d; bc.height = r.height * d; bctx.setTransform(d, 0, 0, d, 0, 0);
+  if (!scene) return;
+  bctx.font = '650 12.5px Inter, -apple-system, sans-serif';
+  for (const b of scene.boxes) {
+    const [x0, y0, x1, y1] = b.box, X = x0 * r.width, Y = y0 * r.height, W = (x1 - x0) * r.width, H = (y1 - y0) * r.height;
+    const c = b.z_m ? '#ffbe55' : '#a9b4c2';
+    bctx.strokeStyle = c; bctx.lineWidth = 2.5; bctx.strokeRect(X, Y, W, H);
+    const t = `${b.label} ${Math.round(b.score * 100)}%` + (b.z_m ? ` · ${b.z_m.toFixed(1)} m` : '');
+    const tw = bctx.measureText(t).width + 12, ty = Y > 24 ? Y - 22 : Y + 2, tx = Math.max(0, Math.min(X - 1, r.width - tw));
+    bctx.fillStyle = c; bctx.fillRect(tx, ty, tw, 20); bctx.fillStyle = '#0b0f15'; bctx.fillText(t, tx + 6, ty + 14);
+  }
+}
+camLoop();
+
+// ---------------------------------------------------------------- polling
+let known = null, est = false;
+function chip(id, cls, text) { const c = $(id); c.className = 'chip ' + cls; c.querySelector('span').textContent = text; }
+function toast(html) { const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = html; $('#toasts').appendChild(t); setTimeout(() => t.remove(), 3800); }
+const dist = o => Math.hypot(o.x - scene.pose.x, o.y - scene.pose.y);
+
+async function poll() {
+  try {
+    const r = await fetch('/api/rover/scene'); if (!r.ok) throw new Error(r.status);
+    scene = await r.json();
+    if (Date.now() - mapStamp > 1500) { mapStamp = Date.now(); const im = new Image(); im.onload = () => mapImg = im; im.src = '/api/rover/map.png?t=' + mapStamp; }
+    const s = scene.status, st = scene.stats;
+    chip('#c-link', s.slam.lost ? 'warn' : 'ok', s.slam.lost ? 'mapping: re-locating' : 'robot online');
+    const cl = scene.cloud, cc = $('#c-cloud');
+    if (cl && cl.enabled) { cc.hidden = false; chip('#c-cloud', cl.ok ? 'ok' : 'warn', cl.ok ? `LOCI Cloud · ${cl.synced} synced` : `LOCI Cloud · ${cl.pending} queued`); }
+    const v = s.battery_v; chip('#c-bat', v == null ? '' : v < 6.9 ? 'bad' : v < 7.2 ? 'warn' : 'ok', v == null ? 'battery –' : `battery ${v.toFixed(2)} V${v < 6.9 ? ' · charge me' : ''}`);
+    const gp = s.gamepad && s.gamepad.active;
+    chip('#c-drive', s.chassis.estop ? 'bad' : 'ok', s.chassis.estop ? 'stopped' : gp ? 'gamepad ready' : 'drive ready');
+    if (s.chassis.estop !== est) showEstop(s.chassis.estop);
+    $('#s-see').innerHTML = `${scene.boxes.length} object${scene.boxes.length === 1 ? '' : 's'}<small>in view · ${st.fps.toFixed(0)} fps</small>`;
+    $('#s-map').innerHTML = `${st.area_m2.toFixed(0)} m²<small>· ${st.driven_m.toFixed(1)} m driven</small>`;
+    $('#s-mem').innerHTML = `${st.objects} object${st.objects === 1 ? '' : 's'}<small>· ${st.sightings} sightings</small>`;
+    $('#mapnote').textContent = view.auto ? '' : 'double-click the map or ⤢ to re-fit';
+    const cn = [...new Set(scene.boxes.map(b => b.label))];
+    $('#camnow').innerHTML = cn.map(l => `<span>${icon(l)} ${esc(l)}</span>`).join('');
+    const labels = new Set(scene.objects.map(o => o.label));
+    if (known) for (const o of scene.objects) if (!known.has(o.label)) toast(`${icon(o.label)} Remembered <b>${esc(o.label)}</b> · ${dist(o).toFixed(1)} m away`);
+    known = labels;
+    renderMem();
+  } catch (e) { chip('#c-link', 'bad', 'robot offline'); }
+  setTimeout(poll, 250);
+}
+function renderMem() {
+  const objs = [...scene.objects].sort((a, b) => b.t - a.t);
+  $('#memnote').textContent = objs.length ? `${objs.length} objects` : '';
+  if (!objs.length) { $('#mem').innerHTML = '<div class="empty">Nothing remembered yet. Drive around and point the camera at things.</div>'; return; }
+  const hot = Date.now() < hiUntil;
+  $('#mem').innerHTML = objs.map(o => `
+    <div class="obj${hot && highlight.has(o.label) ? ' hot' : ''}">
+      <div class="ic">${icon(o.label)}</div>
+      <div><div class="nm">${esc(o.label)}</div><div class="sub">${dist(o).toFixed(1)} m away · ${o.h > 0.5 ? 'raised' : 'floor level'}</div></div>
+      <div class="when">${ago(o.t)}<small>${esc(o.seen || '')}</small></div>
+    </div>`).join('');
+}
+poll();
+
+// ---------------------------------------------------------------- ask
+const CHIPS = ['What did you see?', 'Where is the chair?', 'When did you last see the bottle?', 'What changed?', 'What is near the TV?'];
+$('#chips').innerHTML = CHIPS.map(c => `<button>${c}</button>`).join('');
+$('#chips').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') { e.target.blur(); $('#q').value = e.target.textContent; ask(); } });
+$('#go').onclick = e => { e.currentTarget.blur(); ask(); };
+$('#q').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ask(); });
+let voice = null;
+function pickVoice() { const vs = speechSynthesis.getVoices(); voice = vs.find(v => /Samantha|Ava|Google US English|Daniel|Serena/.test(v.name) && /^en/.test(v.lang)) || vs.find(v => /^en/.test(v.lang)) || null; }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let askSeq = 0;
+async function ask() {
+  const text = $('#q').value.trim(); if (!text) return;
+  const my = ++askSeq;
+  const A = $('#answer'); A.classList.add('show');
+  A.innerHTML = `<div class="q">“${esc(text)}”</div><div class="a"><span class="thinking"><b></b><b></b><b></b></span></div>`;
+  const t0 = performance.now();
+  try {
+    const r = await fetch('/api/rover/ask', { method: 'POST', headers: HDR, body: JSON.stringify({ text }) });
+    const d = await r.json();
+    if (my !== askSeq) return;  // a newer question is on screen
+    if (!r.ok) throw new Error(d.detail || r.status);
+    const ms = Math.round(performance.now() - t0);
+    const eng = (d.engine || 'loci').replace('claude (', 'Claude · ').replace(')', '').replace('claude-opus-5-5', 'Opus 5.5').replace('claude-haiku-5-5', 'Haiku 5.5');
+    const n = d.n_sightings ?? (d.results || []).length;
+    const src = d.memory_source === 'cloud' ? 'LOCI Cloud' : 'LOCI';
+    A.innerHTML = `<div class="q">“${esc(text)}”</div><div class="a">${esc(d.answer)}</div>
+      <div class="meta"><span>🧠 ${n} sighting${n === 1 ? '' : 's'} from ${src}</span><span>${esc(eng)}</span><span>${(ms / 1000).toFixed(1)} s</span></div>`;
+    $('#s-ans').innerHTML = `${(ms / 1000).toFixed(1)} s<small>· from memory</small>`;
+    highlight = new Set((d.labels || []).filter(Boolean)); hiUntil = Date.now() + 12000;
+    if ('speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(d.answer); if (voice) u.voice = voice; u.rate = 1.03; speechSynthesis.speak(u); }
+  } catch (e) { if (my === askSeq) A.innerHTML = `<div class="q">“${esc(text)}”</div><div class="a">I couldn't answer that (${esc(e.message || 'no connection')}).</div>`; }
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true;
+  rec.onresult = e => { $('#q').value = [...e.results].map(x => x[0].transcript).join(''); if (e.results[e.results.length - 1].isFinal) ask(); };
+  rec.onend = () => $('#mic').classList.remove('on');
+  $('#mic').onclick = e => { e.currentTarget.blur(); $('#mic').classList.add('on'); try { rec.start(); } catch (_) {} };
+} else { $('#mic').style.display = 'none'; }
+
+// ---------------------------------------------------------------- driving
+const keys = new Set(), SPEED = { v: 0.22, s: 0.2, w: 0.9 };
+let padVec = [0, 0];
+// keys by physical code: a keyup lost to Cmd/Ctrl/Alt (or a tab switch) must never leave the car driving
+function releaseAll() { keys.clear(); padVec = [0, 0]; knob.style.transform = ''; }
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.metaKey || e.ctrlKey || e.altKey) { releaseAll(); return; }
+  const k = e.code;
+  if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault();  // never "click" a focused button or scroll
+  if (k === 'Space') { releaseAll(); post('/api/rover/stop'); return; }
+  keys.add(k);
+});
+addEventListener('keyup', e => { keys.delete(e.code); if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') releaseAll(); });
+addEventListener('blur', releaseAll);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); post('/api/rover/stop'); } });
+function twist() {
+  let vx = 0, vy = 0, wz = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) vx += SPEED.v;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) vx -= SPEED.v;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) wz += SPEED.w;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) wz -= SPEED.w;
+  if (keys.has('KeyQ')) vy += SPEED.s;
+  if (keys.has('KeyE')) vy -= SPEED.s;
+  if (padVec[0] || padVec[1]) { vx = -padVec[1] * SPEED.v; wz = -padVec[0] * SPEED.w; }
+  return { vx, vy, wz };
+}
+let wasMoving = false;
+const pad = $('#pad'), knob = pad.querySelector('i');
+setInterval(() => {
+  if (document.hidden) return;
+  const t = twist(), moving = t.vx || t.vy || t.wz;
+  if (moving) post('/api/rover/drive', t); else if (wasMoving) post('/api/rover/stop');
+  wasMoving = !!moving;
+}, 100);
+const padUp = () => { padVec = [0, 0]; knob.style.transform = ''; };
+pad.addEventListener('pointerdown', e => { if (e.button !== 0) return; pad.setPointerCapture(e.pointerId); movePad(e); });
+pad.addEventListener('pointermove', e => { if (e.buttons & 1 && pad.hasPointerCapture(e.pointerId)) movePad(e); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, padUp);
+pad.addEventListener('contextmenu', e => { e.preventDefault(); padUp(); });
+function movePad(e) {
+  const r = pad.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+  const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
+  padVec = [Math.abs(x) < .12 ? 0 : x, Math.abs(y) < .12 ? 0 : y]; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`;
+}
+// the robot is the source of truth for the e-stop (the gamepad's Start toggles it too)
+function showEstop(on) { est = !!on; const b = $('#estop'); b.textContent = est ? 'RESUME' : 'STOP'; b.classList.toggle('resume', est); }
+$('#estop').onclick = async e => {
+  e.currentTarget.blur(); releaseAll();
+  try { const r = await fetch('/api/rover/estop', { method: 'POST', headers: HDR, body: JSON.stringify({ on: !est }) }); const d = await r.json(); if (r.ok) showEstop(d.estop); else toast(`⚠️ ${esc(d.detail || 'not allowed')}`); } catch (_) {}
+};
+$('#newrun').onclick = async e => {
+  e.currentTarget.blur();
+  if (!confirm('Forget everything the rover has seen and start a new map from where it stands?')) return;
+  await post('/api/rover/new-run'); known = null; $('#answer').classList.remove('show'); view.auto = true; mapImg = null;
+  toast('✨ New run: memory cleared, mapping from here');
+};
+function post(u, b) { return fetch(u, { method: 'POST', headers: HDR, body: JSON.stringify(b || {}) }).catch(() => {}); }
+</script>
+</body>
+</html>

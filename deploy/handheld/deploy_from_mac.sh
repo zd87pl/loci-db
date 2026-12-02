@@ -37,7 +37,9 @@ done
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-RSYNC_OPTS=(-az --delete --delete-excluded --human-readable --info=stats1)
+RSYNC_OPTS=(-az --delete --delete-excluded --human-readable)
+# macOS 15+ ships openrsync, which has no --info; GNU rsync gets the one-line summary.
+if rsync --version 2>/dev/null | grep -q openrsync; then RSYNC_OPTS+=(--stats); else RSYNC_OPTS+=(--info=stats1); fi
 [ "$DRY" = "1" ] && RSYNC_OPTS+=(--dry-run --itemize-changes)
 EXCLUDES=(
   --exclude .git

@@ -1,0 +1,25 @@
+# LOCI rover -- USER unit (no sudo), installed by deploy_rover.sh --install.
+#   journalctl --user -u loci-rover -f
+# Runs beside loci-handheld (rover on :8080, handheld on :8001); both start at boot via linger.
+[Unit]
+Description=LOCI rover (HiWonder MentorPi M1: lidar SLAM + depth camera -> spatial memory)
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/home/ziggy/loci-rover/src
+EnvironmentFile=/home/ziggy/loci-rover/env
+# ANTHROPIC_API_KEY=... lives here (chmod 600); deploy_rover.sh never touches it
+EnvironmentFile=-/home/ziggy/loci-rover/secrets.env
+Environment=PYTHONUNBUFFERED=1
+Environment=LOCI_ENV_FILE=/home/ziggy/loci-rover/env
+ExecStart=/home/ziggy/loci-rover/src/deploy/handheld/run_pi.sh
+Restart=always
+RestartSec=2
+TimeoutStopSec=12
+KillMode=mixed
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

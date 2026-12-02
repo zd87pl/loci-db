@@ -321,6 +321,10 @@ if os.path.isdir(_static_dir):
 
 @app.get("/")
 async def index():
+    if _rover_source() is not None:  # the rover unit opens straight on its demo page
+        from fastapi.responses import RedirectResponse
+
+        return RedirectResponse("/rover")
     idx = os.path.join(_static_dir, "index.html")
     if os.path.exists(idx):
         return FileResponse(idx, headers={"Cache-Control": "no-cache"})
@@ -334,6 +338,42 @@ async def scanner():
     if os.path.exists(scanner_path):
         return FileResponse(scanner_path, headers={"Cache-Control": "no-cache"})
     return {"error": "scanner.html not found"}
+
+
+def _rover_source():
+    src = getattr(runtime, "source", None) if runtime is not None else None
+    return src if getattr(src, "name", "") == "rover" else None
+
+
+try:  # MentorPi rover routes (/rover, /api/rover/*); needs cv2 + numpy, harmless without a rover
+    from demo_spatial.rover.answer import RoverAnswerer as _RoverAnswerer
+    from demo_spatial.rover.api import make_router as _make_rover_router
+    from demo_spatial.rover.source import room_to_map as _room_to_map
+
+    def _rover_pose():
+        src = _rover_source()
+        return src.rover.pose() if src is not None and src.rover is not None else None
+
+    from demo_spatial.rover.answer import CloudMemory as _CloudMemory
+    from demo_spatial.rover.answer import RunClock as _RunClock
+
+    _rover_run = _RunClock(str(cfg.data_dir / "rover_run.json") if cfg.persist else None)
+    _rover_cloud = _CloudMemory(
+        lambda: _cloud_sync.client if _cloud_sync is not None else None,
+        _rover_run,
+        room=os.environ.get("LOCI_ROVER_ROOM", "home") or "home",
+    )
+    _rover_answerer = _RoverAnswerer(
+        memory, lambda t: answer_text(voice, memory, t), _rover_pose, _room_to_map, cloud=_rover_cloud
+    )
+    app.include_router(
+        _make_rover_router(
+            _rover_source, memory, _static_dir, ask=_rover_answerer, run=_rover_run,
+            cloud_status=lambda: _cloud_sync.status() if _cloud_sync is not None else None,
+        )
+    )
+except ImportError as _exc:  # pragma: no cover - optional
+    logger.info("rover routes unavailable: %s", _exc)
 
 
 @app.get("/phone")

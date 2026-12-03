@@ -160,7 +160,8 @@ class RRCBoard:
         """The board by USB id (CH9102 1a86:55d4 "USB Single Serial"), wherever it re-enumerated."""
         for p in sorted(glob.glob("/dev/serial/by-id/*USB_Single_Serial*")):
             return os.path.realpath(p)
-        return next(iter(sorted(glob.glob("/dev/ttyACM*"))), None)
+        espressif = {os.path.realpath(p) for p in glob.glob("/dev/serial/by-id/*Espressif*")}
+        return next((p for p in sorted(glob.glob("/dev/ttyACM*")) if p not in espressif), None)
 
     def _reconnect(self) -> bool:
         """Reopen after a USB drop and stop the motors at once: the firmware keeps running the

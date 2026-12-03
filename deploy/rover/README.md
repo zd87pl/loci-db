@@ -77,6 +77,28 @@ memory and starts a new run clock. The cloud keeps older runs (the sync's delete
 those deletes), but answers only read the current run. For lower latency, set `LOCI_ROVER_LLM_MODEL=claude-haiku-5-5`
 in `~/loci-rover/env`.
 
+## LOCUS on the ESP32-S3: answers in milliseconds
+
+The ESP32-S3-Zero running LOCUS (`~/code/locus-fw`, S3 build) is the rover's on-device memory.
+Plug it **straight into the Pi**. On the unpowered USB hub it brown-out-reset every ~3 s.
+
+- **Write path.** Every trusted camera frame goes through LOCUS's `locus_bridge`: the detections,
+  the SLAM pose and RGB crops. The chip's NOVELTY score decides what's new, so a chair seen 70
+  times is one memory, refreshed now and then. LOCUS keeps memories in RAM and opening its port
+  resets it, so on every (re)connect the rover refills it from LOCI's memory, the durable copy
+  that is mirrored to LOCI Cloud.
+- **Read path.** "Where is the X", "when did you last see the X" and "what did you see" are
+  answered from LOCUS with a template, relative to where the robot is now. Measured on the car
+  (2026-12-03): **0.7–8 ms on the chip, 24–58 ms for the whole HTTP round trip**. The Claude
+  path over LOCI Cloud takes 2.5–3.7 s. The page tags these answers "⚡ N ms on the chip".
+  Everything else ("what changed?", open questions) still goes to Claude.
+- **Link.** The plain `PTClient` behind a lock. `PTMuxClient`'s batch writes time out on the S3.
+- **Off switch.** `LOCI_ROVER_LOCUS=off`, or `LOCI_ROVER_FAST=0` to keep LOCUS storing but
+  answer everything with Claude.
+- **Deploy.** `deploy_rover.sh` copies `~/code/locus-fw/host` to `~/locus/host` on the Pi (set
+  `LOCUS_FW` if the repo is elsewhere). No stop zones are armed, so LOCUS's pose watchdog never
+  stops the car.
+
 ## Knobs (`~/loci-rover/env`, see `rover.env`)
 
 - `LOCI_ROVER_CLASSES`: what gets remembered. The default is household objects, without people.

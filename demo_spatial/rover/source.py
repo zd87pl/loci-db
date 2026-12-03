@@ -97,6 +97,8 @@ class RoverSourceConfig:
     min_depth_mm: int = 250
     max_depth_mm: int = 4500
     classes: tuple[str, ...] = tuple(DEFAULT_CLASSES.split(","))
+    locus: str = "auto"  # auto | off | /dev/ttyACMx: LOCUS memory co-processor (ESP32-S3)
+    locus_host: str = ""
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> RoverSourceConfig:
@@ -115,6 +117,8 @@ class RoverSourceConfig:
                 for c in (env.get("LOCI_ROVER_CLASSES") or DEFAULT_CLASSES).split(",")
                 if c.strip()
             ),
+            locus=(env.get("LOCI_ROVER_LOCUS", "auto") or "auto").strip(),
+            locus_host=env.get("LOCI_ROVER_LOCUS_HOST", "") or os.path.expanduser("~/locus/host"),
         )
 
 
@@ -137,6 +141,9 @@ class RoverDetectionSource:
         self.skipped_motion = 0
         self.latest_jpeg: bytes | None = None
         self.latest_boxes: list[dict] = []
+        self.locus = None  # LocusMemory when the board and its host code are present
+        #: set by the app: () -> [(label, (map x, y, z) m, t_ms, conf)], LOCUS refills from it
+        self.locus_backfill = None
         self._stop = threading.Event()
 
     # -- DetectionSource protocol -------------------------------------------------------
@@ -155,12 +162,33 @@ class RoverDetectionSource:
         except Exception as exc:
             self.error = f"detector: {exc}"
             logger.error("detector unavailable: %s", exc)
+        self._start_locus()
         self.state = "running"
+
+    def _start_locus(self) -> None:
+        mode = self.scfg.locus
+        if mode.lower() in ("off", "0", "none", ""):
+            return
+        if not os.path.isfile(os.path.join(self.scfg.locus_host, "pt_client.py")):
+            logger.info("LOCUS host code not at %s; LOCUS off", self.scfg.locus_host)
+            return
+        from .locus import LocusMemory
+
+        self.locus = LocusMemory(
+            self.scfg.locus_host,
+            port="auto" if mode.lower() == "auto" else mode,
+            cam_xyz_m=self.rcfg.cam_xyz_m,
+            cam_pitch_deg=self.rcfg.cam_pitch_deg,
+            min_conf=self.scfg.conf,
+            backfill=lambda: self.locus_backfill() if self.locus_backfill else [],
+        )
 
     def stop(self) -> None:
         self._stop.set()
         if self.camera:
             self.camera.stop()
+        if self.locus:
+            self.locus.close()
         if self.rover:
             self.rover.close()
 
@@ -200,6 +228,10 @@ class RoverDetectionSource:
             pose = self.pose_for(fr.t)
             if not pose.anchored:
                 self.skipped_motion += 1
+            elif self.locus is not None and dets and self.rover is not None:
+                got = self.rover.pose_at(fr.t)
+                if got is not None:
+                    self.locus.observe(fr.bgr, dets, got[0], fr.unix_ms)
             self.latest_jpeg = fr.jpeg
             self.latest_boxes = boxes
             self.frames += 1
@@ -267,6 +299,7 @@ class RoverDetectionSource:
             "camera_fps": round(self.camera.fps, 1) if self.camera else None,
             "skipped_untrusted": self.skipped_motion,
             "robot": self.rover.status() if self.rover else None,
+            "locus": self.locus.status() if self.locus else None,
         }
 
 

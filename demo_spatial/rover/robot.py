@@ -87,7 +87,9 @@ def find_ports() -> tuple[str | None, str | None]:
             rrc = rrc or os.path.realpath(p)
         elif "USB_Serial" in p:
             lidar = lidar or os.path.realpath(p)
-    rrc = rrc or next(iter(sorted(glob.glob("/dev/ttyACM*"))), None)
+    # never the LOCUS board (Espressif USB Serial/JTAG is a ttyACM too)
+    espressif = {os.path.realpath(p) for p in glob.glob("/dev/serial/by-id/*Espressif*")}
+    rrc = rrc or next((p for p in sorted(glob.glob("/dev/ttyACM*")) if p not in espressif), None)
     lidar = lidar or next(iter(sorted(glob.glob("/dev/ttyUSB*"))), None)
     return rrc, lidar
 

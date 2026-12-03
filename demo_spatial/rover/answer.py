@@ -284,6 +284,180 @@ def build_cloud_context(
     return "\n".join(lines), len(rows), summary
 
 
+# ---------------------------------------------------------------------------------------
+# Fast path: LOCUS on the ESP32-S3 + templates (no network, no model)
+# ---------------------------------------------------------------------------------------
+
+#: spoken words -> COCO class names
+SYNONYMS = {
+    "sofa": "couch",
+    "settee": "couch",
+    "television": "tv",
+    "telly": "tv",
+    "monitor": "tv",
+    "screen": "tv",
+    "plant": "potted plant",
+    "flower": "potted plant",
+    "flowers": "potted plant",
+    "phone": "cell phone",
+    "mobile": "cell phone",
+    "smartphone": "cell phone",
+    "bag": "backpack",
+    "rucksack": "backpack",
+    "purse": "handbag",
+    "fridge": "refrigerator",
+    "mug": "cup",
+    "coffee cup": "cup",
+    "glass": "wine glass",
+    "table": "dining table",
+    "desk": "dining table",
+    "teddy": "teddy bear",
+    "bear": "teddy bear",
+    "ball": "sports ball",
+    "computer": "laptop",
+    "notebook": "laptop",
+    "kitty": "cat",
+    "puppy": "dog",
+    "bike": "bicycle",
+    "luggage": "suitcase",
+    "controller": "remote",
+    "tv remote": "remote",
+    "books": "book",
+}
+
+
+def resolve_label(name: str) -> str | None:
+    from .detector import COCO80
+
+    n = " ".join(name.lower().replace("the ", " ").replace("my ", " ").split())
+    for cand in (n, n[:-1] if n.endswith("s") else n, n[:-2] if n.endswith("es") else n):
+        if cand in COCO80:
+            return cand
+        if cand in SYNONYMS:
+            return SYNONYMS[cand]
+    for word in reversed(n.split()):  # "the red chair" -> chair
+        w = word[:-1] if word.endswith("s") and word[:-1] in COCO80 else word
+        if w in COCO80:
+            return w
+        if w in SYNONYMS:
+            return SYNONYMS[w]
+    return None
+
+
+def _say_dist(d: float) -> str:
+    if d < 0.6:
+        return "right next to me"
+    if d < 1.25:
+        return "about a metre away"
+    r = round(d * 2) / 2
+    return f"about {r:g} metres away"
+
+
+def _say_dir(fx: float, ly: float) -> str:
+    b = math.degrees(math.atan2(ly, fx))
+    a = abs(b)
+    side = "left" if b > 0 else "right"
+    if a < 20:
+        return "straight ahead"
+    if a < 60:
+        return f"ahead on my {side}"
+    if a < 120:
+        return f"to my {side}"
+    if a < 160:
+        return f"behind me on the {side}"
+    return "behind me"
+
+
+def _say_when(t_ms: int, now_ms: int) -> str:
+    s = max(0.0, (now_ms - t_ms) / 1000.0)
+    if s < 10:
+        return "just now"
+    if s < 60:
+        return f"{int(s // 5 * 5)} seconds ago"
+    if s < 120:
+        return "a minute ago"
+    if s < 3600:
+        return f"{int(s // 60)} minutes ago"
+    return f"{s / 3600:.0f} hours ago"
+
+
+def _rel(x: float, y: float, pose) -> tuple[float, float, float]:
+    x0, y0, yaw = pose or (0.0, 0.0, 0.0)
+    dx, dy = x - x0, y - y0
+    c, s = math.cos(-yaw), math.sin(-yaw)
+    fx, ly = c * dx - s * dy, s * dx + c * dy
+    return math.hypot(fx, ly), fx, ly
+
+
+def _place(x: float, y: float, pose) -> str:
+    d, fx, ly = _rel(x, y, pose)
+    return _say_dist(d) if d < 0.6 else f"{_say_dist(d)}, {_say_dir(fx, ly)}"
+
+
+def _name(label: str) -> str:
+    return {"tv": "TV"}.get(label, label)
+
+
+def _article(label: str) -> str:
+    return ("an " if label[0] in "aeiou" else "a ") + _name(label)
+
+
+def locus_answer(locus: Any, text: str, pose, *, now_ms: int | None = None) -> dict | None:
+    """Answer where / when / what-did-you-see from LOCUS, or None to let the slow path answer."""
+    from demo_spatial.app.voice_pipeline import parse_intent
+
+    if locus is None or not getattr(locus, "ok", False):
+        return None
+    now_ms = now_ms or int(time.time() * 1000)
+    intent = parse_intent(text)
+    if intent.kind in ("where_is", "history"):
+        label = resolve_label(intent.object_name or "")
+        if label is None:
+            return None  # an object LOCUS has no class for: Claude can still try
+        hits = locus.where(label, k=4)
+        if not hits:
+            return {
+                "answer": f"I haven't seen {_article(label)} yet.",
+                "labels": [],
+                "n_sightings": 0,
+            }
+        h = hits[0]
+        ans = (
+            f"The {_name(label)} is {_place(h.x_m, h.y_m, pose)}. "
+            f"I saw it {_say_when(h.t_ms, now_ms)}."
+        )
+        older = [o for o in hits[1:] if math.hypot(o.x_m - h.x_m, o.y_m - h.y_m) > 0.75]
+        if older:
+            o = older[0]
+            moved = math.hypot(o.x_m - h.x_m, o.y_m - h.y_m)
+            when = _say_when(o.t_ms, now_ms)
+            ans += f" Before that, {when}, it was about {moved:.0f} metres from there."
+        return {"answer": ans, "labels": [label], "n_sightings": len(hits)}
+    if intent.kind == "list_objects":
+        x0, y0, _ = pose or (0.0, 0.0, 0.0)
+        hits = locus.around(x0, y0, radius_m=25.0, k=32)
+        latest: dict[str, Any] = {}
+        for h in hits:  # newest first
+            latest.setdefault(h.label, h)
+        if not latest:
+            return {
+                "answer": "I haven't seen anything yet. Drive me around!",
+                "labels": [],
+                "n_sightings": 0,
+            }
+        items = list(latest.values())[:5]
+        parts = [f"{_article(h.label)} {_place(h.x_m, h.y_m, pose)}" for h in items]
+        lead = f"I've seen {len(latest)} thing{'s' if len(latest) != 1 else ''}"
+        listed = ", ".join(parts[:-1]) + (" and " if len(parts) > 1 else "") + parts[-1]
+        more = f", plus {len(latest) - len(items)} more" if len(latest) > len(items) else ""
+        return {
+            "answer": f"{lead}: {listed}{more}.",
+            "labels": list(latest),
+            "n_sightings": len(hits),
+        }
+    return None
+
+
 class RoverAnswerer:
     def __init__(
         self,
@@ -294,10 +468,13 @@ class RoverAnswerer:
         env: dict | None = None,
         *,
         cloud: CloudMemory | None = None,
+        locus: Callable[[], Any] | None = None,
     ) -> None:
         e = os.environ if env is None else env
         self.memory = memory
         self.cloud = cloud
+        self.locus = locus  # () -> LocusMemory | None: the fast path
+        self.fast = (e.get("LOCI_ROVER_FAST", "1") or "1") not in ("0", "false", "no")
         self.fallback = fallback
         self.pose = pose
         self.room_to_map = room_to_map
@@ -322,6 +499,22 @@ class RoverAnswerer:
 
     def __call__(self, text: str) -> dict:
         t0 = time.perf_counter()
+        if self.fast and self.locus is not None:
+            dev = self.locus()
+            try:
+                out = locus_answer(dev, text, self.pose())
+            except Exception as exc:  # the fast path must never cost the answer
+                logger.warning("LOCUS answer failed: %s", exc)
+                out = None
+            if out is not None:
+                out.update(
+                    engine="LOCUS · ESP32-S3",
+                    memory_source="locus",
+                    latency_ms=round((time.perf_counter() - t0) * 1000.0, 1),
+                    device_ms=getattr(dev, "last_query_ms", None),
+                    results=[],
+                )
+                return out
         if self._client is None:
             out = self.fallback(text)
             out["engine"] = "loci"

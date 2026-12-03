@@ -369,7 +369,28 @@ try:  # MentorPi rover routes (/rover, /api/rover/*); needs cv2 + numpy, harmles
         _rover_pose,
         _room_to_map,
         cloud=_rover_cloud,
+        locus=lambda: getattr(_rover_source(), "locus", None),
     )
+
+    def _locus_backfill():
+        """LOCI's current objects in the rover's map frame, to refill LOCUS after a reset."""
+        out = []
+        for o in memory.current_objects(None):
+            d = o.to_dict()
+            if d.get("frame") != "room" or d.get("x_m") is None:
+                continue
+            out.append(
+                (
+                    d["label"],
+                    _room_to_map((d["x_m"], d["y_m"], d["z_m"])),
+                    int(d["timestamp_ms"]),
+                    float(d.get("confidence") or 0.5),
+                )
+            )
+        return out
+
+    if _rover_source() is not None:
+        _rover_source().locus_backfill = _locus_backfill
     app.include_router(
         _make_rover_router(
             _rover_source, memory, _static_dir, ask=_rover_answerer, run=_rover_run,

@@ -39,6 +39,16 @@ COPYFILE_DISABLE=1 tar --exclude='__pycache__' --exclude='*.pyc' --exclude='demo
     [ -f src.new/demo_spatial/app/main.py ] && [ -f src.new/demo_spatial/rover/source.py ] || { echo "incomplete copy, live src kept" >&2; exit 1; }
     rm -rf src.old; if [ -d src ]; then mv src src.old; fi; mv src.new src'
 
+# LOCUS host code (pt_client + locus_bridge) from the LOCUS firmware repo, if it is on this Mac.
+LOCUS_FW="${LOCUS_FW:-$HOME/code/locus-fw}"
+if [ -f "$LOCUS_FW/host/pt_client.py" ]; then
+  echo "==> LOCUS host code -> $PI_HOST:~/locus/host"
+  ( cd "$LOCUS_FW" && COPYFILE_DISABLE=1 tar --no-mac-metadata --exclude='__pycache__' -czf - host ) \
+    | "${SSH[@]}" 'set -e; mkdir -p ~/locus && rm -rf ~/locus/host.new && mkdir ~/locus/host.new && tar xzf - -C ~/locus/host.new --strip-components=1 && rm -rf ~/locus/host && mv ~/locus/host.new ~/locus/host'
+else
+  echo "==> no LOCUS repo at $LOCUS_FW (set LOCUS_FW): rover runs without LOCUS"
+fi
+
 if [ "$INSTALL" = 1 ]; then
   echo "==> env, rooms, unit"
   # Build the env locally, check it, then replace the Pi's copy atomically: a failed read of the

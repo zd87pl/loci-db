@@ -391,10 +391,21 @@ try:  # MentorPi rover routes (/rover, /api/rover/*); needs cv2 + numpy, harmles
 
     if _rover_source() is not None:
         _rover_source().locus_backfill = _locus_backfill
+
+    _rover_voice = None
+    _voice_on = os.environ.get("LOCI_ROVER_VOICE", "off").lower() in ("1", "on", "true")
+    if _rover_source() is not None and _voice_on:
+        from demo_spatial.rover.voice import VoiceConfig as _VoiceConfig
+        from demo_spatial.rover.voice import VoiceLoop as _VoiceLoop
+
+        _rover_voice = _VoiceLoop(_VoiceConfig.from_env(os.environ), _rover_answerer)
+        _rover_voice.keyterms = ["Simon", *getattr(_rover_source(), "classes", [])][:100]
+        _rover_voice.start()
     app.include_router(
         _make_rover_router(
             _rover_source, memory, _static_dir, ask=_rover_answerer, run=_rover_run,
             cloud_status=lambda: _cloud_sync.status() if _cloud_sync is not None else None,
+            voice_status=lambda: _rover_voice.status() if _rover_voice is not None else None,
         )
     )
 except ImportError as _exc:  # pragma: no cover - optional

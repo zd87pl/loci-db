@@ -117,6 +117,7 @@
   @keyframes tin { from { opacity: 0; transform: translateY(-8px); } }
   @keyframes tout { to { opacity: 0; transform: translateY(-8px); } }
 
+  @media (max-width: 1800px) { .brand .tag { display: none; } }
   @media (max-width: 1100px) {
     body { overflow: auto; } main { grid-template-columns: 1fr; } #mapwrap { height: 62vh; flex: none; }
     .story { grid-template-columns: repeat(2, 1fr); } aside { grid-template-rows: auto; } .brand .tag { display: none; }
@@ -128,6 +129,7 @@
   <div class="brand"><div class="logo">LOCI <span>Rover</span></div><div class="tag">A robot that remembers what it saw, where, and when.</div></div>
   <div class="status">
     <div class="chip" id="c-link"><i></i><span>connecting…</span></div>
+    <div class="chip" id="c-voice" hidden><i></i><span>voice</span></div>
     <div class="chip" id="c-locus" hidden><i></i><span>LOCUS</span></div>
     <div class="chip" id="c-cloud" hidden><i></i><span>LOCI Cloud</span></div>
     <div class="chip" id="c-bat"><i></i><span>battery –</span></div>
@@ -348,6 +350,14 @@ async function poll() {
     if (Date.now() - mapStamp > 1500) { mapStamp = Date.now(); const im = new Image(); im.onload = () => mapImg = im; im.src = '/api/rover/map.png?t=' + mapStamp; }
     const s = scene.status, st = scene.stats;
     chip('#c-link', s.slam.lost ? 'warn' : 'ok', s.slam.lost ? 'mapping: re-locating' : 'robot online');
+    const vo = scene.voice;
+    if (vo) {
+      $('#c-voice').hidden = false;
+      const vs = { idle: ['ok', '🎙 say “Hey Simon”'], listening: ['warn', '🎙 listening…'], thinking: ['warn', '💭 thinking…'],
+                   speaking: ['ok', '🔊 speaking…'], starting: ['', '🎙 starting…'], error: ['bad', '🎙 voice error'] }[vo.state] || ['', vo.state];
+      chip('#c-voice', vs[0], vs[1]);
+      if (vo.last && vo.last.answer && vo.last.id !== lastVoiceId) { if (lastVoiceId !== null) showVoice(vo.last); lastVoiceId = vo.last.id; }
+    }
     const lo = scene.locus, lc = $('#c-locus');
     if (lo) { lc.hidden = false; chip('#c-locus', lo.ok ? 'ok' : 'warn', lo.ok ? `LOCUS ESP32-S3 · ${lo.backfilled + lo.stored} memories` : 'LOCUS · reconnecting'); }
     const cl = scene.cloud, cc = $('#c-cloud');
@@ -392,7 +402,17 @@ $('#q').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'E
 let voice = null;
 function pickVoice() { const vs = speechSynthesis.getVoices(); voice = vs.find(v => /Samantha|Ava|Google US English|Daniel|Serena/.test(v.name) && /^en/.test(v.lang)) || vs.find(v => /^en/.test(v.lang)) || null; }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-let askSeq = 0;
+let askSeq = 0, lastVoiceId = null;
+// a question asked out loud ("Hey Simon, ...") shows up in the answer box like a typed one
+function showVoice(v) {
+  const A = $('#answer'); A.classList.add('show');
+  const reply = v.total_ms != null ? `${(v.total_ms / 1000).toFixed(1)} s` : '–';
+  const dev = v.device_ms != null ? `<span class="fast">⚡ ${v.device_ms.toFixed(1)} ms on the chip</span>` : '';
+  A.innerHTML = `<div class="q">🎙 “${esc(v.heard)}”</div><div class="a">${esc(v.answer)}</div>
+    <div class="meta">${dev}<span>heard by ElevenLabs Scribe · ${v.stt_after_speech_ms ?? '–'} ms after you stopped</span><span>${esc(v.engine || '')}</span><span>🔊 voice starts ${v.tts_first_audio_ms ?? '–'} ms later</span></div>`;
+  $('#s-ans').innerHTML = `${reply}<small>· last word → answer</small>`;
+  highlight = new Set((v.labels || []).filter(Boolean)); hiUntil = Date.now() + 12000;
+}
 async function ask() {
   const text = $('#q').value.trim(); if (!text) return;
   const my = ++askSeq;

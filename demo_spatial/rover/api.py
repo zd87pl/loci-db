@@ -38,6 +38,7 @@ def make_router(
     *,
     run: Any = None,
     cloud_status: Callable[[], dict | None] | None = None,
+    voice_status: Callable[[], dict | None] | None = None,
 ) -> APIRouter:
     r = APIRouter()
     token = os.environ.get("LOCI_ROVER_TOKEN", "").strip()
@@ -170,6 +171,7 @@ def make_router(
                 "driven_m": round(driven, 1),
             },
             "cloud": _cloud(),
+            "voice": voice_status() if voice_status is not None else None,
             "locus": s.locus.status() if getattr(s, "locus", None) is not None else None,
             "trail": [[round(a, 2), round(b, 2)] for a, b in trail[-800:]],
             "scan": pts,

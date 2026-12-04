@@ -445,7 +445,7 @@ def locus_answer(locus: Any, text: str, pose, *, now_ms: int | None = None) -> d
                 "labels": [],
                 "n_sightings": 0,
             }
-        items = list(latest.values())[:5]
+        items = list(latest.values())[:4]  # four is about as many as people take in by ear
         parts = [f"{_article(h.label)} {_place(h.x_m, h.y_m, pose)}" for h in items]
         lead = f"I've seen {len(latest)} thing{'s' if len(latest) != 1 else ''}"
         listed = ", ".join(parts[:-1]) + (" and " if len(parts) > 1 else "") + parts[-1]

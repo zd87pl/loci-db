@@ -32,7 +32,7 @@ from loci.retrieval.predict import PredictRetrieveResult
 from loci.schema import ScoredWorldState, WorldState
 from loci.spatial.adaptive import AdaptiveResolution
 from loci.spatial.filtering import exact_payload_match, exact_payload_ranges
-from loci.spatial.hilbert import HilbertIndex
+from loci.spatial.hilbert import HilbertIndex, SpatialBounds
 from loci.spatial.query_plan import bounds_for_epoch, choose_query_resolution
 from loci.temporal.consolidation import (
     ConsolidationPolicy,
@@ -446,12 +446,18 @@ class LocalLociClient:
             all_results.extend(_hit_to_result(hit, summary=True) for hit in hits)
 
         if spatial_bounds is not None or time_window_ms is not None or min_confidence is not None:
+            # Parse the box once, not once per hit.
+            exact_bounds = (
+                spatial_bounds
+                if spatial_bounds is None or isinstance(spatial_bounds, SpatialBounds)
+                else SpatialBounds.from_dict(spatial_bounds)
+            )
             all_results = [
                 r
                 for r in all_results
                 if exact_payload_match(
                     r["payload"],
-                    spatial_bounds=spatial_bounds,
+                    spatial_bounds=exact_bounds,
                     time_window_ms=time_window_ms,
                     min_confidence=min_confidence,
                 )
@@ -815,23 +821,19 @@ class LocalLociClient:
     def _find_latest_predecessor(self, scene_id: str, before_ms: int) -> str | None:
         """Latest raw point in *scene_id* strictly before *before_ms*.
 
-        A single filtered scroll over the data collection — summaries are
-        naturally excluded by collection and never become predecessors.
+        The last point of the scene's ascending timestamp-ordered scroll
+        (ties go to the most recently inserted point), looked up without
+        materialising the scroll.  Only the data collection is consulted —
+        summaries are naturally excluded and never become predecessors.
         """
         if not scene_id:
             return None
-        results = self._scroll_all(
-            collection=self._data_collection,
-            payload_filter={
-                "scene_id": scene_id,
-                "timestamp_ms": {"lt": before_ms},
-            },
+        latest = self._store.latest_point_id(
+            self._data_collection,
+            {"scene_id": scene_id, "timestamp_ms": {"lt": before_ms}},
             order_by="timestamp_ms",
         )
-        if results:
-            # Scroll returns ascending order; last item is the latest predecessor
-            return str(results[-1]["id"])
-        return None
+        return None if latest is None else str(latest)
 
     def _scroll_all(
         self,

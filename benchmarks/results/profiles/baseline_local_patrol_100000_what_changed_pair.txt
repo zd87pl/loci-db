@@ -1,0 +1,71 @@
+# cProfile of 5 queries; loci 59f0468772d7a84fefa7a316d5f786854c9b6ed5
+
+## top 25 by cumulative
+         4092740 function calls (4089484 primitive calls) in 0.585 seconds
+
+   Ordered by: cumulative time
+   List reduced from 105 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        5    0.000    0.000    0.585    0.117 /Users/0x7d0/git/loci-db/benchmarks/bench_spatial_scale.py:557(run_query)
+       10    0.000    0.000    0.585    0.058 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/local_client.py:299(query)
+       10    0.000    0.000    0.584    0.058 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/local_client.py:329(query_scored)
+       10    0.086    0.009    0.576    0.058 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/backends/memory.py:149(search)
+  1000000    0.278    0.000    0.487    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/backends/memory.py:287(_matches)
+  1043758    0.121    0.000    0.121    0.000 {method 'get' of 'dict' objects}
+  1000206    0.053    0.000    0.053    0.000 {method 'items' of 'dict' objects}
+  1035410    0.036    0.000    0.036    0.000 {built-in method builtins.isinstance}
+       10    0.000    0.000    0.007    0.001 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/local_client.py:649(_hilbert_cover)
+       10    0.003    0.000    0.007    0.001 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/spatial/hilbert.py:176(query_buckets)
+       10    0.000    0.000    0.004    0.000 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/numpy/lib/_arraysetops_impl.py:145(unique)
+       10    0.001    0.000    0.004    0.000 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/numpy/lib/_arraysetops_impl.py:350(_unique1d)
+       88    0.000    0.000    0.003    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/backends/memory.py:243(_point_to_dict)
+  3256/88    0.001    0.000    0.003    0.000 /Users/0x7d0/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/copy.py:118(deepcopy)
+   176/88    0.001    0.000    0.002    0.000 /Users/0x7d0/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/copy.py:217(_deepcopy_dict)
+       10    0.002    0.000    0.002    0.000 {built-in method numpy._core._multiarray_umath._unique_hash}
+        6    0.000    0.000    0.001    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/backends/memory.py:264(_batch_score)
+       10    0.000    0.000    0.000    0.000 {method 'sort' of 'numpy.ndarray' objects}
+       88    0.000    0.000    0.000    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/spatial/filtering.py:47(exact_payload_match)
+       20    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+      108    0.000    0.000    0.000    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/spatial/hilbert.py:86(from_dict)
+       20    0.000    0.000    0.000    0.000 /Users/0x7d0/git/loci-db/benchmarks/bench_spatial_scale.py:520(time_limit)
+        6    0.000    0.000    0.000    0.000 {built-in method numpy.array}
+       88    0.000    0.000    0.000    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/local_client.py:920(_payload_to_state)
+       20    0.000    0.000    0.000    0.000 /Users/0x7d0/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/signal.py:56(signal)
+
+
+
+## top 25 by tottime
+         4092740 function calls (4089484 primitive calls) in 0.585 seconds
+
+   Ordered by: internal time
+   List reduced from 105 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  1000000    0.278    0.000    0.487    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/backends/memory.py:287(_matches)
+  1043758    0.121    0.000    0.121    0.000 {method 'get' of 'dict' objects}
+       10    0.086    0.009    0.576    0.058 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/backends/memory.py:149(search)
+  1000206    0.053    0.000    0.053    0.000 {method 'items' of 'dict' objects}
+  1035410    0.036    0.000    0.036    0.000 {built-in method builtins.isinstance}
+       10    0.003    0.000    0.007    0.001 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/spatial/hilbert.py:176(query_buckets)
+       10    0.002    0.000    0.002    0.000 {built-in method numpy._core._multiarray_umath._unique_hash}
+       10    0.001    0.000    0.004    0.000 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/numpy/lib/_arraysetops_impl.py:350(_unique1d)
+  3256/88    0.001    0.000    0.003    0.000 /Users/0x7d0/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/copy.py:118(deepcopy)
+   176/88    0.001    0.000    0.002    0.000 /Users/0x7d0/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/copy.py:217(_deepcopy_dict)
+       10    0.000    0.000    0.000    0.000 {method 'sort' of 'numpy.ndarray' objects}
+       10    0.000    0.000    0.585    0.058 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/local_client.py:299(query)
+       10    0.000    0.000    0.584    0.058 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/local_client.py:329(query_scored)
+        6    0.000    0.000    0.000    0.000 {built-in method numpy.array}
+        5    0.000    0.000    0.585    0.117 /Users/0x7d0/git/loci-db/benchmarks/bench_spatial_scale.py:557(run_query)
+     3696    0.000    0.000    0.000    0.000 {built-in method builtins.id}
+        6    0.000    0.000    0.001    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/backends/memory.py:264(_batch_score)
+      108    0.000    0.000    0.000    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/spatial/hilbert.py:86(from_dict)
+     3080    0.000    0.000    0.000    0.000 /Users/0x7d0/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/copy.py:172(_deepcopy_atomic)
+       88    0.000    0.000    0.000    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/local_client.py:920(_payload_to_state)
+       88    0.000    0.000    0.003    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/backends/memory.py:243(_point_to_dict)
+       12    0.000    0.000    0.000    0.000 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2615(norm)
+      176    0.000    0.000    0.000    0.000 /Users/0x7d0/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/copy.py:231(_keep_alive)
+       88    0.000    0.000    0.000    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/spatial/filtering.py:47(exact_payload_match)
+       10    0.000    0.000    0.000    0.000 {method 'flatten' of 'numpy.ndarray' objects}
+
+

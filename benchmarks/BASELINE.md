@@ -11,7 +11,8 @@ client 1.20.0, REST.
 **Setup for every number below:** vector size 128, 200 timed queries after 20
 warm-up queries, `limit=10` (500 for the "what changed" pair), `decay_lambda=0`
 so results can be compared with brute force, `epoch_size_ms=5000`. Every query
-returned exactly the brute-force top-k (identical fraction 1.000, recall 1.000).
+returned exactly the brute-force top-k (identical fraction 1.000, recall 1.000),
+except in the Qdrant 1M section, which also covers vector size 512.
 
 Datasets: **uniform** is random points in a 100 x 100 x 10 m site over 30 days.
 **patrol** is four robots re-observing the same waypoints lap after lap, so many
@@ -55,18 +56,53 @@ above the 4 GB line the brief asks to flag), 8.6 to 8.8 KB per record at 1k to
 
 Caveats that matter:
 
-- **No 1M Qdrant baseline yet.** The public insert path reached only 283 to 764
-  records per second against Qdrant (100k took 6 to 18 minutes including
-  back-off after connection resets), so a 1M load was not practical. The 1M
-  collections are loaded once the insert path is fixed, and the baseline query
-  code is then timed against the same collections (the stored format does not
-  change).
+- **The 1M Qdrant baseline is in its own section below.** The baseline insert
+  path reached only 283 to 764 records per second against Qdrant (100k took 6
+  to 18 minutes including back-off after connection resets), so the 1M
+  collections were loaded with the fixed insert path and the baseline query code
+  was then timed against them.
 - **These collections have no HNSW index.** Qdrant builds one per segment only
   above 10,000 KB of vectors; 100k vectors of size 128 spread over 8 segments
-  stay below that, so every query here is an exact full scan. The 1M numbers
-  will exercise a different code path.
+  stay below that, so every query here is an exact full scan. The 1M
+  collections do have HNSW.
 - The insert timing for uniform 100k is flagged invalid (connection resets
   during the load); query timings on that collection are unaffected.
+
+## Qdrant backend at 1M records (baseline query code)
+
+Query code: commit `59f0468`. Collections: loaded with the fixed insert path
+(working tree on top of `2d7ff5b`), which stores the same points as the baseline
+insert path: twelve 10k loads (insert one by one, batches of 1,000, interleaved
+out-of-order batches; uniform and patrol; both clients) gave collections
+identical to the baseline's in ids, payloads, vectors and payload indexes. All
+four collections are green with HNSW built on every segment (7 or 8 segments).
+
+p50 / p95 / p99 in ms (recall@10 against brute force; recall of the full result
+for the "what changed" pair):
+
+| Scenario | uniform, size 128 | patrol, size 128 | uniform, size 512 | patrol, size 512 |
+|---|---|---|---|---|
+| Small box | 6.8 / 7.6 / 8.6 (1.000) | 4.6 / 5.5 / 6.0 (1.000) | 8.2 / 9.8 / 10.4 (0.998) | 8.5 / 11.1 / 13.4 (1.000) |
+| Medium box | 9.4 / 11.3 / 11.9 (1.000) | 8.1 / 9.8 / 10.1 (0.997) | 12.9 / 15.3 / 16.3 (0.978) | 11.4 / 13.4 / 13.9 (0.973) |
+| Wide box | 21.0 / 24.9 / 26.4 (0.926) | 17.3 / 20.2 / 21.3 (0.772) | 17.3 / 26.4 / 76.6 (0.452) | 12.9 / 14.2 / 14.7 (0.763) |
+| Small box + 1 h window | 3.1 / 4.1 / 4.4 (1.000) | 3.1 / 3.9 / 4.3 (1.000) | 3.7 / 5.1 / 5.5 (1.000) | 3.1 / 3.7 / 4.0 (1.000) |
+| Label only | 4.7 / 6.2 / 6.7 (1.000) | 4.0 / 5.4 / 6.0 (0.995) | 7.3 / 8.6 / 10.1 (0.498) | 5.9 / 7.3 / 8.0 (0.982) |
+| "What changed" pair | 16.7 / 20.4 / 21.5 (1.000) | 13.1 / 16.3 / 18.2 (1.000) | 24.5 / 27.8 / 28.9 (1.000) | 23.0 / 30.6 / 35.8 (1.000) |
+
+- **Speed is mostly inside the target already; results are not.** With HNSW,
+  filtered searches are approximate: the wide box returns the brute-force top 10
+  in 0% to 54% of queries, label-only on uniform size 512 has recall 0.50, and
+  the medium box drops to 0.97 at size 512. At 100k (no HNSW, exact scan) every
+  query was exact.
+- The "what changed" pair is at or over 20 ms p95 on three of four collections.
+
+Where a baseline query spends its time at 1M (mean per query, uniform size 128,
+Qdrant's own `time` field against client wall time): wide box 20.5 ms = 11.6 ms
+inside Qdrant + 4.1 ms HTTP transfer and connection set-up + 4.9 ms client
+(building a 106 KB filter of Hilbert ids, parsing). "What changed" pair 14.1 ms
+= 3.0 ms inside Qdrant + 6.7 ms transfer (320 KB of JSON with 1,000 vectors,
+gzip) + 4.4 ms client. Every query also pays about 1 ms for a `get_collection`
+probe of the summary collection, which does not exist here.
 
 ## Where the time goes
 

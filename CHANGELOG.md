@@ -55,6 +55,31 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **RFC-0001** (`docs/RFC-0001-memory-for-world-models.md`): strategic
   direction and R&D roadmap to v1.0.
 
+### Performance (Qdrant path, `LociClient` / `AsyncLociClient`)
+Measured at 1,000,000 records on Qdrant 1.18.3 (Apple M5 Max, 18 cores,
+128 GB; Qdrant in Docker with 8 GB); numbers and method in
+`benchmarks/results/spatial_scale_phase3.json` and `benchmarks/BASELINE.md`.
+- **Box queries filter on the indexed `x` / `y` / `z` ranges alone.** The
+  Hilbert bucket list selects the same points and is no longer sent when the
+  collection has FLOAT indexes on `x`, `y`, `z` (every collection created
+  since those indexes were introduced). Collections without them keep the
+  bucket list and get the request they always got; add the indexes (see
+  Upgrade notes) to get the faster path, the client notices within a minute.
+- **Small boxes are searched exact.** When the box's share of the unit cube
+  times the collection's point count is at most 250,000 points (and 64M
+  vector components), the search runs with `exact=True`, so a filtered query
+  no longer loses neighbours to the HNSW walk (wide box recall@10 at 1M went
+  from 0.45-0.93 to 1.000). Larger boxes and queries without a box run with
+  Qdrant's defaults as before. Among results with exactly equal scores a
+  different one of the tied points can now be returned.
+- **`insert_batch` sends causal links with the points.** Links inside a batch
+  ride in the upsert, links to stored predecessors go out as batched payload
+  updates, and the predecessor of each scene is found with one indexed lookup
+  instead of a scan of the scene. Stored points are unchanged (ids, payloads,
+  vectors). 10,000 records in chunks of 1,000: about 700 -> 10,000 records/s.
+- **Connections to a local Qdrant are kept alive** (`localhost` / `127.0.0.1`
+  only, with uncompressed responses); other hosts are reached as before.
+
 ### Correctness fixes
 - Temporal decay now defaults to a **one-hour half-life** (`DEFAULT_DECAY_LAMBDA`, derived via `lambda_from_half_life()`); the decay exponent is clamped so very old results degrade to similarity-order instead of collapsing to a 0.0 tie. Derive custom rates from a half-life rather than setting the per-millisecond `decay_lambda` directly.
 - `predict_and_retrieve` novelty is now computed on an absolute scale: 0 = strong historical analog, 1 = no analog, independent of the rest of the result batch.

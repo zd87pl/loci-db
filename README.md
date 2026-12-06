@@ -188,7 +188,11 @@ combined in the same backend filter with exact coordinate, time and
 confidence range conditions so top-k is selected only among eligible points;
 an exact payload post-filter is the final geometric check, so there are no
 false negatives at box boundaries. With `adaptive=True`, dense regions are
-promoted to finer resolutions at query time.
+promoted to finer resolutions at query time. On Qdrant collections that have
+FLOAT indexes on `x`, `y`, `z` (every collection LOCI creates today), the
+indexed coordinate ranges are the filter and the curve pre-filter is left out:
+it selects the same points and measured two to three times slower at one
+million records. Collections without those indexes keep the curve pre-filter.
 
 ```
          Naive Qdrant               LOCI

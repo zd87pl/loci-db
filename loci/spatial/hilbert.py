@@ -305,6 +305,16 @@ class HilbertIndex:
             total *= hi - lo + 1
         return total
 
+    def cover_is_empty(
+        self,
+        bounds: SpatialBounds | dict,
+        resolution: int | None = None,
+        overlap_factor: float = 1.2,
+    ) -> bool:
+        """True when query_buckets() would return no ids, without enumerating them."""
+        _, _, ranges = self._expanded_index_ranges(bounds, resolution, overlap_factor)
+        return any(hi < lo for lo, hi in ranges)
+
     def payload_field(self, resolution: int | None = None) -> str:
         """Return the payload field name for the given resolution."""
         res = resolution if resolution is not None else self.resolutions[0]

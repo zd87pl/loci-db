@@ -95,24 +95,29 @@ def test_batch_separate_scenes(client, mock_qdrant):
 
 
 def test_batch_patches_next_links(client, mock_qdrant):
-    """insert_batch should call set_payload to patch next_state_id."""
+    """insert_batch stores next_state_id for links inside the batch, in the upsert itself."""
     states = [_make(10_000), _make(10_050)]
     client.insert_batch(states)
 
-    # set_payload should have been called at least once for the next link
-    assert mock_qdrant.set_payload.called
-    call_kwargs = mock_qdrant.set_payload.call_args.kwargs
-    assert "next_state_id" in call_kwargs["payload"]
+    points = mock_qdrant.upsert.call_args.kwargs["points"]
+    first, second = sorted(points, key=lambda p: p.payload["timestamp_ms"])
+    assert first.payload["next_state_id"] == second.id
+    assert second.payload["next_state_id"] is None
+    # No request per link: both ends of the link are in the batch.
+    mock_qdrant.set_payload.assert_not_called()
+    mock_qdrant.batch_update_points.assert_not_called()
 
 
 def test_batch_patches_cross_epoch_next_link_in_data_collection(client, mock_qdrant):
     # The two states span a logical epoch boundary, but all raw points live
-    # in the single data collection — the next-link patch lands there.
+    # in the single data collection — the next link lands there, with the upsert.
     states = [_make(4_900), _make(5_100)]
     client.insert_batch(states)
 
-    call_kwargs = mock_qdrant.set_payload.call_args.kwargs
+    call_kwargs = mock_qdrant.upsert.call_args.kwargs
     assert call_kwargs["collection_name"] == "loci_data"
+    first, second = sorted(call_kwargs["points"], key=lambda p: p.payload["timestamp_ms"])
+    assert first.payload["next_state_id"] == second.id
 
 
 def test_batch_preserves_original_order(client, mock_qdrant):

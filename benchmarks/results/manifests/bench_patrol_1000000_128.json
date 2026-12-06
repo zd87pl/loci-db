@@ -1,0 +1,114 @@
+{
+  "key": {
+    "generator_version": 2,
+    "dataset": "patrol",
+    "n": 1000000,
+    "dim": 128,
+    "seed": 42,
+    "site_m": [
+      100.0,
+      100.0,
+      5.0
+    ],
+    "t_end_ms": 1790000000000,
+    "span_ms": 2592000000,
+    "epoch_size_ms": 5000
+  },
+  "collection": "bench_patrol_1000000_128_loci_data",
+  "dataset_info": {
+    "M": 4000,
+    "objects_total": 5976,
+    "laps": 254,
+    "last_lap_partial": true,
+    "robots": 4,
+    "classes": 20,
+    "moved": 3996,
+    "removed": 2024,
+    "added": 1976,
+    "jitter_sigma_m": 0.05,
+    "p_move": 0.004,
+    "p_remove": 0.002,
+    "p_add": 0.002
+  },
+  "index_state": "ready",
+  "load": {
+    "insert_chunk": 1000,
+    "records_inserted": 1000000,
+    "insert_s": 463.4250476087909,
+    "load_wall_s": 475.5442432919517,
+    "throttle_s": 7.198168334085494,
+    "insert_rate": 2157.8462475428582,
+    "library_warnings": 0,
+    "host_suspended_s": 0.0,
+    "timing_valid": true,
+    "dnf": false,
+    "dnf_reason": null,
+    "reused": false,
+    "rebuild_reason": "collection missing",
+    "container_before": {
+      "mem_usage": "2.533GiB / 7.748GiB",
+      "mem_perc": "32.69%"
+    },
+    "chains_expected": 5976,
+    "points_without_prev": 5976,
+    "points_without_next": 5976,
+    "links_complete": true,
+    "index": {
+      "ready": true,
+      "index_wait_ended_by": "settled",
+      "index_wait_s": 23.92593812942505,
+      "index_dwell_s": 3.0664026737213135,
+      "hnsw_built": true,
+      "hnsw_expected": true,
+      "indexed_fraction": 1.004715,
+      "fully_indexed": true,
+      "points_count": 1000000,
+      "indexed_vectors_count": 1004715,
+      "segments_count": 7,
+      "below_indexing_threshold": false,
+      "indexing_threshold_kb": 10000,
+      "vectors_kb_per_segment_estimate": 71428.57142857143,
+      "threshold_basis": "per segment; segment size estimated as total / segments_count",
+      "update_queue_length": 0,
+      "status": "green",
+      "optimizer_status": "ok",
+      "host_suspended_s": 0.0
+    },
+    "index_wait_s": 23.92593812942505,
+    "build_time_s": 487.35098573821597,
+    "post_load_settle_s": 35.0,
+    "container_after": {
+      "mem_usage": "3.665GiB / 7.748GiB",
+      "mem_perc": "47.30%",
+      "collection_disk_kb": 1868656
+    }
+  },
+  "loaded_by": {
+    "loci_commit": "2d7ff5b13841ba73a751bf7230103f31daafe557",
+    "loci_dirty": true,
+    "date": "2026-12-05T18:24:32+00:00"
+  },
+  "provenance": {
+    "loci_commit": "2d7ff5b13841ba73a751bf7230103f31daafe557",
+    "loci_dirty": true,
+    "loci_checkout": {
+      "root": "/Users/0x7d0/git/loci-db",
+      "commit": "2d7ff5b13841ba73a751bf7230103f31daafe557",
+      "dirty": true,
+      "dirty_scope": "tracked and untracked files under loci/ and loci-core/"
+    },
+    "loci_file": "/Users/0x7d0/git/loci-db/loci/__init__.py",
+    "loci_version": "0.4.0",
+    "loci_core": {
+      "importable": true,
+      "file": "/Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/loci_core/__init__.py",
+      "dist_version": "0.3.0",
+      "note": "built extension; its source commit is not known to the benchmark",
+      "binary": "loci_core.cpython-312-darwin.so",
+      "binary_sha256": "defc7133e51a13f714f16c15b0c17db05886d4923a9a32a2884f0d1d1fe223fe",
+      "binary_mtime": "2026-12-05T02:27:13+00:00"
+    }
+  },
+  "qdrant_version": "1.18.3",
+  "date": "2026-12-05T18:24:32+00:00"
+}

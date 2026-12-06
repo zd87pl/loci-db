@@ -286,6 +286,8 @@ class TestInsert:
             (page_2, None),
         ]
 
+        # The full scan is the fallback when the backend has no ordered scroll.
+        client._ordered_predecessor_lookup = False
         predecessor = client._find_latest_predecessor("scene_a", 20_000)
 
         assert predecessor == "p299"
@@ -306,10 +308,12 @@ class TestInsert:
         points = [_point("a", 100), _point("latest", 900), _point("b", 500)]
         mock_qdrant.scroll.side_effect = [(points, None)]
 
+        # The full scan is the fallback when the backend has no ordered scroll.
+        client._ordered_predecessor_lookup = False
         predecessor = client._find_latest_predecessor("scene_a", 20_000)
 
         assert predecessor == "latest"
-        # Ordered scrolls break Qdrant pagination; must scroll unordered.
+        # Ordered scrolls break Qdrant pagination; a paged scan must scroll unordered.
         assert mock_qdrant.scroll.call_args.kwargs.get("order_by") is None
 
 
@@ -477,7 +481,7 @@ class TestQuery:
 
         assert [result.id for result in results] == ["inside"]
 
-    def test_adaptive_query_uses_finer_hilbert_field(self, mock_qdrant):
+    def test_adaptive_query_filters_on_exact_ranges_only(self, mock_qdrant):
         from loci.spatial.adaptive import AdaptiveResolution
 
         client = LociClient(
@@ -508,9 +512,11 @@ class TestQuery:
             limit=5,
         )
 
+        # The Hilbert cover is no longer sent (at any resolution): the exact
+        # Range conditions select the same points.
         filt = mock_qdrant.query_points.call_args.kwargs["query_filter"]
         keys = {condition.key for condition in filt.must}
-        assert "hilbert_r8" in keys
+        assert keys == {"timestamp_ms", "x", "y", "z"}
 
     def test_query_scored_returns_scores(self, client, mock_qdrant):
         client.insert(_make_state())

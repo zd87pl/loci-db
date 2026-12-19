@@ -12,6 +12,12 @@ import numpy as np
 import pytest
 from PIL import Image
 
+# CI installs only the dev/mcp extras; skip this module when the optional AI2-THOR
+# demo dependencies are not available instead of failing collection.
+pytest.importorskip("ai2thor")
+pytest.importorskip("cv2")
+pytest.importorskip("matplotlib")
+
 from examples.ai2thor_benchmark.contracts import (
     BASE_TS_MS,
     STEP_INTERVAL_MS,

@@ -58,3 +58,6 @@ firmware/locus-fw/build-s3/
 firmware/locus-fw/build-s3-bench/
 firmware/locus-fw/sim/*.o
 firmware/locus-fw/sim/*.dSYM/
+
+# MuJoCo benchmark rendered MP4 video (generated locally)
+examples/mujoco_benchmark/output/*.mp4

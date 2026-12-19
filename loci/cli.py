@@ -1,11 +1,14 @@
 """``loci`` command-line interface.
 
+- ``loci demo`` — 60-second in-memory room-patrol demo (zero external
+  dependencies).
 - ``loci migrate-layout`` — one-shot migration of a legacy per-epoch Qdrant
   deployment (``{prefix}loci_{epoch}`` / ``{prefix}loci_sum_{coarse}``
   collections) to the bounded two-collection layout
   (``{prefix}loci_data`` / ``{prefix}loci_summary``).
 
 Usage:
+    loci demo [--json]
     loci migrate-layout --qdrant-url http://localhost:6333 [--prefix t1_]
                         [--dry-run] [--delete-old]
 """
@@ -17,6 +20,8 @@ import re
 import sys
 import time
 from typing import Any
+
+from loci import __version__
 
 # ---------------------------------------------------------------------------
 # `loci migrate-layout` — legacy per-epoch collections → bounded layout
@@ -274,9 +279,27 @@ def _cmd_migrate_layout(args: argparse.Namespace) -> None:
     )
 
 
+def _cmd_demo(args: argparse.Namespace) -> None:
+    from loci.demo import run_demo
+
+    run_demo(as_json=args.json)
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="loci", description="LOCI command-line interface")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subs = parser.add_subparsers(dest="command", required=True)
+
+    demo = subs.add_parser(
+        "demo",
+        help="Run a 60-second in-memory room-patrol demo (zero external dependencies)",
+    )
+    demo.add_argument(
+        "--json",
+        action="store_true",
+        help="Print structured JSON output instead of the formatted report",
+    )
+    demo.set_defaults(func=_cmd_demo)
 
     migrate = subs.add_parser(
         "migrate-layout",

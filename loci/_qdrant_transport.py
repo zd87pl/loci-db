@@ -17,6 +17,7 @@ compression saves real bandwidth.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -60,3 +61,15 @@ def qdrant_client_kwargs(qdrant_url: str) -> dict[str, Any]:
         ),
         "metadata": {"Accept-Encoding": "identity"},
     }
+
+
+def build_for_child_process(client_class: Callable[..., Any], **kwargs: Any) -> Any:
+    """Build the Qdrant client a forked child uses in place of the inherited one.
+
+    The server's version was checked when the parent built its client, so
+    the check (one more request) is skipped where qdrant-client allows it.
+    """
+    try:
+        return client_class(check_compatibility=False, **kwargs)
+    except TypeError:  # a qdrant-client without that argument
+        return client_class(**kwargs)

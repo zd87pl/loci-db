@@ -1,5 +1,8 @@
 # Spatial query baseline (before the scale work)
 
+These are the "before" numbers. The final results, with before/after tables and
+gate verdicts, are in [BENCHMARK_RESULTS.md](../BENCHMARK_RESULTS.md).
+
 Code under test: commit `59f0468` (loci-stdb 0.4.0), `loci_core` 0.3.0 installed.
 Measured 2026-12-05 with `benchmarks/bench_spatial_scale.py`; raw data in
 `results/spatial_scale_baseline.json`, profiles in `results/profiles/`.
@@ -14,7 +17,7 @@ so results can be compared with brute force, `epoch_size_ms=5000`. Every query
 returned exactly the brute-force top-k (identical fraction 1.000, recall 1.000),
 except in the Qdrant 1M section, which also covers vector size 512.
 
-Datasets: **uniform** is random points in a 100 x 100 x 10 m site over 30 days.
+Datasets: **uniform** is random points in a 100 x 100 x 5 m site over 30 days.
 **patrol** is four robots re-observing the same waypoints lap after lap, so many
 records share a place and a label.
 
@@ -40,7 +43,7 @@ Insert rate (records per second, batches of 10,000):
 | patrol | 114,974 | 105,653 | 2,868 | did not finish (122 rec/s when the 3,600 s budget ran out) |
 
 Memory: about 4.3 KB of process RSS per record at uniform 1M (4.3 GB in total,
-above the 4 GB line the brief asks to flag), 8.6 to 8.8 KB per record at 1k to
+above the 4 GB line the brief asks to flag), 8.5 to 8.8 KB per record at 1k to
 10k.
 
 ## Qdrant backend (`LociClient`), p50 / p95 in ms
@@ -57,8 +60,9 @@ above the 4 GB line the brief asks to flag), 8.6 to 8.8 KB per record at 1k to
 Caveats that matter:
 
 - **The 1M Qdrant baseline is in its own section below.** The baseline insert
-  path reached only 283 to 764 records per second against Qdrant (100k took 6
-  to 18 minutes including back-off after connection resets), so the 1M
+  path reached only 283 to 764 records per second against Qdrant (100k took 14
+  to 18 minutes of wall time including back-off after connection resets, 4 to
+  6 minutes of it inserting), so the 1M
   collections were loaded with the fixed insert path and the baseline query code
   was then timed against them.
 - **These collections have no HNSW index.** Qdrant builds one per segment only
@@ -122,8 +126,8 @@ HTTP round trips (data collection, then summary collection, one after the
 other); the rest is client-side request building and result handling. Insert cost is one `set_payload` request per
 linked point on a new TCP connection each time.
 
-## What the README says today
+## What the README said
 
-The README benchmark table (97.5 ms at 100 records, 580 ms at 1,000) does not
-match current code, which is more than 100x faster at those sizes. It is replaced
-in the final phase.
+When this baseline was taken, the README benchmark table (97.5 ms at 100
+records, 580 ms at 1,000) did not match the code, which was more than 100x
+faster at those sizes. The README now carries the final numbers.

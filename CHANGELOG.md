@@ -55,30 +55,104 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **RFC-0001** (`docs/RFC-0001-memory-for-world-models.md`): strategic
   direction and R&D roadmap to v1.0.
 
-### Performance (Qdrant path, `LociClient` / `AsyncLociClient`)
-Measured at 1,000,000 records on Qdrant 1.18.3 (Apple M5 Max, 18 cores,
-128 GB; Qdrant in Docker with 8 GB); numbers and method in
-`benchmarks/results/spatial_scale_phase3.json` and `benchmarks/BASELINE.md`.
+### Performance: spatial queries at one million records
+A spatial box query now returns in under 20 ms at p95 with 1,000,000 records
+on one machine, on both backends, with results checked against brute force.
+Measured on an Apple M5 Max (18 cores, 128 GB); Qdrant 1.18.3 in Docker on
+the same machine (8 GB VM), qdrant-client 1.20.0. "dim" is the vector size.
+Numbers: `benchmarks/results/spatial_scale_baseline.json` (before) and
+`spatial_scale_final.json` (after). Full report, including what did not work:
+`BENCHMARK_RESULTS.md`. Method: `docs/BENCHMARK_METHODOLOGY.md`.
+
+**In-process store (`LocalLociClient` / `MemoryStore`)**
+- **Columnar store with a Morton spatial index.** Filtered payload fields are
+  numpy columns, vectors are a float32 matrix for ranking plus the float64
+  originals for exact re-scoring, and box candidates come from a sorted
+  Morton key run. p95 before -> after at 1M, dim 128, uniform data: small box
+  206.03 -> 0.45 ms, medium box 413.05 -> 2.03 ms, small box + 1 h window
+  130.16 -> 0.22 ms, "what changed" pair 259.98 -> 1.54 ms, wide box
+  3,039.63 -> 7.45 ms, label only 273.71 -> 4.37 ms. Every benchmark query
+  from 1k to 1M records returned exactly the brute-force result.
+- **Insert no longer scans the scene for a predecessor.** `insert_batch` at
+  1M, dim 128: 1,394 -> 94,478 records/s on uniform data; patrol-style data
+  (many records per scene) did not finish loading before and now loads at
+  68,942 records/s.
+- **Memory per record is lower at dim 128 and dim 512.** 1M records at
+  dim 128 take 3.64 GB (7.23 GB before). 1M records at dim 512 take 8.63 GB,
+  of which 6.65 GB is the two vector matrices.
+
+**Qdrant query path (`LociClient` / `AsyncLociClient`)**
 - **Box queries filter on the indexed `x` / `y` / `z` ranges alone.** The
   Hilbert bucket list selects the same points and is no longer sent when the
   collection has FLOAT indexes on `x`, `y`, `z` (every collection created
-  since those indexes were introduced). Collections without them keep the
-  bucket list and get the request they always got; add the indexes (see
-  Upgrade notes) to get the faster path, the client notices within a minute.
+  since those indexes were introduced). At 1M it made the same search 1.2 to
+  3 times slower.
 - **Small boxes are searched exact.** When the box's share of the unit cube
   times the collection's point count is at most 250,000 points (and 64M
   vector components), the search runs with `exact=True`, so a filtered query
-  no longer loses neighbours to the HNSW walk (wide box recall@10 at 1M went
-  from 0.45-0.93 to 1.000). Larger boxes and queries without a box run with
-  Qdrant's defaults as before. Among results with exactly equal scores a
-  different one of the tied points can now be returned.
+  no longer loses neighbours to the HNSW walk. Wide box recall@10 at 1M went
+  from 0.45-0.93 to 1.000. Larger boxes and queries without a box run with
+  Qdrant's defaults as before.
+- p95 before -> after at 1M (uniform / patrol data). Dim 128: small box
+  7.62 -> 4.18 / 5.52 -> 4.46 ms, medium box 11.33 -> 5.88 / 9.83 -> 6.08 ms,
+  small box + 1 h window 4.06 -> 1.67 / 3.94 -> 1.57 ms, "what changed" pair
+  20.38 -> 11.26 / 16.29 -> 11.61 ms, wide box 24.93 -> 9.62 / 20.25 -> 11.90 ms.
+  Dim 512: small box 9.85 -> 6.56 / 11.08 -> 6.72 ms, medium box
+  15.31 -> 9.78 / 13.40 -> 8.18 ms, pair 27.84 -> 15.15 / 30.60 -> 19.70 ms,
+  wide box 26.43 -> 19.65 / 14.25 -> 18.41 ms. These are warm passes; on the
+  first pass after the server switched between 1M collections the pair at
+  dim 512 took 20.58 / 25.35 ms.
+
+**Qdrant insert path**
 - **`insert_batch` sends causal links with the points.** Links inside a batch
   ride in the upsert, links to stored predecessors go out as batched payload
   updates, and the predecessor of each scene is found with one indexed lookup
   instead of a scan of the scene. Stored points are unchanged (ids, payloads,
-  vectors). 10,000 records in chunks of 1,000: about 700 -> 10,000 records/s.
+  vectors). `insert_batch` of 10,000 records in chunks of 1,000, dim 128:
+  606 -> 11,254 records/s. Single `insert()`: 165 -> 316 records/s.
 - **Connections to a local Qdrant are kept alive** (`localhost` / `127.0.0.1`
   only, with uncompressed responses); other hosts are reached as before.
+- **A forked process gets its own Qdrant connections** on first use (both
+  clients, every host), so parent and child never share a socket.
+
+**Behaviour notes**
+- **Order among exactly tied scores can differ.** In-process, the store now
+  returns the earliest inserted of tied points first (before, the order among
+  ties was unspecified and tended to favour later rows). With temporal decay
+  on and more exact duplicates of the best vector than the client's candidate
+  cut (`limit` x 3), the duplicates returned are therefore the oldest ones.
+  On Qdrant, a different one of the tied points can be returned than before.
+- **Collections without `x` / `y` / `z` indexes keep the Hilbert filter** and
+  get the request they always got, with Qdrant's default search. Add the
+  indexes (see Upgrade notes) to get the faster path; a running client
+  notices within a minute.
+- **Points without the `hilbert_r*` field now match on indexed collections.**
+  A point written with different `resolutions` (or a different
+  `epoch_size_ms`, under a single-epoch window) used to be excluded by the
+  bucket list. It is now returned when it lies inside the box.
+- **The exact-search threshold is an estimate.** It assumes evenly spread
+  points and ignores the time window. A box on a dense region can cost up to
+  an exact scan of the whole collection (measured at 1M: 40-43 ms p95 at
+  dim 128 against 19 ms before, with recall@10 1.000 against 0.34; about
+  100 ms at dim 512, simulated). A box over the limit stays approximate
+  however few points its time window leaves.
+- **Wide boxes at dim 512 are exact and can be slower than before.** On
+  patrol data at 1M the wide box went from 14.25 to 18.41 ms p95, with
+  recall@10 0.763 -> 1.000.
+- **Label-only queries on Qdrant are unchanged in recall.** They have no box
+  and stay approximate (recall@10 0.498 on uniform data at 1M, dim 512, before
+  and after).
+- **Overwriting an existing point at dim 512 is slower in-process**: 6.52 us
+  per point at store level against 4.36-4.50 us before. A single new upsert
+  at dim 512 is about 5% slower (6.68 against 6.34-6.35 us). Batch inserts
+  and everything at dim 128 are faster.
+- **Batches near Qdrant's 32 MiB request limit** (estimated from point count
+  and vector size) are sent without the links in the upsert, as before, and
+  their links are patched afterwards.
+- **In-process error paths.** A vector with non-numeric elements now raises
+  at `upsert` instead of at the first search. A row already rejected by one
+  filter condition no longer reaches a later condition that would have raised
+  `TypeError` on mixed types.
 
 ### Correctness fixes
 - Temporal decay now defaults to a **one-hour half-life** (`DEFAULT_DECAY_LAMBDA`, derived via `lambda_from_half_life()`); the decay exponent is clamped so very old results degrade to similarity-order instead of collapsing to a 0.0 tie. Derive custom rates from a half-life rather than setting the per-millisecond `decay_lambda` directly.
@@ -121,7 +195,8 @@ Measured at 1,000,000 records on Qdrant 1.18.3 (Apple M5 Max, 18 cores,
 
 ### Docs
 - README repositioned around **spatial memory for Physical AI**: banner, demo GIF, a verified 60-second in-process quick start, use cases, and a one-line MCP setup. Adds `CITATION.cff`, issue/PR templates, and a social-preview image (`docs/assets/`); the internal project review and next-steps plan moved under `docs/`.
-- README performance section rewritten from the actual benchmark artifact (`benchmarks/results/retrieval_latest.json`), including the spatial and spatial+temporal numbers; Docker quick-start examples now send correctly-sized vectors.
+- README performance section rewritten from `benchmarks/results/spatial_scale_final.json` (in-process and Qdrant at 100k and 1M records), with a list of where LOCI is still slower than plain Qdrant; Docker quick-start examples now send correctly-sized vectors.
+- `BENCHMARK_RESULTS.md` (new): gate verdicts, before/after tables, what was tried and dropped, and open decisions for the spatial query work. `docs/BENCHMARK_METHODOLOGY.md` describes the spatial scale benchmark; `benchmarks/BASELINE.md` holds the "before" numbers.
 - `docs/NOVELTY.md` and `docs/BENCHMARK_METHODOLOGY.md` corrected to the measured results in `benchmarks/results/latest.json` (naive Qdrant is faster on pure spatial filtering; LOCI's measured win is combined tight spatial+temporal at N=10k, ~2x).
 - `ARCHITECTURE.md`: documents all three clients (incl. `LocalLociClient`/`MemoryStore`), the actual `predict_and_retrieve` default (searches all stored history; explicit window optional), and a new "Known Limitations and Planned Refactors" section.
 - `SECURITY.md` points to GitHub private vulnerability reporting; `docs/WORLD_MODEL_INTEGRATION.md` fixes the install name (`loci-stdb`); `NEXT_STEPS.md` (now `docs/NEXT_STEPS.md`) and `ROADMAP.md` refreshed with the deferred refactors.
@@ -131,6 +206,20 @@ Measured at 1,000,000 records on Qdrant 1.18.3 (Apple M5 Max, 18 cores,
 ### Upgrade notes
 - **Euclidean scores change scale.** Before 0.4.0 the Qdrant clients returned Qdrant's raw Euclidean distance as `score` (lower was better, and decay multiplied that raw value) while the local client returned `-distance`. All three clients now return `score = -distance` (higher is better) and `decayed_score = 1 / (1 + distance) × recency` in `(0, 1]`. Re-tune any thresholds on `score` or `decayed_score` for `distance="euclidean"`.
 - **FLOAT payload indexes are recommended, not required.** New `{prefix}loci_data` / `{prefix}loci_summary` collections are created with FLOAT indexes on `x`, `y`, `z` and `confidence`. `loci migrate-layout` creates them on the target collections it creates (an existing target is left as is). Collections created before this change keep returning correct results because Qdrant evaluates Range conditions on unindexed payload fields by scanning; add the indexes with `create_payload_index(collection, field, PayloadSchemaType.FLOAT)` for both collections before benchmarking (snippet in `docs/IMPLEMENTATION_READINESS.md`).
+- **Spatial query performance work: no migration.** Stored payloads, the
+  Hilbert encoding and collection configuration are unchanged, and public
+  method signatures are the same. To get the faster Qdrant box path on a
+  collection created before the FLOAT indexes existed, add them on `x`, `y`,
+  `z` (previous note); until then the client sends the old request.
+- **Plan in-process memory by vector size.** About 3.5 KB per record at
+  dim 128 and about 8.5 KB per record at dim 512 at one million records.
+- **Programs that fork on macOS** should set `no_proxy=*` if a child uses a
+  Qdrant client, as for any HTTP client created after a fork.
+- **Local Qdrant responses are uncompressed.** If you reach a remote Qdrant
+  through a tunnel on `localhost` / `127.0.0.1`, expect more bytes over the
+  tunnel.
+- **If you rely on which of several exactly tied results is returned**, check
+  the behaviour notes above; the order among ties changed on both backends.
 - **Deploy the cloud API before or together with the updated SDK.** Older servers silently ignore `min_confidence`, `prev_state_id` and `next_state_id` in requests and omit them from responses.
 
 ---

@@ -539,8 +539,9 @@ def test_failed_lookup_request_costs_only_its_own_scenes(qdrant, monkeypatch):
         "pred-s599",
     ]
     assert sum(value is None for value in found.values()) == 200
-    # Each scene of the failed request got its own attempt.
-    assert qdrant.scroll.call_count == 200
+    # Each scene of the failed request got its own attempt: the ordered
+    # lookup, then one try of the plain scan.
+    assert qdrant.scroll.call_count == 400
     assert client._batched_predecessor_lookup is True
 
 

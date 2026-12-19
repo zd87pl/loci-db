@@ -48,6 +48,28 @@ PREDECESSOR_LOOKUP_CHUNK = 500
 ORDERED_PREDECESSOR_LIMIT = 2
 
 
+# A folded link adds a few dozen bytes per point to the upsert.  Qdrant refuses
+# a request body over 32 MiB, and over an async connection that refusal
+# arrives as a dropped connection, not as an answer that could be acted on.
+# So links are folded only when the request is certain to stay under that
+# size: the estimate allows 25 bytes per vector component (the longest JSON
+# float plus its comma) and 2 KiB of payload per point.
+FOLD_MAX_REQUEST_BYTES = 32 * 1024 * 1024
+_FLOAT_JSON_BYTES = 25
+_POINT_JSON_BYTES = 2048
+
+
+def fold_keeps_request_small(point_count: int, vector_size: int) -> bool:
+    """True when an upsert of *point_count* points surely fits the server's size limit.
+
+    Only then do causal links ride in the upsert.  A larger batch is sent
+    exactly as it always was (links patched afterwards), so a batch that
+    fitted before still fits.
+    """
+    estimate = point_count * (vector_size * _FLOAT_JSON_BYTES + _POINT_JSON_BYTES)
+    return estimate <= FOLD_MAX_REQUEST_BYTES
+
+
 # HTTP statuses with which a backend says "I cannot do this kind of request"
 # (Qdrant answers 400 to an ``order_by`` on a field without a range index).
 _UNSUPPORTED_STATUSES = frozenset({400, 405, 422, 501})

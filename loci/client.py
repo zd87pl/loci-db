@@ -10,6 +10,7 @@ t-normalisation — never a collection.
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 import uuid
@@ -32,7 +33,7 @@ from qdrant_client.models import (
 
 from loci import _insert_links as _links
 from loci import _query_plan as _plan
-from loci._qdrant_transport import qdrant_client_kwargs
+from loci._qdrant_transport import build_for_child_process, qdrant_client_kwargs
 from loci.cloud_transport import CloudTransport, _cloud_filters
 from loci.payload_filters import extra_filter_to_conditions
 from loci.retrieval.predict import PredictRetrieveResult, PredictThenRetrieve
@@ -186,13 +187,18 @@ class LociClient:
             self._cloud: CloudTransport | None = CloudTransport(base_url, api_key)
             # _qdrant is unused in cloud mode; keep type as QdrantClient so the
             # local-mode code paths type-check without pervasive None checks.
-            self._qdrant: QdrantClient = cast(QdrantClient, None)
+            self._qdrant = cast(QdrantClient, None)
         else:
             if qdrant_url is None:
                 raise ValueError("qdrant_url is required unless base_url is provided")
             self._cloud = None
             self._qdrant = QdrantClient(
                 url=qdrant_url, api_key=api_key, **qdrant_client_kwargs(qdrant_url)
+            )
+            # A forked child must not talk over the parent's kept-alive
+            # connections: it builds its own client on first use.
+            self._qdrant_rebuild = lambda: build_for_child_process(
+                QdrantClient, url=qdrant_url, api_key=api_key, **qdrant_client_kwargs(qdrant_url)
             )
         self._epoch_size_ms = epoch_size_ms
         self._spatial_resolution = spatial_resolution
@@ -251,6 +257,38 @@ class LociClient:
         # Cloud mode ages memory on the server; the policies go there before the first write.
         self._retention_policy = retention_policy
         self._cloud_policy_sent = False
+
+    # The Qdrant client, per process.  ``_qdrant_rebuild`` is set only for a
+    # client this object built itself; one assigned from outside is used as is.
+    _qdrant_rebuild: Callable[[], QdrantClient] | None = None
+    _qdrant_pid: int = -1
+
+    @property
+    def _qdrant(self) -> QdrantClient:
+        if self._qdrant_pid != os.getpid():
+            self._adopt_process()
+        return self._qdrant_here
+
+    @_qdrant.setter
+    def _qdrant(self, client: QdrantClient) -> None:
+        self._qdrant_here = client
+        self._qdrant_rebuild = None
+        self._qdrant_pid = os.getpid()
+
+    def _adopt_process(self) -> None:
+        """First use in a forked child: stop using the connections of the parent.
+
+        The inherited client shares its kept-alive sockets with the parent
+        (two processes on one socket read each other's answers), so the
+        child gets a client of its own.  The inherited one is kept, unused
+        and unclosed.
+        """
+        rebuild = self._qdrant_rebuild
+        if rebuild is not None:
+            inherited = self._qdrant_here
+            self._qdrant_here = rebuild()
+            self._qdrant_inherited = inherited
+        self._qdrant_pid = os.getpid()
 
     def _retry(self, fn, *args, **kwargs):
         """Execute fn with retry logic."""
@@ -410,6 +448,8 @@ class LociClient:
     def close(self) -> None:
         """Close the underlying Qdrant connection (no-op in cloud mode)."""
         if self._cloud is None:
+            if self._qdrant_rebuild is not None and self._qdrant_pid != os.getpid():
+                return  # a forked child that never used the client has none to close
             self._qdrant.close()
 
     def __enter__(self) -> LociClient:
@@ -476,6 +516,7 @@ class LociClient:
             collection_name=self._data_collection,
             points=[PointStruct(id=point_id, vector=state.vector, payload=payload)],
         )
+        self._note_inserted(1)
         self._newest_timestamp_ms = max(self._newest_timestamp_ms, state.timestamp_ms)
         self._maybe_purge()
         return point_id
@@ -543,6 +584,11 @@ class LociClient:
         # only predecessors already in the store need a patch afterwards.
         folded: list = []
         stored_links = _links.fold_batch_links(points, undo=folded)
+        if folded and not _links.fold_keeps_request_small(len(points), self._vector_size):
+            # Near the server's request size limit the points go out as they
+            # always did, without the links, which are patched afterwards.
+            stored_links = _links.unfold_batch_links(points, folded)
+            folded = []
 
         if points:
             try:
@@ -562,6 +608,7 @@ class LociClient:
                 )
 
         self._patch_next_links(stored_links)
+        self._note_inserted(len(points))
 
         if states:
             self._newest_timestamp_ms = max(
@@ -1133,6 +1180,17 @@ class LociClient:
         self._point_counts[name] = (count, now + ttl)
         return count
 
+    def _note_inserted(self, added: int) -> None:
+        """Add this client's own inserts to the cached point count of the data collection.
+
+        The count feeds the exact-search estimate and is asked for only
+        every so often; without this a client that loads many points would
+        keep planning with the count from before its load.
+        """
+        cached = self._point_counts.get(self._data_collection)
+        if cached is not None and cached[0] is not None:
+            self._point_counts[self._data_collection] = (cached[0] + added, cached[1])
+
     def _hit_to_result(self, hit: Any, *, summary: bool) -> dict:
         score = float(hit.score)
         if self._distance == Distance.EUCLID:
@@ -1361,6 +1419,7 @@ class LociClient:
         """
         if not scene_id:
             return None
+        scan_retries = True
         if self._ordered_predecessor_lookup:
             try:
                 return self._find_latest_predecessor_ordered(scene_id, before_ms)
@@ -1369,10 +1428,11 @@ class LociClient:
                     "Ordered predecessor lookup failed in %s", self._data_collection, exc_info=True
                 )
                 if _is_transient(exc):
-                    # Backend unavailable (retries used up): no link, as for
-                    # a failed scan below.
-                    return None
-                if _links.lookup_unsupported(exc):
+                    # The retries are used up.  The plain scan may still
+                    # answer (it is a different request), so it gets one
+                    # attempt; a backend that is down fails that at once.
+                    scan_retries = False
+                elif _links.lookup_unsupported(exc):
                     # No timestamp_ms range index, or a Qdrant without
                     # order_by: scan instead, now and from here on.
                     self._ordered_predecessor_lookup = False
@@ -1388,6 +1448,7 @@ class LociClient:
             points = self._scroll_all(
                 collection=self._data_collection,
                 scroll_filter=_links.predecessor_filter(scene_id, before_ms),
+                retries=scan_retries,
             )
         except Exception:
             logger.debug("Failed to find predecessor in %s", self._data_collection, exc_info=True)
@@ -1553,8 +1614,11 @@ class LociClient:
         collection: str,
         scroll_filter: Filter | None = None,
         with_vectors: bool = False,
+        retries: bool = True,
     ) -> list:
         """Return the full scroll result for a collection.
+
+        With ``retries=False`` every page gets a single attempt.
 
         Scrolls unordered: Qdrant returns ``next_page_offset=None`` whenever
         ``order_by`` is set (and rejects ``offset`` + ``order_by``), which
@@ -1564,14 +1628,17 @@ class LociClient:
         offset: object | None = None
         all_points: list = []
         while True:
-            hits = self._retry(
-                self._qdrant.scroll,
-                collection_name=collection,
-                scroll_filter=scroll_filter,
-                limit=_SCROLL_PAGE_SIZE,
-                with_vectors=with_vectors,
-                offset=offset,
-            )
+            page: dict[str, Any] = {
+                "collection_name": collection,
+                "scroll_filter": scroll_filter,
+                "limit": _SCROLL_PAGE_SIZE,
+                "with_vectors": with_vectors,
+                "offset": offset,
+            }
+            if retries:
+                hits = self._retry(self._qdrant.scroll, **page)
+            else:
+                hits = self._qdrant.scroll(**page)
             points, next_offset = hits if isinstance(hits, tuple) else (hits, None)
             all_points.extend(points)
             if not points or next_offset is None:

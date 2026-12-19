@@ -4,6 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+# CI installs only the dev/mcp extras; skip this module when the optional MuJoCo
+# demo dependencies are not available instead of failing collection.
+pytest.importorskip("mujoco")
+pytest.importorskip("gymnasium")
+pytest.importorskip("matplotlib")
+
 import mujoco
 import numpy as np
 

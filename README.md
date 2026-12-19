@@ -199,7 +199,7 @@ make test      # C unit tests + Python end-to-end against the simulator
 ## Demos you can run today
 
 <p align="center">
-  <img src="docs/images/unitree_g1_loci_demo.png" alt="Unitree G1 humanoid in a sunlit loft: VLM-Only on the left still searching, LOCI + VLM on the right standing at the desk where it recalled the mug, with glowing cyan LOCI memory nodes" width="100%">
+  <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/unitree_g1_loci_demo.png" alt="Unitree G1 humanoid in a sunlit loft: VLM-Only on the left still searching, LOCI + VLM on the right standing at the desk where it recalled the mug, with glowing cyan LOCI memory nodes" width="100%">
   <br>
   <sub><b>Unitree G1 humanoid, "Where is the mug?"</b> (<a href="examples/humanoid_mug_demo/">examples/humanoid_mug_demo/</a>, Blender 5.3.1 PBR). Left: the VLM-Only humanoid is still searching rooms. Right: LOCI + VLM recalled where the mug was and walked straight to the desk; the cyan nodes and trails are LOCI memory. In this run (Kitchen Island &rarr; Home Office) LOCI + VLM used <b>2 vs. 33</b> VLM calls (93.94% fewer) and <b>6 vs. 33</b> navigation steps (81.82% fewer). Across the 12-trial all-pairs suite: <b>12/12</b> recall, 89.74% fewer VLM calls, and 0.086 ms median LOCI query latency (<code>loci-stdb</code> 0.4.0, real Rust Hilbert core). VLM latency and cost are modeled, and observation descriptors are deterministic, so the demo reproduces offline without API keys.</sub>
 </p>

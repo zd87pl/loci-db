@@ -6,11 +6,19 @@ import json
 import math
 from pathlib import Path
 
+import pytest
+
+# CI installs only the dev/mcp extras; skip this module when the optional MuJoCo
+# demo dependencies are not available instead of failing collection.
+pytest.importorskip("gymnasium")
+pytest.importorskip("mujoco")
+pytest.importorskip("imageio")
+pytest.importorskip("matplotlib")
+
 import gymnasium as gym
 import imageio.v2 as imageio
 import mujoco
 import numpy as np
-import pytest
 from PIL import Image
 
 from examples.mujoco_benchmark.embeddings import (

@@ -58,3 +58,8 @@ firmware/locus-fw/build-s3/
 firmware/locus-fw/build-s3-bench/
 firmware/locus-fw/sim/*.o
 firmware/locus-fw/sim/*.dSYM/
+
+# Humanoid mug demo heavy video & intermediate render frames
+examples/humanoid_mug_demo/output/*.mp4
+examples/humanoid_mug_demo/output/frames_*/
+examples/humanoid_mug_demo/output/preview_frame.png

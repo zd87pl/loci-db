@@ -236,11 +236,11 @@ class TestIdRoundTrip:
 
 
 class TestScrollPagination:
-    N = 300  # > the 256-point scroll page size that used to truncate results
+    N = 1200  # > the scroll page size, so pagination is exercised
 
     def _fill(self, client) -> list[str]:
         states = [
-            _state(timestamp_ms=10_000 + i * 10, scene_id="big", vector=_planar(0.001 * i))
+            _state(timestamp_ms=10_000 + i, scene_id="big", vector=_planar(0.001 * i))
             for i in range(self.N)
         ]
         return client.insert_batch(states)

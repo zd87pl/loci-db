@@ -14,6 +14,7 @@ fields and values as one ``set_payload`` request per link produced.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from qdrant_client import models as _models
@@ -52,21 +53,102 @@ ORDERED_PREDECESSOR_LIMIT = 2
 # a request body over 32 MiB, and over an async connection that refusal
 # arrives as a dropped connection, not as an answer that could be acted on.
 # So links are folded only when the request is certain to stay under that
-# size: the estimate allows 25 bytes per vector component (the longest JSON
-# float plus its comma) and 2 KiB of payload per point.
+# size.  The estimate allows 25 bytes per vector component (the longest JSON
+# float plus its comma) and the actual JSON size of each payload, with a
+# small per-point overhead for the id and the surrounding object.  A 10%
+# margin keeps a slightly low estimate from crossing the hard limit.
 FOLD_MAX_REQUEST_BYTES = 32 * 1024 * 1024
+FOLD_REQUEST_BUDGET = int(FOLD_MAX_REQUEST_BYTES * 0.90)
 _FLOAT_JSON_BYTES = 25
 _POINT_JSON_BYTES = 2048
+# ``"next_state_id": "<uuid>"`` plus the comma that introduces it.
+_FOLDED_LINK_BYTES = 64
+# id, keys, braces and separators around one point.
+_POINT_OVERHEAD_BYTES = 96
 
 
-def fold_keeps_request_small(point_count: int, vector_size: int) -> bool:
+def _payload_json_bytes(payload: Any) -> int:
+    """Upper bound on the JSON byte length of *payload*."""
+    if not payload:
+        return 2
+    try:
+        return len(json.dumps(payload, separators=(",", ":"), default=str).encode("utf-8"))
+    except (TypeError, ValueError):
+        return _POINT_JSON_BYTES
+
+
+def estimate_point_json_bytes(point: Any, *, extra_bytes: int = 0) -> int:
+    """Upper bound on one upserted point's JSON size."""
+    vector = getattr(point, "vector", None)
+    payload = getattr(point, "payload", None)
+    if vector is None and isinstance(point, dict):
+        vector = point.get("vector")
+    if payload is None and isinstance(point, dict):
+        payload = point.get("payload")
+    nvec = len(vector) if vector is not None else 0
+    return (
+        nvec * _FLOAT_JSON_BYTES
+        + _payload_json_bytes(payload)
+        + _POINT_OVERHEAD_BYTES
+        + extra_bytes
+    )
+
+
+def estimate_request_bytes(points: list, *, extra_per_point: int = 0) -> int:
+    """Upper bound on the JSON size of an upsert of *points*."""
+    total = 2  # ``[]``
+    for point in points:
+        total += estimate_point_json_bytes(point, extra_bytes=extra_per_point) + 1
+    return total
+
+
+def request_fits(points: list, *, extra_per_point: int = 0) -> bool:
+    """True when an upsert of *points* is estimated to stay under the size budget."""
+    return estimate_request_bytes(points, extra_per_point=extra_per_point) <= FOLD_REQUEST_BUDGET
+
+
+def chunk_points_for_request(points: list, *, extra_per_point: int = 0) -> list[list]:
+    """Split *points* so each upsert stays under :data:`FOLD_REQUEST_BUDGET`.
+
+    A single point larger than the budget is sent on its own: it cannot be
+    split, and the server's refusal is then the caller's to handle.
+    """
+    if not points:
+        return []
+    if request_fits(points, extra_per_point=extra_per_point):
+        return [points]
+    chunks: list[list] = []
+    current: list = []
+    size = 2
+    for point in points:
+        nbytes = estimate_point_json_bytes(point, extra_bytes=extra_per_point) + 1
+        if current and size + nbytes > FOLD_REQUEST_BUDGET:
+            chunks.append(current)
+            current = []
+            size = 2
+        current.append(point)
+        size += nbytes
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def fold_keeps_request_small(
+    point_count: int,
+    vector_size: int,
+    *,
+    points: list | None = None,
+    extra_per_point: int = 0,
+) -> bool:
     """True when an upsert of *point_count* points surely fits the server's size limit.
 
-    Only then do causal links ride in the upsert.  A larger batch is sent
-    exactly as it always was (links patched afterwards), so a batch that
-    fitted before still fits.
+    Only then do causal links ride in the upsert.  When *points* is given the
+    estimate uses each point's actual payload; otherwise it falls back to a
+    conservative per-point constant so older callers keep the same answer.
     """
-    estimate = point_count * (vector_size * _FLOAT_JSON_BYTES + _POINT_JSON_BYTES)
+    if points is not None:
+        return request_fits(points, extra_per_point=extra_per_point)
+    estimate = point_count * (vector_size * _FLOAT_JSON_BYTES + _POINT_JSON_BYTES + extra_per_point)
     return estimate <= FOLD_MAX_REQUEST_BYTES
 
 
@@ -141,6 +223,12 @@ def tied_predecessor_filter(scene_id: str, timestamp_ms: int) -> Filter:
 def latest_first() -> Any:
     """Newest ``timestamp_ms`` first (needs the integer payload index on that field)."""
     return _models.OrderBy(key="timestamp_ms", direction=_models.Direction.DESC)
+
+
+def timestamp_order(*, descending: bool) -> Any:
+    """``timestamp_ms`` order for a bounded trajectory scroll."""
+    direction = _models.Direction.DESC if descending else _models.Direction.ASC
+    return _models.OrderBy(key="timestamp_ms", direction=direction)
 
 
 def scroll_points(result: Any) -> list:

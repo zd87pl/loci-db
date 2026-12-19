@@ -201,6 +201,12 @@ def _wire_store(mock, initial: dict[str, list[MagicMock]]) -> dict[str, list[Mag
         stored.setdefault(collection_name, []).extend(_record_from_struct(p) for p in points)
 
     def _delete(collection_name, points_selector=None, **kwargs):
+        if isinstance(points_selector, (list, tuple)):
+            ids = {str(point_id) for point_id in points_selector}
+            stored[collection_name] = [
+                p for p in stored.get(collection_name, []) if str(p.id) not in ids
+            ]
+            return True
         qfilter = getattr(points_selector, "filter", None)
         stored[collection_name] = [
             p for p in stored.get(collection_name, []) if not _filter_matches(p.payload, qfilter)

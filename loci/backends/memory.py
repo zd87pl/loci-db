@@ -53,10 +53,12 @@ import numpy as np
 #: grid cell ids, box -> cell runs) or ``"mask"`` (no index, plain
 #: vectorised mask over all rows).  All three return identical results.
 _SPATIAL_INDEX = "morton"
-#: Rows appended since the last merge are scanned with a plain mask; they
-#: are merged into the sorted run once the tail holds this many rows (or
-#: 1/64 of the run, whichever is larger).
+#: Rows appended since the last merge are scanned with a plain mask.  The
+#: linear tail is folded into a small sorted L0 once it holds this many
+#: rows, and L0 is folded into the main run at ``_INDEX_TAIL_MIN`` (or
+#: 1/8 of the main run, whichever is larger).
 _INDEX_TAIL_MIN = 4096
+_INDEX_L0_TAIL = 512
 #: An index is skipped when it would hand back more than this fraction of
 #: the collection: a contiguous column scan is cheaper than a gather.
 _INDEX_MAX_FRACTION = 0.25
@@ -322,6 +324,29 @@ class _NumPlan:
             return None
         return lo, hi
 
+    def tautological(self, n: int) -> bool:
+        """True when every non-null row of the column already satisfies this range."""
+        if self.never or self.null_ok or self.any is not None or not self.ops:
+            return False
+        column = self.column
+        if column.n_other:
+            return False
+        low, high, nulls = column.cached_bounds(n)
+        if nulls or low == math.inf:
+            return False
+        for op, bound in self.ops:
+            if op is np.greater_equal and low < bound:
+                return False
+            if op is np.greater and not (low > bound):
+                return False
+            if op is np.less_equal and high > bound:
+                return False
+            if op is np.less and not (high < bound):
+                return False
+            if op is np.equal and not (low == bound and high == bound):
+                return False
+        return True
+
     def mask(self, sel: Any) -> tuple[np.ndarray, np.ndarray | None]:
         """``(passes, needs_python)`` for the rows selected by *sel*."""
         column = self.column
@@ -330,12 +355,16 @@ class _NumPlan:
         if self.never:
             mask = np.zeros(len(values), dtype=bool)
         else:
+            scratch: np.ndarray | None = None
             for op, bound in self.ops:
-                part = op(values, bound)
                 if mask is None:
-                    mask = part
+                    mask = np.empty(len(values), dtype=bool)
+                    op(values, bound, out=mask)
                 else:
-                    mask &= part
+                    if scratch is None:
+                        scratch = np.empty(len(values), dtype=bool)
+                    op(values, bound, out=scratch)
+                    np.logical_and(mask, scratch, out=mask)
             if self.any is not None:
                 part = _isin_sorted(values, self.any)
                 if mask is None:
@@ -366,12 +395,47 @@ class _NumColumn:
     for them without consulting the state array.
     """
 
-    __slots__ = ("n_other", "state", "vals")
+    __slots__ = (
+        "_bounds_max",
+        "_bounds_min",
+        "_bounds_n",
+        "_bounds_nulls",
+        "_bounds_ok",
+        "n_other",
+        "state",
+        "vals",
+    )
 
     def __init__(self, capacity: int) -> None:
         self.vals = np.full(capacity, np.nan, dtype=np.float64)
         self.state = np.zeros(capacity, dtype=np.uint8)
         self.n_other = 0
+        self._bounds_ok = False
+        self._bounds_n = 0
+        self._bounds_min = math.inf
+        self._bounds_max = -math.inf
+        self._bounds_nulls = 0
+
+    def _invalidate_bounds(self) -> None:
+        self._bounds_ok = False
+
+    def cached_bounds(self, n: int) -> tuple[float, float, int]:
+        """``(min, max, null_count)`` of rows ``[:n]``, recomputed only after a write."""
+        if self._bounds_ok and self._bounds_n == n:
+            return self._bounds_min, self._bounds_max, self._bounds_nulls
+        state = self.state[:n]
+        valid = state == _VALID
+        self._bounds_nulls = int(np.count_nonzero(state == _NULL))
+        if valid.any():
+            values = self.vals[:n][valid]
+            self._bounds_min = float(values.min())
+            self._bounds_max = float(values.max())
+        else:
+            self._bounds_min = math.inf
+            self._bounds_max = -math.inf
+        self._bounds_n = n
+        self._bounds_ok = True
+        return self._bounds_min, self._bounds_max, self._bounds_nulls
 
     def resize(self, capacity: int) -> None:
         old = len(self.vals)
@@ -379,6 +443,7 @@ class _NumColumn:
         self.state.resize(capacity, refcheck=False)  # new slots are _NULL (0)
         if capacity > old:
             self.vals[old:] = np.nan
+        self._invalidate_bounds()
 
     def take(self, keep: np.ndarray) -> bool:
         count = len(keep)
@@ -387,6 +452,7 @@ class _NumColumn:
         self.state[:count] = self.state[keep]
         self.state[count:] = _NULL
         self.n_other = int(np.count_nonzero(self.state[:count] == _OTHER))
+        self._invalidate_bounds()
         return False
 
     def set_row(self, row: int, value: Any) -> bool:
@@ -398,6 +464,7 @@ class _NumColumn:
         self.n_other += (new_state == _OTHER) - (old_state == _OTHER)
         self.vals[row] = new_value
         self.state[row] = new_state
+        self._invalidate_bounds()
         return True
 
     def set_new(self, row: int, value: Any) -> None:
@@ -409,6 +476,7 @@ class _NumColumn:
         elif state == _OTHER:
             self.state[row] = _OTHER
             self.n_other += 1
+        self._invalidate_bounds()
 
     def set_block(self, start: int, values: list[Any]) -> None:
         """Fill fresh rows ``start..start+len(values)`` (previously unset)."""
@@ -423,12 +491,14 @@ class _NumColumn:
             if block is not None and bool((np.abs(block) < _EXACT_INT).all()):
                 self.vals[start:stop] = block
                 self.state[start:stop] = _VALID
+                self._invalidate_bounds()
                 return
         for row, value in enumerate(values, start):
             number, state = _classify_number(value)
             self.vals[row] = number
             self.state[row] = state
             self.n_other += state == _OTHER
+        self._invalidate_bounds()
 
     def plan(self, key: str, condition: Any) -> Any:
         """A :class:`_NumPlan`, ``None`` (no constraint) or ``_UNPLANNABLE``."""
@@ -622,20 +692,60 @@ class _StrColumn:
 # ------------------------------------------------------------------
 
 
-class _SortedRun:
-    """Rows sorted by an int64 key, plus an unsorted tail and dirty rows.
+def _merge_sorted(
+    keys: np.ndarray, rows: np.ndarray, new_keys: np.ndarray, new_rows: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Merge two key-sorted runs.  Equal keys keep a stable order."""
+    if len(keys) == 0:
+        return new_keys, new_rows
+    if len(new_keys) == 0:
+        return keys, rows
+    keys = np.concatenate([keys, new_keys])
+    rows = np.concatenate([rows, new_rows])
+    order = np.argsort(keys, kind="stable")
+    return keys[order], rows[order]
 
-    ``rows[i]`` has key ``keys[i]`` for the rows below ``built_n`` as they
-    were when last merged.  Rows at or above ``built_n`` (the tail) and
-    rows whose key changed since (``dirty``) are always handed back as
-    candidates; deleted rows are filtered by the caller's live mask.
+
+def _range_rows(keys: np.ndarray, rows: np.ndarray, lows: np.ndarray, highs: np.ndarray) -> np.ndarray:
+    """Rows of one sorted run whose key lies in any ``[lows[i], highs[i]]``."""
+    if len(keys) == 0 or len(lows) == 0:
+        return np.empty(0, dtype=np.int64)
+    starts = np.searchsorted(keys, lows, side="left")
+    ends = np.searchsorted(keys, highs, side="right")
+    lengths = ends - starts
+    keep = lengths > 0
+    if not keep.all():
+        starts, lengths = starts[keep], lengths[keep]
+    total = int(lengths.sum())
+    if not total:
+        return np.empty(0, dtype=np.int64)
+    step = np.ones(total, dtype=np.int64)
+    step[0] = starts[0]
+    if len(starts) > 1:
+        offsets = np.cumsum(lengths[:-1])
+        step[offsets] = starts[1:] - (starts[:-1] + lengths[:-1]) + 1
+    return rows[np.cumsum(step)]
+
+
+class _SortedRun:
+    """Rows sorted by an int64 key, in two levels plus a short linear tail.
+
+    L1 (``l1_keys`` / ``l1_rows``) holds the rows below ``l1_n``.  L0 holds
+    the rows in ``[l1_n, built_n)``.  Rows at or above ``built_n`` are the
+    unsorted tail, kept short so a small box does not scan thousands of
+    unmerged rows.  Dirty rows (key changed since the merge) are always
+    handed back as candidates.  Deleted rows are filtered by the caller's
+    live mask.
     """
 
-    __slots__ = ("built_n", "dirty", "keys", "rows")
+    __slots__ = ("built_n", "dirty", "l0_keys", "l0_rows", "l1_keys", "l1_n", "l1_rows")
 
     def __init__(self) -> None:
-        self.keys = np.empty(0, dtype=np.int64)
-        self.rows = np.empty(0, dtype=np.int64)
+        self.l1_keys = np.empty(0, dtype=np.int64)
+        self.l1_rows = np.empty(0, dtype=np.int64)
+        self.l0_keys = np.empty(0, dtype=np.int64)
+        self.l0_rows = np.empty(0, dtype=np.int64)
+        self.l1_n = 0
         self.built_n = 0
         self.dirty: set[int] = set()
 
@@ -649,77 +759,109 @@ class _SortedRun:
     def remap(self, live: np.ndarray, new_row: np.ndarray) -> None:
         """Follow a compaction: drop the dead rows and renumber the others.
 
-        Compaction keeps the relative order of rows, so the run stays sorted
-        and the merged rows stay below the (shrunken) ``built_n``.
+        Compaction keeps the relative order of rows, so both levels stay
+        sorted and the merged prefix stays below the (shrunken) ``built_n``.
         """
-        keep = live[self.rows]
-        self.keys = self.keys[keep]
-        self.rows = new_row[self.rows[keep]]
+
+        def _remap(keys: np.ndarray, rows: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+            if len(rows) == 0:
+                return keys, rows
+            keep = live[rows]
+            return keys[keep], new_row[rows[keep]]
+
+        self.l1_keys, self.l1_rows = _remap(self.l1_keys, self.l1_rows)
+        self.l0_keys, self.l0_rows = _remap(self.l0_keys, self.l0_rows)
         self.dirty = {int(new_row[row]) for row in self.dirty if live[row]}
+        self.l1_n = int(np.count_nonzero(live[: self.l1_n]))
         self.built_n = int(np.count_nonzero(live[: self.built_n]))
 
     def needs(self, used: int) -> bool:
-        """True when the tail or the dirty set is large enough to fold in."""
-        slack = self.built_n >> 6
-        return len(self.dirty) > max(64, slack) or used - self.built_n >= max(
-            _INDEX_TAIL_MIN, slack
-        )
+        """True when the tail, L0, or the dirty set is large enough to fold."""
+        tail_limit = min(_INDEX_L0_TAIL, _INDEX_TAIL_MIN)
+        if used - self.built_n >= tail_limit:
+            return True
+        l0_len = self.built_n - self.l1_n
+        if l0_len and l0_len >= max(_INDEX_TAIL_MIN, self.l1_n >> 3):
+            return True
+        return len(self.dirty) > max(64, self.l1_n >> 6)
 
     def pending(self, used: int) -> np.ndarray:
-        """Rows :meth:`refresh` would (re-)insert: dirty rows, then the tail."""
+        """Rows a refresh would re-key: dirty rows, then the tail."""
         tail = np.arange(self.built_n, used, dtype=np.int64)
         if not self.dirty:
             return tail
         moved = np.fromiter(self.dirty, dtype=np.int64, count=len(self.dirty))
         return np.concatenate([moved, tail])
 
+    def _strip(self, keys: np.ndarray, rows: np.ndarray, doomed: list[int]) -> tuple[np.ndarray, np.ndarray]:
+        if not doomed or len(rows) == 0:
+            return keys, rows
+        width = max(self.built_n, max(doomed) + 1)
+        stale = np.zeros(width, dtype=bool)
+        stale[np.asarray(doomed, dtype=np.int64)] = True
+        keep = ~stale[rows]
+        return keys[keep], rows[keep]
+
     def refresh(self, used: int, key_of: Callable[[np.ndarray], np.ndarray]) -> None:
-        """Fold dirty rows and the tail into the sorted run (O(run) copies,
-        one sort of the folded rows only)."""
-        fresh = self.pending(used)
+        """Fold the tail into L0, and L0 into L1 once L0 is large enough."""
+        fresh: list[int] = []
         if self.dirty:
-            stale = np.zeros(self.built_n, dtype=bool)
-            stale[fresh[: len(self.dirty)]] = True
-            keep = ~stale[self.rows]
-            self.keys, self.rows = self.keys[keep], self.rows[keep]
-            self.dirty = set()
-        keys = key_of(fresh)
-        order = np.argsort(keys, kind="stable")
-        keys = keys[order]
-        at = np.searchsorted(self.keys, keys, side="right")
-        self.keys = np.insert(self.keys, at, keys)
-        self.rows = np.insert(self.rows, at, fresh[order])
-        self.built_n = used
+            l0_dirty = [row for row in self.dirty if row >= self.l1_n]
+            if l0_dirty:
+                self.l0_keys, self.l0_rows = self._strip(self.l0_keys, self.l0_rows, l0_dirty)
+                self.dirty.difference_update(l0_dirty)
+                fresh.extend(l0_dirty)
+        if used > self.built_n:
+            fresh.extend(range(self.built_n, used))
+            self.built_n = used
+        if fresh:
+            rows = np.asarray(fresh, dtype=np.int64)
+            keys = np.asarray(key_of(rows), dtype=np.int64)
+            order = np.argsort(keys, kind="stable")
+            self.l0_keys, self.l0_rows = _merge_sorted(
+                self.l0_keys, self.l0_rows, keys[order], rows[order]
+            )
+        l0_len = self.built_n - self.l1_n
+        if l0_len >= max(_INDEX_TAIL_MIN, self.l1_n >> 3) or len(self.dirty) > max(
+            64, self.l1_n >> 6
+        ):
+            self._flush_l0(key_of)
+
+    def _flush_l0(self, key_of: Callable[[np.ndarray], np.ndarray]) -> None:
+        """Merge L0 and any L1 rows whose key changed into L1."""
+        l1_dirty = [row for row in self.dirty if row < self.l1_n]
+        if l1_dirty:
+            self.l1_keys, self.l1_rows = self._strip(self.l1_keys, self.l1_rows, l1_dirty)
+            rows = np.asarray(l1_dirty, dtype=np.int64)
+            keys = np.asarray(key_of(rows), dtype=np.int64)
+            order = np.argsort(keys, kind="stable")
+            self.l1_keys, self.l1_rows = _merge_sorted(
+                self.l1_keys, self.l1_rows, keys[order], rows[order]
+            )
+        if len(self.l0_rows):
+            self.l1_keys, self.l1_rows = _merge_sorted(
+                self.l1_keys, self.l1_rows, self.l0_keys, self.l0_rows
+            )
+            self.l0_keys = np.empty(0, dtype=np.int64)
+            self.l0_rows = np.empty(0, dtype=np.int64)
+        self.l1_n = self.built_n
+        self.dirty.clear()
 
     def candidates(self, lows: np.ndarray, highs: np.ndarray, used: int) -> np.ndarray | None:
         """Rows whose key lies in any ``[lows[i], highs[i]]`` plus tail and
         dirty rows; ``None`` when that is too large a share of the collection."""
-        starts = np.searchsorted(self.keys, lows, side="left")
-        ends = np.searchsorted(self.keys, highs, side="right")
-        lengths = ends - starts
-        keep = lengths > 0
-        if not keep.all():
-            starts, lengths = starts[keep], lengths[keep]
-        total = int(lengths.sum())
+        l1 = _range_rows(self.l1_keys, self.l1_rows, lows, highs)
+        l0 = _range_rows(self.l0_keys, self.l0_rows, lows, highs)
+        rows = l1 if len(l0) == 0 else l0 if len(l1) == 0 else np.concatenate([l1, l0])
         tail = used - self.built_n
-        if total + tail + len(self.dirty) > used * _INDEX_MAX_FRACTION:
+        if len(rows) + tail + len(self.dirty) > used * _INDEX_MAX_FRACTION:
             return None
-        if total:
-            # Concatenated aranges without a Python loop.
-            step = np.ones(total, dtype=np.int64)
-            step[0] = starts[0]
-            if len(starts) > 1:
-                offsets = np.cumsum(lengths[:-1])
-                step[offsets] = starts[1:] - (starts[:-1] + lengths[:-1]) + 1
-            rows = self.rows[np.cumsum(step)]
-        else:
-            rows = np.empty(0, dtype=np.int64)
         parts = [rows]
         if self.dirty:
-            # Dirty rows are merged rows (never in the tail); the run may
+            # Dirty rows are merged rows (never in the tail); a level may
             # still list them under their old key.
             extra = np.fromiter(self.dirty, dtype=np.int64, count=len(self.dirty))
-            if total:
+            if len(rows):
                 parts[0] = rows[~np.isin(rows, extra)]
             parts.append(extra)
         if tail:
@@ -762,36 +904,85 @@ def _spread3_int(value: int) -> int:
 _SPREAD10 = [_spread3_int(value) for value in range(1 << 10)]
 
 
+def _morton_spread(value: int) -> int:
+    """Spread a coordinate of at most ``_MORTON_BITS`` bits onto every third bit."""
+    return _SPREAD10[value & 1023] | (_SPREAD10[(value >> 10) & 1023] << 30)
+
+
 def _morton_cover(qlo: list[int], qhi: list[int]) -> tuple[np.ndarray, np.ndarray]:
-    """Key ranges of the finest uniform level whose cells covering the
-    quantised box number at most ``_MORTON_MAX_CELLS``; adjacent cells on
-    the curve are merged into one range."""
-    shift = 0
+    """Key ranges of an octree cover of the quantised box.
+
+    Cells that lie wholly inside the box are kept whole; only cells that
+    straddle the boundary are subdivided.  A cell that cannot be subdivided
+    without exceeding the range budget is emitted as a superset, so the
+    cover never drops a point inside the box.  Adjacent ranges on the curve
+    are merged.
+    """
+    ranges: list[tuple[int, int]] = []
+    # Do not emit a partial cell coarser than the uniform level the old
+    # cover used: that level keeps the covering cells within the budget,
+    # and a coarser partial cell would pull in most of the collection.
+    shift_floor = 0
     while True:
-        spans = [(hi >> shift) - (lo >> shift) + 1 for lo, hi in zip(qlo, qhi, strict=True)]
+        spans = [(hi >> shift_floor) - (lo >> shift_floor) + 1 for lo, hi in zip(qlo, qhi, strict=True)]
         if spans[0] * spans[1] * spans[2] <= _MORTON_MAX_CELLS:
             break
-        shift += 1
-    table = _SPREAD10
-    sx, sy, sz = (
-        np.array(
-            [
-                (table[cell & 1023] | (table[cell >> 10] << 30)) << axis
-                for cell in range(lo >> shift, (hi >> shift) + 1)
-            ],
-            dtype=np.int64,
+        shift_floor += 1
+    # (origin x, origin y, origin z, shift).  The root covers [0, 2**bits).
+    stack = [(0, 0, 0, _MORTON_BITS)]
+    while stack:
+        ox, oy, oz, shift = stack.pop()
+        side = 1 << shift
+        if (
+            ox > qhi[0]
+            or oy > qhi[1]
+            or oz > qhi[2]
+            or ox + side - 1 < qlo[0]
+            or oy + side - 1 < qlo[1]
+            or oz + side - 1 < qlo[2]
+        ):
+            continue
+        inside = (
+            ox >= qlo[0]
+            and oy >= qlo[1]
+            and oz >= qlo[2]
+            and ox + side - 1 <= qhi[0]
+            and oy + side - 1 <= qhi[1]
+            and oz + side - 1 <= qhi[2]
         )
-        for axis, (lo, hi) in enumerate(zip(qlo, qhi, strict=True))
-    )
-    cells = (sx[:, None, None] | sy[None, :, None] | sz[None, None, :]).ravel()
-    cells.sort()
-    first = np.ones(len(cells), dtype=bool)
-    first[1:] = cells[1:] != cells[:-1] + 1
-    last = np.ones(len(cells), dtype=bool)
-    last[:-1] = first[1:]
-    bits = 3 * shift
-    lows = cells[first] << bits
-    highs = ((cells[last] + 1) << bits) - 1
+        if inside or shift <= shift_floor:
+            cell = (
+                _morton_spread(ox >> shift)
+                | (_morton_spread(oy >> shift) << 1)
+                | (_morton_spread(oz >> shift) << 2)
+            )
+            bits = 3 * shift
+            ranges.append((cell << bits, ((cell + 1) << bits) - 1))
+            continue
+        half = side >> 1
+        child = shift - 1
+        for dz in (0, half):
+            if oz + dz > qhi[2] or oz + dz + half - 1 < qlo[2]:
+                continue
+            for dy in (0, half):
+                if oy + dy > qhi[1] or oy + dy + half - 1 < qlo[1]:
+                    continue
+                for dx in (0, half):
+                    if ox + dx > qhi[0] or ox + dx + half - 1 < qlo[0]:
+                        continue
+                    stack.append((ox + dx, oy + dy, oz + dz, child))
+    if not ranges:
+        return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64)
+    ranges.sort()
+    merged: list[list[int]] = [[ranges[0][0], ranges[0][1]]]
+    for low, high in ranges[1:]:
+        if low <= merged[-1][1] + 1:
+            if high > merged[-1][1]:
+                merged[-1][1] = high
+        else:
+            merged.append([low, high])
+    lows = np.array([item[0] for item in merged], dtype=np.int64)
+    highs = np.array([item[1] for item in merged], dtype=np.int64)
     return lows, highs
 
 
@@ -1470,6 +1661,13 @@ class _Collection:
                 elif plan is not None:
                     plans.append(plan)
             plans.sort(key=lambda plan: plan.priority)
+            # A range that already covers every stored value cannot drop a row.
+            # Full-height axes (z in [0, 1]) are the common case on spatial queries.
+            plans = [
+                plan
+                for plan in plans
+                if not (type(plan) is _NumPlan and plan.tautological(self.n))
+            ]
         if not plans and not python_all:
             if not self.dead:
                 return None, span, "none"
@@ -1825,6 +2023,19 @@ class MemoryStore:
         with self._lock:
             col = self._collections[collection]
             size = col.vector_size
+            # Validate the whole batch before any row is written, so a bad
+            # vector cannot leave a partial upsert behind.
+            checked: list[tuple[Any, Any, Any]] = []
+            for p in points:
+                vector = p["vector"]
+                if type(vector) is not list and not isinstance(vector, (tuple, np.ndarray)):
+                    vector = list(vector)
+                if len(vector) != size:
+                    raise ValueError(
+                        f"vector for point {p['id']!r} has dimension {len(vector)}, "
+                        f"expected {size} for collection {collection!r}"
+                    )
+                checked.append((p["id"], vector, _copy_payload(p["payload"])))
             id_to_row = col.id_to_row
             new_ids: list[Any] = []
             new_vectors: list[Any] = []
@@ -1832,17 +2043,7 @@ class MemoryStore:
             pending: dict[Any, int] = {}
             repeated = False
             try:
-                for p in points:
-                    vector = p["vector"]
-                    if type(vector) is not list and not isinstance(vector, (tuple, np.ndarray)):
-                        vector = list(vector)
-                    if len(vector) != size:
-                        raise ValueError(
-                            f"vector for point {p['id']!r} has dimension {len(vector)}, "
-                            f"expected {size} for collection {collection!r}"
-                        )
-                    point_id = p["id"]
-                    payload = _copy_payload(p["payload"])
+                for point_id, vector, payload in checked:
                     row = id_to_row.get(point_id)
                     if row is not None:
                         col.overwrite(row, point_id, vector, payload)
@@ -2142,11 +2343,13 @@ class MemoryStore:
 
     @property
     def total_points(self) -> int:
-        return sum(c.live_count for c in self._collections.values())
+        with self._lock:
+            return sum(c.live_count for c in self._collections.values())
 
     def collection_count(self, name: str) -> int:
-        col = self._collections.get(name)
-        return col.live_count if col else 0
+        with self._lock:
+            col = self._collections.get(name)
+            return col.live_count if col else 0
 
     def payload_value_range(self, collection: str, field: str) -> tuple[Any, Any] | None:
         """Return ``(min, max)`` of a payload field across a collection.
@@ -2192,13 +2395,14 @@ def _matches(payload: dict, filters: dict) -> bool:
         if isinstance(condition, dict):
             if "any" in condition and value not in condition["any"]:
                 return False
-            if "gte" in condition and (value is None or value < condition["gte"]):
+            # ``not (value >= bound)`` rejects NaN, which compares false to every bound.
+            if "gte" in condition and (value is None or not (value >= condition["gte"])):
                 return False
-            if "lte" in condition and (value is None or value > condition["lte"]):
+            if "lte" in condition and (value is None or not (value <= condition["lte"])):
                 return False
-            if "lt" in condition and (value is None or value >= condition["lt"]):
+            if "lt" in condition and (value is None or not (value < condition["lt"])):
                 return False
-            if "gt" in condition and (value is None or value <= condition["gt"]):
+            if "gt" in condition and (value is None or not (value > condition["gt"])):
                 return False
         else:
             if value != condition:

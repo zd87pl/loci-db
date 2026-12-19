@@ -42,13 +42,35 @@ pub fn collection_name(epoch_id: i64) -> String {
     format!("loci_{epoch_id}")
 }
 
+/// Cap matching the Python helper: a wider window would exhaust memory.
+pub const MAX_EPOCHS_IN_RANGE: i64 = 10_000_000;
+
 /// Return all epoch IDs overlapping a time window (inclusive).
 ///
 /// Negative window edges are clamped to 0 via `compute_epoch`.
-pub fn epochs_for_window(start_ms: i64, end_ms: i64, epoch_size_ms: i64) -> Vec<i64> {
+///
+/// # Errors
+///
+/// Returns an error when `epoch_size_ms` is not positive or the window
+/// spans more than [`MAX_EPOCHS_IN_RANGE`] epochs.
+pub fn epochs_for_window(
+    start_ms: i64,
+    end_ms: i64,
+    epoch_size_ms: i64,
+) -> Result<Vec<i64>, &'static str> {
+    if epoch_size_ms <= 0 {
+        return Err("epoch_size_ms must be positive");
+    }
     let first = compute_epoch(start_ms, epoch_size_ms);
     let last = compute_epoch(end_ms, epoch_size_ms);
-    (first..=last).collect()
+    if last < first {
+        return Ok(Vec::new());
+    }
+    let span = last.saturating_sub(first).saturating_add(1);
+    if span > MAX_EPOCHS_IN_RANGE {
+        return Err("time window spans too many epochs");
+    }
+    Ok((first..=last).collect())
 }
 
 /// Normalise a timestamp within its epoch to [0.0, 1.0].
@@ -77,8 +99,13 @@ pub fn batch_compute_epochs(timestamps: &[i64], epoch_size_ms: i64) -> Vec<i64> 
 #[cfg(feature = "python")]
 #[pyfunction]
 #[pyo3(name = "compute_epoch_id")]
-pub fn py_compute_epoch_id(timestamp_ms: i64, epoch_size_ms: i64) -> i64 {
-    compute_epoch(timestamp_ms, epoch_size_ms)
+pub fn py_compute_epoch_id(timestamp_ms: i64, epoch_size_ms: i64) -> PyResult<i64> {
+    if epoch_size_ms <= 0 {
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "epoch_size_ms must be positive",
+        ));
+    }
+    Ok(compute_epoch(timestamp_ms, epoch_size_ms))
 }
 
 #[cfg(feature = "python")]
@@ -91,8 +118,13 @@ pub fn py_epoch_collection_name(epoch_id: i64) -> String {
 #[cfg(feature = "python")]
 #[pyfunction]
 #[pyo3(name = "epochs_for_time_window")]
-pub fn py_epochs_for_time_window(start_ms: i64, end_ms: i64, epoch_size_ms: i64) -> Vec<i64> {
+pub fn py_epochs_for_time_window(
+    start_ms: i64,
+    end_ms: i64,
+    epoch_size_ms: i64,
+) -> PyResult<Vec<i64>> {
     epochs_for_window(start_ms, end_ms, epoch_size_ms)
+        .map_err(pyo3::exceptions::PyValueError::new_err)
 }
 
 #[cfg(feature = "python")]
@@ -102,8 +134,13 @@ pub fn py_normalise_timestamp_in_epoch(
     timestamp_ms: i64,
     epoch_id: i64,
     epoch_size_ms: i64,
-) -> f64 {
-    normalise_in_epoch(timestamp_ms, epoch_id, epoch_size_ms)
+) -> PyResult<f64> {
+    if epoch_size_ms <= 0 {
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "epoch_size_ms must be positive",
+        ));
+    }
+    Ok(normalise_in_epoch(timestamp_ms, epoch_id, epoch_size_ms))
 }
 
 #[cfg(feature = "python")]
@@ -114,6 +151,11 @@ pub fn py_batch_compute_epoch_ids<'py>(
     timestamps_ms: PyReadonlyArray1<'py, i64>,
     epoch_size_ms: i64,
 ) -> PyResult<Bound<'py, PyArray1<i64>>> {
+    if epoch_size_ms <= 0 {
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "epoch_size_ms must be positive",
+        ));
+    }
     let arr = timestamps_ms.as_array();
     let timestamps: Vec<i64> = arr.iter().copied().collect();
     let results = batch_compute_epochs(&timestamps, epoch_size_ms);
@@ -148,15 +190,15 @@ mod tests {
 
     #[test]
     fn test_epochs_for_window() {
-        let epochs = epochs_for_window(4_000, 12_000, 5_000);
+        let epochs = epochs_for_window(4_000, 12_000, 5_000).unwrap();
         assert_eq!(epochs, vec![0, 1, 2]);
     }
 
     #[test]
     fn test_epochs_for_window_negative_start_clamps() {
-        let epochs = epochs_for_window(-10_000, 7_000, 5_000);
+        let epochs = epochs_for_window(-10_000, 7_000, 5_000).unwrap();
         assert_eq!(epochs, vec![0, 1]);
-        let epochs = epochs_for_window(-10_000, -1, 5_000);
+        let epochs = epochs_for_window(-10_000, -1, 5_000).unwrap();
         assert_eq!(epochs, vec![0]);
     }
 

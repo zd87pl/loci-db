@@ -53,7 +53,8 @@ def exact_payload_match(
     """Return True when a payload satisfies the exact requested bounds."""
     if min_confidence is not None:
         conf = payload.get("confidence")
-        if conf is None or conf < min_confidence:
+        # ``not (conf >= min)`` rejects NaN, which compares false to every bound.
+        if conf is None or not (conf >= min_confidence):
             return False
 
     if spatial_bounds is not None:

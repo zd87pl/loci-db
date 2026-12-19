@@ -36,6 +36,8 @@ def epoch_id(timestamp_ms: int, epoch_size_ms: int) -> int:
     Returns:
         Non-negative epoch index.
     """
+    if epoch_size_ms <= 0:
+        raise ValueError(f"epoch_size_ms must be positive, got {epoch_size_ms}")
     timestamp_ms = max(0, timestamp_ms)
     if _RUST_AVAILABLE:
         return int(_rust.compute_epoch_id(timestamp_ms=timestamp_ms, epoch_size_ms=epoch_size_ms))
@@ -86,6 +88,8 @@ def epochs_in_range(
         ValueError: If the window spans more than ``_MAX_EPOCHS_IN_RANGE``
             epochs. Increase ``epoch_size_ms`` or narrow the window.
     """
+    if epoch_size_ms <= 0:
+        raise ValueError(f"epoch_size_ms must be positive, got {epoch_size_ms}")
     start_ms = max(0, start_ms)
     end_ms = max(0, end_ms)
     first = epoch_id(start_ms, epoch_size_ms)

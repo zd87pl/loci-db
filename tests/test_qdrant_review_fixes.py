@@ -468,7 +468,7 @@ def test_missing_range_index_switches_the_ordered_lookup_off_with_a_warning(qdra
     assert len(ordered_calls) == 1
 
 
-@pytest.mark.parametrize("status", [500, 401, 503])
+@pytest.mark.parametrize("status", [500, 401])
 def test_server_error_does_not_switch_the_batched_lookup_off(qdrant, status):
     client = _sync_client(max_retries=0)
     qdrant.query_batch_points.side_effect = _response(status)
@@ -480,6 +480,18 @@ def test_server_error_does_not_switch_the_batched_lookup_off(qdrant, status):
     assert found == {"a": "pred-a", "b": "pred-b"}
     assert client._batched_predecessor_lookup is True
     assert client._ordered_predecessor_lookup is True
+
+
+def test_transient_batched_lookup_does_not_cascade(qdrant):
+    client = _sync_client(max_retries=0)
+    qdrant.query_batch_points.side_effect = _response(503)
+    qdrant.scroll.side_effect = lambda **kw: ([_stored_point(f"pred-{_scene_of(kw)}", 5)], None)
+
+    found = client._find_latest_predecessors([("a", 10_000), ("b", 10_000)])
+
+    assert found == {"a": None, "b": None}
+    assert qdrant.scroll.call_count == 0
+    assert client._batched_predecessor_lookup is True
 
 
 def test_missing_collection_does_not_switch_the_batched_lookup_off(qdrant):
@@ -539,9 +551,8 @@ def test_failed_lookup_request_costs_only_its_own_scenes(qdrant, monkeypatch):
         "pred-s599",
     ]
     assert sum(value is None for value in found.values()) == 200
-    # Each scene of the failed request got its own attempt: the ordered
-    # lookup, then one try of the plain scan.
-    assert qdrant.scroll.call_count == 400
+    # The failed chunk is not retried scene by scene while the backend is down.
+    assert qdrant.scroll.call_count == 0
     assert client._batched_predecessor_lookup is True
 
 
@@ -553,7 +564,9 @@ def test_failed_lookup_request_is_recovered_scene_by_scene(qdrant):
     ids = client.insert_batch([_state(i, 10_000 + i, scene) for i, scene in enumerate("ab")])
 
     by_id = {p.id: p.payload for p in qdrant.upsert.call_args.kwargs["points"]}
-    assert [by_id[i]["prev_state_id"] for i in ids] == ["pred-a", "pred-b"]
+    # A transient batched failure leaves the links unset rather than scanning.
+    assert [by_id[i].get("prev_state_id") for i in ids] == [None, None]
+    assert qdrant.scroll.call_count == 0
 
 
 def test_failed_tie_break_costs_only_that_scene(qdrant):

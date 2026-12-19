@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import logging
 import time
@@ -107,8 +108,6 @@ async def async_with_retry(
         max_retries: Maximum number of retry attempts.
         backoff_base: Base delay in seconds.
     """
-    import asyncio
-
     last_exc: Exception | None = None
     for attempt in range(max_retries + 1):
         try:

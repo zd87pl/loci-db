@@ -578,7 +578,7 @@ class TestReaderVisibility:
         assert mock_qdrant.get_collection.call_count == probes_after_first
 
     def test_missing_summary_collection_reprobed_until_it_appears(self, client, mock_qdrant):
-        """A 404 is never cached — the summary can appear later (another writer)."""
+        """A 404 is cached briefly; once that cache expires the summary is probed again."""
         client.insert(_make_state())  # data ready; summary probe 404s
         client.query(vector=[1.0, 2.0, 3.0, 4.0])
         searched = {c.kwargs["collection_name"] for c in mock_qdrant.query_points.call_args_list}
@@ -587,6 +587,7 @@ class TestReaderVisibility:
         mock_qdrant.get_collection.side_effect = None
         mock_qdrant.get_collection.return_value = MagicMock()
         mock_qdrant.query_points.reset_mock()
+        client._collection_absent.clear()
         client.query(vector=[1.0, 2.0, 3.0, 4.0])
         searched = {c.kwargs["collection_name"] for c in mock_qdrant.query_points.call_args_list}
         assert searched == {"loci_data", "loci_summary"}

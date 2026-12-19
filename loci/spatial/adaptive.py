@@ -28,6 +28,7 @@ Usage:
 
 from __future__ import annotations
 
+import threading
 from collections import Counter, OrderedDict
 from dataclasses import dataclass, field
 
@@ -106,6 +107,14 @@ class AdaptiveResolution:
 
         # LRU cache: base cell_id → escalated resolution (bounded by max_cache_size)
         self._resolution_cache: OrderedDict[int, int] = OrderedDict()
+        # One client is shared across threads (the REST server's thread pool);
+        # the OrderedDict check-then-move and the counter increments are not
+        # atomic on their own.
+        self._lock = threading.Lock()
+        # Cap the density map when the base grid can hold more cells than the
+        # resolution cache.  Past the cap, counts are halved and zeros dropped
+        # so a long-running process cannot grow one counter per cell forever.
+        self._cell_count_cap = max_cache_size * 4
 
     @property
     def base_order(self) -> int:
@@ -150,17 +159,20 @@ class AdaptiveResolution:
         """
         del t_norm  # time is marginalised out of the density key
         cell_id = self._spatial_cell_id(x, y, z)
-        self._cell_counts[cell_id] += 1
-        self._total_points += 1
+        with self._lock:
+            self._cell_counts[cell_id] += 1
+            self._total_points += 1
 
-        # Check if this cell crossed or re-evaluated the threshold
-        count = self._cell_counts[cell_id]
-        if count >= self._density_threshold:
-            escalation = min(
-                self._max_order - self._base_order,
-                count // self._density_threshold,
-            )
-            self._cache_set(cell_id, self._base_order + escalation)
+            # Check if this cell crossed or re-evaluated the threshold
+            count = self._cell_counts[cell_id]
+            if count >= self._density_threshold:
+                escalation = min(
+                    self._max_order - self._base_order,
+                    count // self._density_threshold,
+                )
+                self._cache_set(cell_id, self._base_order + escalation)
+            if len(self._cell_counts) > self._cell_count_cap:
+                self._decay_cell_counts()
 
     def resolution_for(self, x: float, y: float, z: float, t_norm: float = 0.0) -> int:
         """Return the recommended Hilbert resolution for a coordinate.
@@ -173,10 +185,11 @@ class AdaptiveResolution:
         """
         del t_norm
         cell_id = self._spatial_cell_id(x, y, z)
-        if cell_id in self._resolution_cache:
-            self._resolution_cache.move_to_end(cell_id)
-            return self._resolution_cache[cell_id]
-        return self._base_order
+        with self._lock:
+            if cell_id in self._resolution_cache:
+                self._resolution_cache.move_to_end(cell_id)
+                return self._resolution_cache[cell_id]
+            return self._base_order
 
     def cell_density(self, x: float, y: float, z: float, t_norm: float = 0.0) -> int:
         """Return the current point count for the spatial cell containing the coordinate.
@@ -185,25 +198,43 @@ class AdaptiveResolution:
         """
         del t_norm
         cell_id = self._spatial_cell_id(x, y, z)
-        return self._cell_counts.get(cell_id, 0)
+        with self._lock:
+            return self._cell_counts.get(cell_id, 0)
 
     def stats(self) -> DensityStats:
         """Return a snapshot of density estimation state."""
-        if not self._cell_counts:
-            return DensityStats()
+        with self._lock:
+            if not self._cell_counts:
+                return DensityStats()
 
-        counts = list(self._cell_counts.values())
-        return DensityStats(
-            total_points=self._total_points,
-            num_cells=len(self._cell_counts),
-            max_density=max(counts),
-            mean_density=sum(counts) / len(counts),
-            hot_cells=len(self._resolution_cache),
-            resolution_map=dict(self._resolution_cache),  # snapshot (not LRU-ordered)
-        )
+            counts = list(self._cell_counts.values())
+            return DensityStats(
+                total_points=self._total_points,
+                num_cells=len(self._cell_counts),
+                max_density=max(counts),
+                mean_density=sum(counts) / len(counts),
+                hot_cells=len(self._resolution_cache),
+                resolution_map=dict(self._resolution_cache),  # snapshot (not LRU-ordered)
+            )
+
+    def _decay_cell_counts(self) -> None:
+        """Halve every density count and drop the cells that reach zero.
+
+        Called under ``_lock`` when the map exceeds ``_cell_count_cap``.
+        Relative density is preserved; the absolute threshold is then met
+        by cells that are still hot after the decay.
+        """
+        for cell_id in list(self._cell_counts):
+            halved = self._cell_counts[cell_id] // 2
+            if halved:
+                self._cell_counts[cell_id] = halved
+            else:
+                del self._cell_counts[cell_id]
+        self._total_points = sum(self._cell_counts.values())
 
     def reset(self) -> None:
         """Clear all density counters and cached resolutions."""
-        self._cell_counts.clear()
-        self._resolution_cache.clear()
-        self._total_points = 0
+        with self._lock:
+            self._cell_counts.clear()
+            self._resolution_cache.clear()
+            self._total_points = 0

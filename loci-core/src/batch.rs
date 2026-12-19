@@ -63,26 +63,42 @@ pub fn py_batch_prepare_world_states<'py>(
     let ts_arr = timestamps_ms.as_array();
     let n = xs_arr.len();
 
+    if epoch_size_ms <= 0 {
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "epoch_size_ms must be positive",
+        ));
+    }
+
     if ys_arr.len() != n || zs_arr.len() != n || ts_arr.len() != n {
         return Err(pyo3::exceptions::PyValueError::new_err(
             "All input arrays must have the same length",
         ));
     }
 
-    let xs_vec: Vec<f64> = xs_arr.iter().copied().collect();
-    let ys_vec: Vec<f64> = ys_arr.iter().copied().collect();
-    let zs_vec: Vec<f64> = zs_arr.iter().copied().collect();
-    let ts_vec: Vec<i64> = ts_arr.iter().copied().collect();
+    // Contiguous inputs are used in place; a non-contiguous array is copied.
+    let xs_owned = xs.as_slice().err().map(|_| xs_arr.iter().copied().collect::<Vec<_>>());
+    let ys_owned = ys.as_slice().err().map(|_| ys_arr.iter().copied().collect::<Vec<_>>());
+    let zs_owned = zs.as_slice().err().map(|_| zs_arr.iter().copied().collect::<Vec<_>>());
+    let ts_owned = timestamps_ms
+        .as_slice()
+        .err()
+        .map(|_| ts_arr.iter().copied().collect::<Vec<_>>());
+    let xs_ref = xs_owned.as_deref().unwrap_or_else(|| xs.as_slice().unwrap());
+    let ys_ref = ys_owned.as_deref().unwrap_or_else(|| ys.as_slice().unwrap());
+    let zs_ref = zs_owned.as_deref().unwrap_or_else(|| zs.as_slice().unwrap());
+    let ts_ref = ts_owned
+        .as_deref()
+        .unwrap_or_else(|| timestamps_ms.as_slice().unwrap());
 
     for i in 0..n {
-        if !(xs_vec[i].is_finite() && ys_vec[i].is_finite() && zs_vec[i].is_finite()) {
+        if !(xs_ref[i].is_finite() && ys_ref[i].is_finite() && zs_ref[i].is_finite()) {
             return Err(pyo3::exceptions::PyValueError::new_err(format!(
                 "coordinates at index {i} contain a non-finite value"
             )));
         }
     }
 
-    let results = prepare_world_states(&xs_vec, &ys_vec, &zs_vec, &ts_vec, epoch_size_ms, hilbert_order);
+    let results = prepare_world_states(xs_ref, ys_ref, zs_ref, ts_ref, epoch_size_ms, hilbert_order);
 
     let mut h3_vec = Vec::with_capacity(n);
     let mut h4_vec = Vec::with_capacity(n);

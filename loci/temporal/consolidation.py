@@ -25,6 +25,7 @@ clients wire the reads, writes, and deletes around these functions.
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from dataclasses import dataclass
 
@@ -241,8 +242,13 @@ def _kmeans_clusters(
 
     assignments = np.zeros(n, dtype=np.int64)
     for _ in range(_KMEANS_ITERATIONS):
-        # (n, k) pairwise euclidean distances
-        dists = np.linalg.norm(x[:, None, :] - centroids[None, :, :], axis=2)
+        # Squared distances via the BLAS product: ||x||^2 + ||c||^2 - 2 x c^T.
+        # argmin is unchanged versus the euclidean norm, and the (n, k, d)
+        # temporary of the broadcast subtraction is never allocated.
+        x_sq = np.einsum("ij,ij->i", x, x)
+        c_sq = np.einsum("ij,ij->i", centroids, centroids)
+        dists = x_sq[:, None] + c_sq[None, :] - 2.0 * (x @ centroids.T)
+        np.maximum(dists, 0.0, out=dists)
         assignments = np.argmin(dists, axis=1)
 
         for c in range(k):
@@ -347,4 +353,6 @@ def _modal_scale_level(members: list[WorldState]) -> str:
 
 
 def _clamp01(value: float) -> float:
+    if not math.isfinite(value):
+        return 0.0
     return min(1.0, max(0.0, value))

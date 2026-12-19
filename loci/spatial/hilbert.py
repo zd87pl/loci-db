@@ -335,6 +335,23 @@ class HilbertIndex:
         curve = self._curves[res]
         side = (1 << res) - 1
 
+        # NaN compares false to every bound, and ``max``/``min`` then keep
+        # the finite side, which would expand a NaN box to the whole cube.
+        # An empty range makes cover_is_empty true and query_buckets return [].
+        coords = (
+            bounds.x_min,
+            bounds.x_max,
+            bounds.y_min,
+            bounds.y_max,
+            bounds.z_min,
+            bounds.z_max,
+            bounds.t_min,
+            bounds.t_max,
+        )
+        if not all(math.isfinite(value) for value in coords):
+            empty = ((1, 0), (1, 0), (1, 0), (1, 0))
+            return res, curve, empty
+
         min_pad = 1.0 / max(side, 1)
 
         def _expand(lo: float, hi: float) -> tuple[float, float]:

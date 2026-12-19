@@ -35,6 +35,7 @@ starts no threads of its own.
 
 from __future__ import annotations
 
+import math
 from typing import Final
 
 from qdrant_client.models import FieldCondition, MatchAny, PayloadSchemaType, SearchParams
@@ -184,8 +185,12 @@ def box_fraction(spatial_bounds: SpatialBounds | dict) -> float:
     )
     fraction = 1.0
     for axis in ("x", "y", "z"):
-        lo = max(0.0, getattr(bounds, f"{axis}_min"))
-        hi = min(1.0, getattr(bounds, f"{axis}_max"))
+        raw_lo = getattr(bounds, f"{axis}_min")
+        raw_hi = getattr(bounds, f"{axis}_max")
+        if not math.isfinite(raw_lo) or not math.isfinite(raw_hi):
+            return 0.0
+        lo = max(0.0, raw_lo)
+        hi = min(1.0, raw_hi)
         fraction *= max(0.0, hi - lo)
     return fraction
 

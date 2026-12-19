@@ -59,6 +59,8 @@ class NoveltyCalibrator:
         raw heuristic ``1.0 - best_score``.
         """
         if len(self._window) < self._min_samples:
+            if not math.isfinite(best_score):
+                return 1.0
             return max(0.0, min(1.0, 1.0 - best_score))
 
         mu = statistics.mean(self._window)

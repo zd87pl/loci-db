@@ -119,7 +119,8 @@ def test_non_finite_bounds_behave_as_the_bucket_cover_did():
         except (ValueError, OverflowError) as exc:
             got = type(exc)
         assert got == expected
-    assert raised == 1
+    # NaN bounds are an empty cover rather than a full-cube expansion.
+    assert raised == 0
 
 
 # ---------------------------------------------------------------------------
@@ -239,9 +240,9 @@ class TestSyncClient:
         assert client.query(VEC, limit=5) == []
         here = threading.current_thread().name
         assert events == [("probe", here), ("loci_data", here)]
-        # Still unknown, so the next query probes again.
+        # The miss is cached briefly, so the next query does not probe again.
         client.query(VEC, limit=5)
-        assert [kind for kind, _ in events] == ["probe", "loci_data", "probe", "loci_data"]
+        assert [kind for kind, _ in events] == ["probe", "loci_data", "loci_data"]
 
     def test_known_summary_is_searched_after_the_raw_data_without_a_probe(self, qdrant):
         client = _sync_client()
@@ -321,7 +322,7 @@ class TestAsyncClient:
         assert set(_searches(async_qdrant)) == {"loci_summary"}
 
     @pytest.mark.asyncio
-    async def test_missing_summary_is_probed_on_every_query(self, async_qdrant):
+    async def test_missing_summary_is_probed_once_then_cached(self, async_qdrant):
         async def get_collection(name):
             if name == "loci_summary":
                 raise _not_found()
@@ -334,7 +335,7 @@ class TestAsyncClient:
         probes = [
             c for c in async_qdrant.get_collection.call_args_list if c.args == ("loci_summary",)
         ]
-        assert len(probes) == 2
+        assert len(probes) == 1
 
     @pytest.mark.asyncio
     async def test_failed_probe_is_raised_before_a_failed_search(self, async_qdrant):

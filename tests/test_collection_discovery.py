@@ -64,6 +64,7 @@ def test_reader_tracks_externally_created_and_deleted_data_collection():
         # An external writer creates the data collection and inserts.
         backend.create_collection(DATA, vectors_config=_vectors())
         backend.upsert(DATA, [_point(1, 0), _point(2, 5000)])
+        reader._collection_absent.clear()
         assert {hit.id for hit in reader.query([1.0, 0.0])} == {"1", "2"}
         assert reader._collection_ready[DATA] is True
 
@@ -77,6 +78,7 @@ def test_reader_tracks_externally_created_and_deleted_data_collection():
         # Recreated by the external writer: visible again without a new client.
         backend.create_collection(DATA, vectors_config=_vectors())
         backend.upsert(DATA, [_point(3, 10_000)])
+        reader._collection_absent.clear()
         assert [hit.id for hit in reader.query([1.0, 0.0])] == ["3"]
         assert reader._collection_ready[DATA] is True
 
@@ -95,6 +97,7 @@ async def test_async_reader_tracks_externally_created_and_deleted_data_collectio
 
         await backend.create_collection(DATA, vectors_config=_vectors())
         await backend.upsert(DATA, [_point(1, 0), _point(2, 5000)])
+        reader._collection_absent.clear()
         assert {hit.id for hit in await reader.query([1.0, 0.0])} == {"1", "2"}
         assert reader._collection_ready[DATA] is True
 
@@ -105,6 +108,7 @@ async def test_async_reader_tracks_externally_created_and_deleted_data_collectio
 
         await backend.create_collection(DATA, vectors_config=_vectors())
         await backend.upsert(DATA, [_point(3, 10_000)])
+        reader._collection_absent.clear()
         assert [hit.id for hit in await reader.query([1.0, 0.0])] == ["3"]
         assert reader._collection_ready[DATA] is True
     finally:

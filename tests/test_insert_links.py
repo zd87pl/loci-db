@@ -488,10 +488,10 @@ def test_transient_failure_keeps_ordered_lookup(mock_qdrant):
     )
     mock_qdrant.scroll.side_effect = [_response(503), _response(503)]
 
-    # Backend unavailable: the ordered lookup and one plain scan attempt
-    # fail, so there is no predecessor (as a failed scan always meant).
+    # Backend unavailable: the ordered lookup fails and is not followed by
+    # a full scene scan.  Links are best-effort.
     assert client._find_latest_predecessor("scene_a", 20_000) is None
-    assert mock_qdrant.scroll.call_count == 2
+    assert mock_qdrant.scroll.call_count == 1
     assert client._ordered_predecessor_lookup is True
     mock_qdrant.scroll.side_effect = [([_stored_point("p", 1)], None)]
     assert client._find_latest_predecessor("scene_a", 20_000) == "p"
@@ -585,11 +585,10 @@ def test_unavailable_backend_means_no_links_and_keeps_the_fast_lookups(mock_qdra
 
     by_id = {p.id: p.payload for p in mock_qdrant.upsert.call_args.kwargs["points"]}
     assert [by_id[i]["prev_state_id"] for i in ids] == [None, None]
-    # One batched attempt, then one lookup per scene (each with its own
-    # retry budget, as before the batched lookup existed) followed by a
-    # single attempt at the plain scan.
+    # One batched attempt.  A transient failure does not cascade into one
+    # lookup and one scene scan per scene.
     assert mock_qdrant.query_batch_points.call_count == 1
-    assert mock_qdrant.scroll.call_count == 4
+    assert mock_qdrant.scroll.call_count == 0
     assert client._batched_predecessor_lookup is True
     assert client._ordered_predecessor_lookup is True
 

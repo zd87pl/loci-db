@@ -207,7 +207,9 @@ class TestQueryStats:
             },
         )
         stats = client.last_query_stats
-        assert stats.hilbert_ids_in_filter > 0
+        # The in-process box filter is the exact x/y/z range; Hilbert ids
+        # are no longer enumerated into the filter.
+        assert stats.hilbert_ids_in_filter == 0
 
     def test_stats_decay_disabled(self, client):
         client.insert(_make_state())

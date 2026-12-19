@@ -156,4 +156,6 @@ class TestAdaptiveEnabled:
             )
 
         payload_filter = search_mock.call_args.kwargs["payload_filter"]
-        assert "hilbert_r8" in payload_filter
+        # The in-process box filter is the exact range; Hilbert ids are not enumerated.
+        assert not any(str(key).startswith("hilbert_r") for key in payload_filter)
+        assert payload_filter["x"] == {"gte": 0.49, "lte": 0.51}

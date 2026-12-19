@@ -535,7 +535,7 @@ async def test_reader_client_sees_collections_created_by_another_writer(
 async def test_missing_summary_collection_reprobed_until_it_appears(
     async_client, mock_async_qdrant
 ):
-    """A 404 is never cached — the summary can appear later (another writer)."""
+    """A 404 is cached briefly; once that cache expires the summary is probed again."""
     await async_client.insert(_make_state())  # data ready; summary probe 404s
     await async_client.query(vector=[1.0, 2.0, 3.0, 4.0])
     searched = {c.kwargs["collection_name"] for c in mock_async_qdrant.query_points.call_args_list}
@@ -543,6 +543,7 @@ async def test_missing_summary_collection_reprobed_until_it_appears(
 
     mock_async_qdrant.get_collection = AsyncMock(return_value=MagicMock())
     mock_async_qdrant.query_points.reset_mock()
+    async_client._collection_absent.clear()
     await async_client.query(vector=[1.0, 2.0, 3.0, 4.0])
     searched = {c.kwargs["collection_name"] for c in mock_async_qdrant.query_points.call_args_list}
     assert searched == {"loci_data", "loci_summary"}

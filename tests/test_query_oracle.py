@@ -334,9 +334,14 @@ def _expect(harness: _Harness, query: _Query, now_ms: int | None) -> _Expectatio
             if not (_ref_matches(point.payload, query) and low <= ts <= high):
                 continue
             score = _ref_score(harness.distance, query.vector, point.vector)
-            similarity = 1.0 / (1.0 - score) if harness.distance == "euclidean" else score
             age = max(0, now - ts)
-            decayed = similarity * math.exp(max(-lam * age, -700.0))
+            factor = math.exp(max(-lam * age, -700.0))
+            if harness.distance == "euclidean":
+                decayed = (1.0 / (1.0 - score)) * factor
+            elif score < 0.0:
+                decayed = score / factor
+            else:
+                decayed = score * factor
             candidates.append(_RefHit(score, decayed, point))
         candidates.sort(key=lambda hit: hit.score, reverse=True)
         expectation.matches.update({hit.stored.id: hit for hit in candidates})

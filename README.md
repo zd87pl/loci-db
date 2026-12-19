@@ -4,7 +4,8 @@
 
 <p align="center">
   <b>Spatial-temporal memory for Physical AI.</b><br>
-  Robots, drones, wearables and world models remember <i>what</i> they saw, <i>where</i> and <i>when</i>, and notice what's new.
+  Robots, drones, wearables and world models remember <i>what</i> they saw, <i>where</i> and <i>when</i>, and notice what's new.<br>
+  A Python library (<code>pip install loci-stdb</code>) that runs in-process with no server, or on Qdrant for persistence.
 </p>
 
 <p align="center">
@@ -20,6 +21,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="#why-not-qdrant-pgvector-or-sqlite-vec">Comparison</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#locus-hardware-co-processor-esp32-p4--esp32-s3">LOCUS</a> ·
   <a href="#demos-you-can-run-today">Demos</a> ·
@@ -29,83 +31,6 @@
   <a href="#faq">FAQ</a> ·
   <a href="ROADMAP.md">Roadmap</a>
 </p>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/assets/loci-demo.gif" alt="A simulated warehouse robot builds spatial memory while it patrols, then answers place-and-time and similarity queries" width="100%">
-  <br>
-  <sub>A warehouse robot builds memory as it patrols, then answers <i>"what happened in this aisle?"</i> and <i>"where have I seen this before?"</i> Runs locally in about 30 seconds: <a href="#demos-you-can-run-today">run the demo</a>.</sub>
-</p>
-
----
-
-## In one minute
-
-Physical AI fails when it forgets. A robot that cannot recall where it last saw the pallet, a drone that cannot tell what changed since yesterday, a person who cannot see where the keys went: each needs a memory of **what** was perceived, **where**, and **when**. Vector databases store the *what*. LOCI stores all three, indexes them together, and answers the questions embodied systems actually ask.
-
-LOCI is four things that fit together:
-
-1. **A library.** `pip install loci-stdb` gives any embedding an address in space and time, with one query that combines *similarity*, *where* and *when*, plus a calibrated **"is this new?"** score. In-process by default; [Qdrant](https://qdrant.tech) when you need persistence and scale.
-2. **A working assistant.** Point a camera around a room and ask out loud *"where did I leave my cup?"* The answer comes from the memory, not from guessing: *"Your cup was last seen in the center, in the middle area. That was 3 hours ago. It's to the left of the scissors."*
-3. **A wearable thin client.** An ESP32-P4 board with a camera and a speaker runs that assistant as a pendant prototype, keeps working from a microSD card when the network is gone, and reaches its host through a Cloudflare Tunnel.
-4. **LOCUS, an on-robot co-processor.** The same spatial-temporal idea, compiled onto an ESP32-P4 or ESP32-S3 that sits next to a Pi or Jetson: box queries, novelty, durable stop zones, and a reflex path that can hold an e-stop even if the host Linux hangs. Firmware, host tools and measured board numbers live in [`firmware/locus-fw/`](firmware/locus-fw/).
-
-No cloud account is required to try the library, the demos, or the pendant. Camera frames never leave your LAN unless you choose to publish the host.
-
-## Why LOCI?
-
-| The question | The LOCI call |
-|:--|:--|
-| *"Where did I last see the red toolbox?"* | `query(vector)` returns the matching memory with its `(x, y, z, t)` |
-| *"What happened in aisle 3 in the last 10 minutes?"* | `query(vector, spatial_bounds=..., time_window_ms=...)` |
-| *"Is what I'm about to see new?"* | `predict_and_retrieve(...)`, which returns a **novelty score** in `[0, 1]` |
-| *"How did I get here?"* | `get_trajectory(...)` / `get_causal_context(...)` |
-
-|  | Plain vector DB | LLM agent memory | **LOCI** | LOCI Cloud |
-|:--|:--|:--|:--|:--|
-| Built for | any embedding | chat and text facts | **sensor and world-model embeddings in space and time** | the same, shared by devices and fleets |
-| `(x, y, z, t)` as a first-class index | payload filters you wire up yourself | not applicable | **Hilbert-bucketed 4D address** | yes, the same address |
-| Space + time + similarity in one call | DIY | not applicable | **one `query(...)`** | yes, same results |
-| "Is this new?" | not built in | not built in | **calibrated novelty score** | yes, the same score |
-| Trajectories and causal links | not built in | not built in | **built in** | yes |
-| Memory that ages gracefully | TTL / delete | varies | **episodic → summary consolidation, bounded storage** | yes, the same summaries |
-| Infra needed to try it | a server | varies | **none** (in-process), or Qdrant for production | a project key |
-
-The LOCI Cloud column covers what `LociClient` cloud mode does against the managed service ([cloud/workers](cloud/workers/README.md)). "Yes" means a shared conformance suite runs the same golden cases through the library and the service in CI. What comes next (robot clients, scale, fleets) is in [docs/CLOUD_PLATFORM_DESIGN.md](docs/CLOUD_PLATFORM_DESIGN.md) §11.
-
-## Architecture
-
-The stack is one memory model at four distances from the robot:
-
-```mermaid
-flowchart TB
-  subgraph apps ["Applications"]
-    LIB["Python library<br/>LocalLociClient / LociClient"]
-    MCP["MCP server<br/>remember · recall · novelty"]
-    DEMOS["Demos<br/>warehouse · room · handheld · pendant"]
-  end
-  subgraph cloud ["LOCI Cloud"]
-    CF["Cloudflare Workers + Durable Objects<br/>one space per tenant"]
-  end
-  subgraph edge ["On the robot / on the body"]
-    PENDANT["ESP32 thin clients<br/>P4 / S3 / CAM: camera, voice, SD"]
-    LOCUS["LOCUS co-processor<br/>ESP32-P4 / ESP32-S3<br/>PT-ISA v0.1"]
-  end
-  LIB --> CF
-  MCP --> LIB
-  DEMOS --> LIB
-  PENDANT -->|"HTTPS frames, answers, device token"| DEMOS
-  PENDANT -->|"cloud mode"| CF
-  LOCUS -->|"UART / USB Serial: REMEMBER, RECALL, NOVELTY, POSE"| DEMOS
-```
-
-| Layer | What it is | Where it lives |
-|:--|:--|:--|
-| **LOCI DB core** | 4D `(x, y, z, t)` memory: insert, box/time/label query, novelty, trajectories, consolidation. In-process `MemoryStore` or Qdrant. | [`loci/`](loci/), [`loci-core/`](loci-core/) |
-| **LOCI Cloud** | Same client API on Cloudflare Workers, D1 and one Durable Object per space. | [`cloud/workers/`](cloud/workers/) |
-| **ESP32 thin clients** | Camera boards that stream frames to a host (or run cloud mode) and keep a microSD backlog offline. | [`firmware/esp32-p4-client/`](firmware/esp32-p4-client/), [`firmware/esp32-s3-client/`](firmware/esp32-s3-client/), [`firmware/esp32-cam-client/`](firmware/esp32-cam-client/) |
-| **LOCUS** | Perception Tensor co-processor: on-device spatial memory, novelty, persistence, reflex/e-stop. | [`firmware/locus-fw/`](firmware/locus-fw/) |
-
-The library is the source of truth for the `(x, y, z, t)` address. LOCUS reimplements the same operations on the MCU (`remember`, `recall`, `novelty`, `trajectory`, `memory_stats`) over a packed 256-byte record and a binary PT-ISA link, so a robot can keep a local memory even when the host is busy or unreachable.
 
 ## Quick start
 
@@ -147,7 +72,99 @@ Next steps:
   3. Scale out:       swap LocalLociClient for LociClient (Qdrant)
 ```
 
-Timings vary slightly by machine; pass `loci demo --json` for structured JSON output.
+Timings vary slightly by machine; pass `loci demo --json` for structured JSON output. The Python API is shown in [Use it from Python](#use-it-from-python).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/unitree_g1_loci_demo.png" alt="Unitree G1 humanoid in a sunlit loft: VLM-Only on the left still searching, LOCI + VLM on the right standing at the desk where it recalled the mug, with glowing cyan LOCI memory nodes" width="100%">
+  <br>
+  <sub><b>Unitree G1 humanoid, "Where is the mug?"</b> (<a href="examples/humanoid_mug_demo/">examples/humanoid_mug_demo/</a>, Blender 5.3.1 PBR). Left: the VLM-Only humanoid is still searching rooms. Right: LOCI + VLM recalled where the mug was and walked straight to the desk; the cyan nodes and trails are LOCI memory. In this run (Kitchen Island &rarr; Home Office) LOCI + VLM used <b>2 vs. 33</b> VLM calls (93.94% fewer) and <b>6 vs. 33</b> navigation steps (81.82% fewer). Across the 12-trial all-pairs suite: <b>12/12</b> recall, 89.74% fewer VLM calls, and 0.086 ms median LOCI query latency (<code>loci-stdb</code> 0.4.0, real Rust Hilbert core). VLM latency and cost are modeled, and observation descriptors are deterministic, so the demo reproduces offline without API keys.</sub>
+</p>
+
+---
+
+## In one minute
+
+Physical AI fails when it forgets. A robot that cannot recall where it last saw the pallet, a drone that cannot tell what changed since yesterday, a person who cannot see where the keys went: each needs a memory of **what** was perceived, **where**, and **when**. Vector databases store the *what*. LOCI stores all three, indexes them together, and answers the questions embodied systems actually ask.
+
+LOCI is four things that fit together:
+
+1. **A library.** `pip install loci-stdb` gives any embedding an address in space and time, with one query that combines *similarity*, *where* and *when*, plus a calibrated **"is this new?"** score. In-process by default; [Qdrant](https://qdrant.tech) when you need persistence and scale.
+2. **A working assistant.** Point a camera around a room and ask out loud *"where did I leave my cup?"* The answer comes from the memory, not from guessing: *"Your cup was last seen in the center, in the middle area. That was 3 hours ago. It's to the left of the scissors."*
+3. **A wearable thin client.** An ESP32-P4 board with a camera and a speaker runs that assistant as a pendant prototype, keeps working from a microSD card when the network is gone, and reaches its host through a Cloudflare Tunnel.
+4. **LOCUS, an on-robot co-processor.** The same spatial-temporal idea, compiled onto an ESP32-P4 or ESP32-S3 that sits next to a Pi or Jetson: box queries, novelty, durable stop zones, and a reflex path that can hold an e-stop even if the host Linux hangs. Firmware, host tools and measured board numbers live in [`firmware/locus-fw/`](firmware/locus-fw/).
+
+No cloud account is required to try the library, the demos, or the pendant. Camera frames never leave your LAN unless you choose to publish the host.
+
+## Why LOCI?
+
+| The question | The LOCI call |
+|:--|:--|
+| *"Where did I last see the red toolbox?"* | `query(vector)` returns the matching memory with its `(x, y, z, t)` |
+| *"What happened in aisle 3 in the last 10 minutes?"* | `query(vector, spatial_bounds=..., time_window_ms=...)` |
+| *"Is what I'm about to see new?"* | `predict_and_retrieve(...)`, which returns a **novelty score** in `[0, 1]` |
+| *"How did I get here?"* | `get_trajectory(...)` / `get_causal_context(...)` |
+
+|  | Plain vector DB | LLM agent memory | **LOCI** | LOCI Cloud |
+|:--|:--|:--|:--|:--|
+| Built for | any embedding | chat and text facts | **sensor and world-model embeddings in space and time** | the same, shared by devices and fleets |
+| `(x, y, z, t)` as a first-class index | payload filters you wire up yourself | not applicable | **Hilbert-bucketed 4D address** | yes, the same address |
+| Space + time + similarity in one call | DIY | not applicable | **one `query(...)`** | yes, same results |
+| "Is this new?" | not built in | not built in | **calibrated novelty score** | yes, the same score |
+| Trajectories and causal links | not built in | not built in | **built in** | yes |
+| Memory that ages gracefully | TTL / delete | varies | **episodic → summary consolidation, bounded storage** | yes, the same summaries |
+| Infra needed to try it | a server | varies | **none** (in-process), or Qdrant for production | a project key |
+
+The LOCI Cloud column covers what `LociClient` cloud mode does against the managed service ([cloud/workers](cloud/workers/README.md)). "Yes" means a shared conformance suite runs the same golden cases through the library and the service in CI. What comes next (robot clients, scale, fleets) is in [docs/CLOUD_PLATFORM_DESIGN.md](docs/CLOUD_PLATFORM_DESIGN.md) §11.
+
+### Why not Qdrant, pgvector, or sqlite-vec?
+
+They solve a different problem, and LOCI can sit on top of one of them. Qdrant, pgvector and sqlite-vec find the vectors most similar to a query vector, and each lets you attach metadata filters. LOCI uses Qdrant as its persistent backend (and its own in-process `MemoryStore` otherwise), so it is not trying to beat them at nearest-neighbour search.
+
+What LOCI adds is the part you would otherwise write and maintain yourself:
+
+- **A 4D address on every record.** `(x, y, z, t)` is encoded on a multi-resolution 4D Hilbert curve. A bounding box plus a time window becomes one filtered query together with similarity, and an exact geometric check removes boundary false positives without dropping true hits (see [How it works](#how-it-works)).
+- **Predict-then-retrieve novelty.** `predict_and_retrieve(...)` takes your world model's prediction, looks for analogs near the current position, and returns a novelty score in `[0, 1]`. The simulator demos below use that score to decide when a view is worth a VLM call.
+- **Memory that ages instead of growing.** With a `ConsolidationPolicy`, old episodes are folded into per-scene summaries rather than deleted, in a fixed pair of collections.
+- **Trajectories and causal context.** `get_trajectory(...)` and `get_causal_context(...)` walk the observations around a memory in time.
+
+If you only need similarity search, use a vector database directly. LOCI is for when the question also has a *where*, a *when*, or an *is this new?*.
+
+## Architecture
+
+The stack is one memory model at four distances from the robot:
+
+```mermaid
+flowchart TB
+  subgraph apps ["Applications"]
+    LIB["Python library<br/>LocalLociClient / LociClient"]
+    MCP["MCP server<br/>remember · recall · novelty"]
+    DEMOS["Demos<br/>warehouse · room · handheld · pendant"]
+  end
+  subgraph cloud ["LOCI Cloud"]
+    CF["Cloudflare Workers + Durable Objects<br/>one space per tenant"]
+  end
+  subgraph edge ["On the robot / on the body"]
+    PENDANT["ESP32 thin clients<br/>P4 / S3 / CAM: camera, voice, SD"]
+    LOCUS["LOCUS co-processor<br/>ESP32-P4 / ESP32-S3<br/>PT-ISA v0.1"]
+  end
+  LIB --> CF
+  MCP --> LIB
+  DEMOS --> LIB
+  PENDANT -->|"HTTPS frames, answers, device token"| DEMOS
+  PENDANT -->|"cloud mode"| CF
+  LOCUS -->|"UART / USB Serial: REMEMBER, RECALL, NOVELTY, POSE"| DEMOS
+```
+
+| Layer | What it is | Where it lives |
+|:--|:--|:--|
+| **LOCI DB core** | 4D `(x, y, z, t)` memory: insert, box/time/label query, novelty, trajectories, consolidation. In-process `MemoryStore` or Qdrant. | [`loci/`](loci/), [`loci-core/`](loci-core/) |
+| **LOCI Cloud** | Same client API on Cloudflare Workers, D1 and one Durable Object per space. | [`cloud/workers/`](cloud/workers/) |
+| **ESP32 thin clients** | Camera boards that stream frames to a host (or run cloud mode) and keep a microSD backlog offline. | [`firmware/esp32-p4-client/`](firmware/esp32-p4-client/), [`firmware/esp32-s3-client/`](firmware/esp32-s3-client/), [`firmware/esp32-cam-client/`](firmware/esp32-cam-client/) |
+| **LOCUS** | Perception Tensor co-processor: on-device spatial memory, novelty, persistence, reflex/e-stop. | [`firmware/locus-fw/`](firmware/locus-fw/) |
+
+The library is the source of truth for the `(x, y, z, t)` address. LOCUS reimplements the same operations on the MCU (`remember`, `recall`, `novelty`, `trajectory`, `memory_stats`) over a packed 256-byte record and a binary PT-ISA link, so a robot can keep a local memory even when the host is busy or unreachable.
+
+## Use it from Python
 
 ```python
 import time
@@ -198,12 +215,6 @@ make test      # C unit tests + Python end-to-end against the simulator
 
 ## Demos you can run today
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/unitree_g1_loci_demo.png" alt="Unitree G1 humanoid in a sunlit loft: VLM-Only on the left still searching, LOCI + VLM on the right standing at the desk where it recalled the mug, with glowing cyan LOCI memory nodes" width="100%">
-  <br>
-  <sub><b>Unitree G1 humanoid, "Where is the mug?"</b> (<a href="examples/humanoid_mug_demo/">examples/humanoid_mug_demo/</a>, Blender 5.3.1 PBR). Left: the VLM-Only humanoid is still searching rooms. Right: LOCI + VLM recalled where the mug was and walked straight to the desk; the cyan nodes and trails are LOCI memory. In this run (Kitchen Island &rarr; Home Office) LOCI + VLM used <b>2 vs. 33</b> VLM calls (93.94% fewer) and <b>6 vs. 33</b> navigation steps (81.82% fewer). Across the 12-trial all-pairs suite: <b>12/12</b> recall, 89.74% fewer VLM calls, and 0.086 ms median LOCI query latency (<code>loci-stdb</code> 0.4.0, real Rust Hilbert core). VLM latency and cost are modeled, and observation descriptors are deterministic, so the demo reproduces offline without API keys.</sub>
-</p>
-
 ### Robotics and simulator demos
 
 | Demo | What it shows | Result |
@@ -213,7 +224,43 @@ make test      # C unit tests + Python end-to-end against the simulator
 | **AI2-THOR 3D indoor patrol and 4D recall** ([`examples/ai2thor_benchmark/`](examples/ai2thor_benchmark/)) | A robot patrols a photorealistic AI2-THOR kitchen (`FloorPlan1`), flags what changed between passes, and returns to where it saw objects. | 65.0% fewer VLM calls; 1.000 change F1; 100% label-free 4D recall; 0.32 ms mean retrieval |
 | **MuJoCo 4-room exploration and target search** ([`examples/mujoco_benchmark/`](examples/mujoco_benchmark/)) | A MuJoCo robot explores four rooms and searches for a target, with and without LOCI memory (MuJoCo 4.2.0). | 18.40% vs. 9.62% exploration coverage; 30.0% vs. 12.0% target-search success; 84.85% fewer VLM calls on repeat passes; 0.078 ms mean retrieval |
 
+<p align="center">
+<img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/walking_fitness_convergence.png" alt="Walking quadruped LOCI-fitness RL convergence over 8 seeds: goal solve rate 23.8% baseline vs 96.2% with LOCI novelty" width="100%"><br>
+<sub><b>Walking quadruped, LOCI-fitness RL</b> (<a href="examples/walking_fitness_demo/">examples/walking_fitness_demo/</a>). Same pure-NumPy PPO trainer, 8 seeds &times; 320 episodes, in a MuJoCo 4-room maze. Adding LOCI novelty as an intrinsic reward (<code>r = task + &beta; &middot; novelty</code>) raised the final goal solve rate from 23.75% to 96.25% and room coverage from 58.0% to 98.3%. Shaded bands are &plusmn;1 std across seeds; the baseline std is large (0.41) because 6 of 8 baseline seeds never solved the task.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/walking_fitness_keyframe.png" alt="MuJoCo quadruped mid-stride between room 3 and room 4, with a glowing goal marker" width="100%"><br>
+<sub><b>The quadruped in the maze</b>, mid-stride from room 3 to room 4. The LOCI-fitness policy reached the goal in 54.4 steps on average, vs. 104.9 for the baseline (episodes are capped at 120 steps).</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/ai2thor_loci_keyframe.png" alt="AI2-THOR FloorPlan1 kitchen on a mutation patrol: change detected banner, top-down patrol map, and LOCI novelty trace" width="100%"><br>
+<sub><b>AI2-THOR patrol and change detection</b> (<a href="examples/ai2thor_benchmark/">examples/ai2thor_benchmark/</a>, <code>FloorPlan1</code>, AI2-THOR 5.0.0). On repeat passes, views that LOCI scores as familiar skip the oracle VLM; novelty spikes trigger it and flag what changed. 21 vs. 60 VLM/oracle calls (65.0% fewer), change F1 1.00.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/mujoco_loci_keyframe.png" alt="MuJoCo four-room arena, split screen: baseline always calls the VLM, LOCI calls it only on novelty spikes" width="100%"><br>
+<sub><b>MuJoCo 4-room patrol</b> (<a href="examples/mujoco_benchmark/">examples/mujoco_benchmark/</a>, MuJoCo 4.2.0). Left: the baseline calls the simulated VLM at every step. Right: LOCI calls it only when novelty crosses the threshold. On repeat passes (2 and 3), 20 vs. 132 calls (84.85% fewer).</sub>
+    </td>
+  </tr>
+</table>
+
+**How to read these numbers.** All four demos ran `loci-stdb` 0.4.0 on the in-process `LocalLociClient`, in simulation. They measure LOCI's memory and novelty gating, not perception:
+
+- **Descriptors are deterministic, not learned vision models.** The Unitree demo uses seeded 128-d scene-feature vectors, AI2-THOR uses NumPy/OpenCV colour and gradient descriptors, MuJoCo uses a 96-d visual + lidar embedding, and the quadruped uses a 32-d vector built from its sensors. Results show what the memory layer does given a usable descriptor; they are not end-to-end perception results.
+- **"VLM calls" are calls to a stand-in.** No live VLM API is called. In the Unitree demo, latency and cost are modeled at 1.2 s and $0.004 per call; the MuJoCo patrol uses MuJoCo's line-of-sight `visible_objects()` as the oracle; AI2-THOR gates an oracle the same way. Call counts are measured; seconds and dollars saved are modeled.
+- **Small samples.** The Unitree suite has 12 trials, the quadruped 8 seeds, and the MuJoCo RL benchmark 5 seeds. Each demo's README and `output/benchmark_results.json` has the full configuration, per-seed results and reproduction commands.
+
 The other demos:
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/assets/loci-demo.gif" alt="A simulated warehouse robot builds spatial memory while it patrols, then answers place-and-time and similarity queries" width="100%">
+  <br>
+  <sub>A warehouse robot builds memory as it patrols, then answers <i>"what happened in this aisle?"</i> and <i>"where have I seen this before?"</i> Runs locally in about 30 seconds; see <a href="#demos-you-can-run-today">Demos</a>.</sub>
+</p>
 
 | | What it shows | Run it |
 |:--|:--|:--|

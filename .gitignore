@@ -44,3 +44,17 @@ loci-core/target/
 
 # public root certificate appended to the ESP32 firmwares' CA bundle (not a key)
 !firmware/common/certs/extra_roots.pem
+
+# LOCUS ESP32 firmware (firmware/locus-fw). Nested .gitignore covers the same
+# paths; these keep a root `git status` clean if that file is ever skipped.
+firmware/locus-fw/sdkconfig
+firmware/locus-fw/sdkconfig.old
+firmware/locus-fw/backup/
+firmware/locus-fw/managed_components/
+firmware/locus-fw/dependencies.lock
+firmware/locus-fw/build-bench/
+firmware/locus-fw/build-bench.cfg
+firmware/locus-fw/build-s3/
+firmware/locus-fw/build-s3-bench/
+firmware/locus-fw/sim/*.o
+firmware/locus-fw/sim/*.dSYM/

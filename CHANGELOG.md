@@ -6,7 +6,7 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
-## [0.4.0] — Unreleased
+## [0.4.0] — 2026-12-19
 
 ### Changed — BREAKING
 - **Storage layout: bounded two-collection design** (RFC-0001 P1). Each

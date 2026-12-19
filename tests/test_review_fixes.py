@@ -41,7 +41,12 @@ def test_positive_cosine_decay_keeps_the_documented_product() -> None:
 
 def test_nan_helpers_do_not_expand_to_the_full_range() -> None:
     nan = float("nan")
-    assert box_fraction(SpatialBounds(x_min=nan, x_max=nan, y_min=0.0, y_max=1.0, z_min=0.0, z_max=1.0)) == 0.0
+    assert (
+        box_fraction(
+            SpatialBounds(x_min=nan, x_max=nan, y_min=0.0, y_max=1.0, z_min=0.0, z_max=1.0)
+        )
+        == 0.0
+    )
     index = HilbertIndex(resolutions=[4])
     bounds = SpatialBounds(x_min=nan, x_max=0.5, y_min=0.0, y_max=1.0, z_min=0.0, z_max=1.0)
     assert index.cover_is_empty(bounds) is True
@@ -54,7 +59,10 @@ def test_nan_helpers_do_not_expand_to_the_full_range() -> None:
 def test_nan_fails_range_predicates() -> None:
     nan = float("nan")
     assert _matches({"x": nan}, {"x": {"gte": 0.0, "lte": 1.0}}) is False
-    assert exact_payload_match({"confidence": nan, "x": 0.5, "y": 0.5, "z": 0.5}, min_confidence=0.2) is False
+    assert (
+        exact_payload_match({"confidence": nan, "x": 0.5, "y": 0.5, "z": 0.5}, min_confidence=0.2)
+        is False
+    )
 
 
 def test_conjoin_keeps_an_explicit_none() -> None:
@@ -115,11 +123,20 @@ def test_morton_cover_contains_every_in_box_key() -> None:
 def test_local_spatial_query_does_not_enumerate_hilbert_ids() -> None:
     client = LocalLociClient(vector_size=4, decay_lambda=0.0)
     client.insert(
-        WorldState(x=0.5, y=0.5, z=0.5, timestamp_ms=1000, vector=[1.0, 0.0, 0.0, 0.0], scene_id="a")
+        WorldState(
+            x=0.5, y=0.5, z=0.5, timestamp_ms=1000, vector=[1.0, 0.0, 0.0, 0.0], scene_id="a"
+        )
     )
     hits = client.query(
         vector=[1.0, 0.0, 0.0, 0.0],
-        spatial_bounds={"x_min": 0.4, "x_max": 0.6, "y_min": 0.4, "y_max": 0.6, "z_min": 0.0, "z_max": 1.0},
+        spatial_bounds={
+            "x_min": 0.4,
+            "x_max": 0.6,
+            "y_min": 0.4,
+            "y_max": 0.6,
+            "z_min": 0.0,
+            "z_max": 1.0,
+        },
         limit=5,
     )
     assert hits
@@ -131,8 +148,12 @@ def test_local_batch_links_are_written_with_the_upsert() -> None:
     client = LocalLociClient(vector_size=4, decay_lambda=0.0)
     ids = client.insert_batch(
         [
-            WorldState(x=0.1, y=0.1, z=0.1, timestamp_ms=1000, vector=[1.0, 0.0, 0.0, 0.0], scene_id="a"),
-            WorldState(x=0.2, y=0.2, z=0.2, timestamp_ms=2000, vector=[1.0, 0.0, 0.0, 0.0], scene_id="a"),
+            WorldState(
+                x=0.1, y=0.1, z=0.1, timestamp_ms=1000, vector=[1.0, 0.0, 0.0, 0.0], scene_id="a"
+            ),
+            WorldState(
+                x=0.2, y=0.2, z=0.2, timestamp_ms=2000, vector=[1.0, 0.0, 0.0, 0.0], scene_id="a"
+            ),
         ]
     )
     first = client.store.retrieve("loci_data", [ids[0]])[0]

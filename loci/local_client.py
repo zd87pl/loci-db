@@ -853,7 +853,9 @@ class LocalLociClient:
             _payload_to_state(hit["payload"], hit["id"], hit["vector"])
             for hit in [*existing, *raw_hits]
         ]
-        seed = min(epoch_id(hit["payload"]["timestamp_ms"], self._epoch_size_ms) for hit in raw_hits)
+        seed = min(
+            epoch_id(hit["payload"]["timestamp_ms"], self._epoch_size_ms) for hit in raw_hits
+        )
         summaries = consolidate_states(combined, policy, seed=seed)
         if summaries:
             self._ensure_summary_collection()

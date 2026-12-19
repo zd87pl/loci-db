@@ -10,6 +10,7 @@ t-normalisation — never a collection.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
 import threading
@@ -180,10 +181,8 @@ class AsyncLociClient:
         self._point_count_gen: dict[str, int] = {}
         self._qdrant_lock = threading.Lock()
         self._qdrant_inherited_all: list[AsyncQdrantClient] = []
-        try:
+        with contextlib.suppress(AttributeError, RuntimeError):
             os.register_at_fork(after_in_child=self._replace_qdrant_lock)
-        except (AttributeError, RuntimeError):
-            pass
         # Frontier of time this client has inserted; maintenance clocks off
         # max(wall clock, frontier) so future-dated streams still age out.
         self._newest_timestamp_ms = 0
@@ -830,8 +829,8 @@ class AsyncLociClient:
             all_results.extend(outcome)
 
         if spatial_bounds is not None or time_window_ms is not None or min_confidence is not None:
-            exact_spatial = spatial_bounds
-            if spatial_bounds is not None and not isinstance(spatial_bounds, SpatialBounds):
+            exact_spatial: SpatialBounds | dict[str, Any] | None = spatial_bounds
+            if isinstance(spatial_bounds, dict):
                 exact_spatial = SpatialBounds.from_dict(spatial_bounds)
             all_results = [
                 r

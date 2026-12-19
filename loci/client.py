@@ -9,6 +9,7 @@ t-normalisation — never a collection.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import threading
@@ -229,10 +230,8 @@ class LociClient:
         self._point_count_lock = threading.Lock()
         self._qdrant_lock = threading.Lock()
         self._qdrant_inherited_all: list[QdrantClient] = []
-        try:
+        with contextlib.suppress(AttributeError, RuntimeError):
             os.register_at_fork(after_in_child=self._replace_qdrant_lock)
-        except (AttributeError, RuntimeError):
-            pass
         # Frontier of time this client has inserted; maintenance clocks off
         # max(wall clock, frontier) so future-dated streams still age out.
         self._newest_timestamp_ms = 0
@@ -617,7 +616,9 @@ class LociClient:
         # that does not fit is split into chunks; links that cross a chunk
         # are patched afterwards, once every point exists.
         stored_links: list[tuple[str, str]] = []
-        for chunk in _links.chunk_points_for_request(points, extra_per_point=_links._FOLDED_LINK_BYTES):
+        for chunk in _links.chunk_points_for_request(
+            points, extra_per_point=_links._FOLDED_LINK_BYTES
+        ):
             folded: list = []
             links = _links.fold_batch_links(chunk, undo=folded)
             if folded and not _links.request_fits(chunk, extra_per_point=_links._FOLDED_LINK_BYTES):
@@ -1502,7 +1503,9 @@ class LociClient:
                     self._consolidate_coarse(coarse, by_coarse[coarse], policy)
                 except Exception:
                     failed = True
-                    logger.warning("Consolidation failed for coarse group %d", coarse, exc_info=True)
+                    logger.warning(
+                        "Consolidation failed for coarse group %d", coarse, exc_info=True
+                    )
             if not failed:
                 self._consolidation_checked_cutoff = cutoff_ms
                 self._min_inserted_since_check = float("inf")

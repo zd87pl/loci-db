@@ -355,16 +355,9 @@ class _NumPlan:
         if self.never:
             mask = np.zeros(len(values), dtype=bool)
         else:
-            scratch: np.ndarray | None = None
             for op, bound in self.ops:
-                if mask is None:
-                    mask = np.empty(len(values), dtype=bool)
-                    op(values, bound, out=mask)
-                else:
-                    if scratch is None:
-                        scratch = np.empty(len(values), dtype=bool)
-                    op(values, bound, out=scratch)
-                    np.logical_and(mask, scratch, out=mask)
+                part = op(values, bound)
+                mask = part if mask is None else mask & part
             if self.any is not None:
                 part = _isin_sorted(values, self.any)
                 if mask is None:
@@ -706,7 +699,9 @@ def _merge_sorted(
     return keys[order], rows[order]
 
 
-def _range_rows(keys: np.ndarray, rows: np.ndarray, lows: np.ndarray, highs: np.ndarray) -> np.ndarray:
+def _range_rows(
+    keys: np.ndarray, rows: np.ndarray, lows: np.ndarray, highs: np.ndarray
+) -> np.ndarray:
     """Rows of one sorted run whose key lies in any ``[lows[i], highs[i]]``."""
     if len(keys) == 0 or len(lows) == 0:
         return np.empty(0, dtype=np.int64)
@@ -793,7 +788,9 @@ class _SortedRun:
         moved = np.fromiter(self.dirty, dtype=np.int64, count=len(self.dirty))
         return np.concatenate([moved, tail])
 
-    def _strip(self, keys: np.ndarray, rows: np.ndarray, doomed: list[int]) -> tuple[np.ndarray, np.ndarray]:
+    def _strip(
+        self, keys: np.ndarray, rows: np.ndarray, doomed: list[int]
+    ) -> tuple[np.ndarray, np.ndarray]:
         if not doomed or len(rows) == 0:
             return keys, rows
         width = max(self.built_n, max(doomed) + 1)
@@ -924,7 +921,9 @@ def _morton_cover(qlo: list[int], qhi: list[int]) -> tuple[np.ndarray, np.ndarra
     # and a coarser partial cell would pull in most of the collection.
     shift_floor = 0
     while True:
-        spans = [(hi >> shift_floor) - (lo >> shift_floor) + 1 for lo, hi in zip(qlo, qhi, strict=True)]
+        spans = [
+            (hi >> shift_floor) - (lo >> shift_floor) + 1 for lo, hi in zip(qlo, qhi, strict=True)
+        ]
         if spans[0] * spans[1] * spans[2] <= _MORTON_MAX_CELLS:
             break
         shift_floor += 1
@@ -1664,9 +1663,7 @@ class _Collection:
             # A range that already covers every stored value cannot drop a row.
             # Full-height axes (z in [0, 1]) are the common case on spatial queries.
             plans = [
-                plan
-                for plan in plans
-                if not (type(plan) is _NumPlan and plan.tautological(self.n))
+                plan for plan in plans if not (type(plan) is _NumPlan and plan.tautological(self.n))
             ]
         if not plans and not python_all:
             if not self.dead:

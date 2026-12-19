@@ -67,6 +67,14 @@ research = [
 mcp = [
     "mcp>=1.2,<2",
 ]
+sim = [
+    "mujoco>=3.0",
+    "gymnasium>=0.29",
+    "matplotlib>=3.7",
+    "imageio>=2.31",
+    "imageio-ffmpeg>=0.4",
+    "Pillow>=10.0",
+]
 dev = [
     "pytest>=7.0",
     "pytest-asyncio>=0.21",
@@ -108,6 +116,21 @@ native = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["loci"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+    "venv",
+    ".venv*",
+    ".paperclip",
+    "*.pt",
+    "demo_spatial/*.pt",
+    "dist",
+    "reports",
+    "research_notes",
+    "docs/onepager",
+    "BENCHMARK_RESULTS.md",
+    "benchmarks/results/spatial_scale_final.json",
+]
 
 # uv-specific: resolve the `native` group's loci-core dependency to the local
 # Rust crate instead of PyPI. pip ignores this table; see the comment on the

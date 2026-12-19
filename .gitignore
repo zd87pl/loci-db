@@ -59,5 +59,8 @@ firmware/locus-fw/build-s3-bench/
 firmware/locus-fw/sim/*.o
 firmware/locus-fw/sim/*.dSYM/
 
+# MuJoCo benchmark rendered MP4 video (generated locally)
+examples/mujoco_benchmark/output/*.mp4
+
 # Generated AI2-THOR demo videos
 examples/ai2thor_benchmark/output/*.mp4

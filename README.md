@@ -198,6 +198,23 @@ make test      # C unit tests + Python end-to-end against the simulator
 
 ## Demos you can run today
 
+<p align="center">
+  <img src="docs/images/unitree_g1_loci_demo.png" alt="Unitree G1 humanoid in a sunlit loft: VLM-Only on the left still searching, LOCI + VLM on the right standing at the desk where it recalled the mug, with glowing cyan LOCI memory nodes" width="100%">
+  <br>
+  <sub><b>Unitree G1 humanoid, "Where is the mug?"</b> (<a href="examples/humanoid_mug_demo/">examples/humanoid_mug_demo/</a>, Blender 5.3.1 PBR). Left: the VLM-Only humanoid is still searching rooms. Right: LOCI + VLM recalled where the mug was and walked straight to the desk; the cyan nodes and trails are LOCI memory. In this run (Kitchen Island &rarr; Home Office) LOCI + VLM used <b>2 vs. 33</b> VLM calls (93.94% fewer) and <b>6 vs. 33</b> navigation steps (81.82% fewer). Across the 12-trial all-pairs suite: <b>12/12</b> recall, 89.74% fewer VLM calls, and 0.086 ms median LOCI query latency (<code>loci-stdb</code> 0.4.0, real Rust Hilbert core). VLM latency and cost are modeled, and observation descriptors are deterministic, so the demo reproduces offline without API keys.</sub>
+</p>
+
+### Robotics and simulator demos
+
+| Demo | What it shows | Result |
+|:--|:--|:--|
+| **Unitree G1 humanoid: "Where is the mug?"** ([`examples/humanoid_mug_demo/`](examples/humanoid_mug_demo/)) | A humanoid patrols a four-room loft and remembers where it saw the mug; later the mug has moved, and LOCI tells it where to look instead of re-scanning every room. Rendered in Blender 5.3.1 PBR. | 93.94% fewer VLM calls (2 vs. 33) on the featured run; 12/12 recall across 12 trials; 0.086 ms median LOCI latency |
+| **Walking quadruped: LOCI-fitness RL** ([`examples/walking_fitness_demo/`](examples/walking_fitness_demo/), [PR #99](https://github.com/zd87pl/loci-db/pull/99)) | A MuJoCo quadruped trained with LOCI novelty as an intrinsic fitness signal, compared with the same trainer without it. | 96.25% vs. 23.75% goal solve rate across 8 seeds (+72.50 pp); 0.109 ms mean LOCI latency |
+| **AI2-THOR 3D indoor patrol and 4D recall** ([`examples/ai2thor_benchmark/`](examples/ai2thor_benchmark/)) | A robot patrols a photorealistic AI2-THOR kitchen (`FloorPlan1`), flags what changed between passes, and returns to where it saw objects. | 65.0% fewer VLM calls; 1.000 change F1; 100% label-free 4D recall; 0.32 ms mean retrieval |
+| **MuJoCo 4-room exploration and target search** ([`examples/mujoco_benchmark/`](examples/mujoco_benchmark/)) | A MuJoCo robot explores four rooms and searches for a target, with and without LOCI memory (MuJoCo 4.2.0). | 18.40% vs. 9.62% exploration coverage; 30.0% vs. 12.0% target-search success; 84.85% fewer VLM calls on repeat passes; 0.078 ms mean retrieval |
+
+The other demos:
+
 | | What it shows | Run it |
 |:--|:--|:--|
 | **60-second terminal demo** | 4D spatial-temporal recall, predict-then-retrieve novelty, and temporal diff in ~1 ms with zero extra deps. | `loci demo` (or `loci demo --json`) |

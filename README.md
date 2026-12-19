@@ -112,9 +112,11 @@ The library is the source of truth for the `(x, y, z, t)` address. LOCUS reimple
 No server, no Docker, no GPU:
 
 ```bash
-pip install loci-stdb
+pip install git+https://github.com/zd87pl/loci-db
 loci demo
 ```
+
+PyPI still serves `loci-stdb` 0.3.0, which has no `loci` command, so install from GitHub for now. Once 0.4.0 is published, `pip install loci-stdb` works too.
 
 ```text
 LOCI 60-second local demo (in-memory, zero external services)

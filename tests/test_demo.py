@@ -102,6 +102,9 @@ def test_cli_demo_json_schema_and_invariants(capsys: pytest.CaptureFixture[str])
     assert novelty["added"]["object"] == "red_toolbox"
     assert novelty["added"]["novelty"] > 0.7
     assert novelty["moved"]["object"] == "mug"
+    assert novelty["moved"]["status"] == "MOVED"
+    assert novelty["added"]["status"] == "NEW"
+    assert novelty["familiar"]["status"] == "familiar"
     assert novelty["moved"]["from"] == [0.22, 0.3, 0.45]
     assert novelty["moved"]["to"] == [0.74, 0.62, 0.45]
 
@@ -185,3 +188,14 @@ def test_extra_filter_to_conditions_none_is_lazy() -> None:
     proc = _run_python(code)
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout) is False
+
+
+def test_cli_demo_json_moved_status_matches_text(capsys: pytest.CaptureFixture[str]) -> None:
+    loci_cli.main(["demo"])
+    text = capsys.readouterr().out
+    loci_cli.main(["demo", "--json"])
+    data: dict[str, Any] = json.loads(capsys.readouterr().out)
+
+    mug_lines = [line for line in text.splitlines() if line.strip().startswith("mug ")]
+    assert mug_lines and "MOVED" in mug_lines[0], text
+    assert data["novelty"]["moved"]["status"] == "MOVED"

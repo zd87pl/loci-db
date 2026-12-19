@@ -361,7 +361,8 @@ def run_demo(*, as_json: bool = False) -> dict[str, Any]:
                 "from": mug_old_pos,
                 "to": list(mug_obs.position),
                 "novelty": mug_novelty,
-                "status": "NEW" if mug_novelty >= 0.5 else "familiar",
+                # Matches the text report, which labels the moved mug MOVED.
+                "status": "MOVED" if mug_novelty >= 0.5 else "familiar",
             },
         },
         "diff": diff,

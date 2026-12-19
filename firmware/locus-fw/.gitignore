@@ -1,0 +1,13 @@
+build/
+sdkconfig
+sdkconfig.old
+backup/
+__pycache__/
+sim/*.o
+managed_components/
+dependencies.lock
+build-bench/
+build-bench.cfg
+build-s3/
+build-s3-bench/
+sim/*.dSYM/

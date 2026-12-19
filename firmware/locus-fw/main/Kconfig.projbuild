@@ -1,0 +1,77 @@
+menu "LOCUS"
+
+    config LOCUS_UART_BAUD
+        int "PT-ISA baud rate on UART0 after boot"
+        depends on ESP_CONSOLE_UART
+        default 6000000
+        help
+            UART0 prints the boot log at the console baud rate, then switches to this rate and
+            carries PT-ISA frames only. The Waveshare ESP32-P4-WIFI6 reaches the host through a
+            CH343 USB-UART bridge. Not used when the console is the USB Serial/JTAG port (ESP32-S3):
+            PT-ISA then runs over USB and the line rate does not matter.
+
+    config LOCUS_CAPACITY
+        int "Record capacity (0 = as many as fit in PSRAM)"
+        default 98304 if IDF_TARGET_ESP32P4
+        default 0
+        help
+            98,304 x 256 B = 24 MB of records, for the ESP32-P4's 32 MB PSRAM. 0 sizes the store at
+            boot from the free PSRAM, in steps of 1024 records, after the journal's share
+            (6,144 records on an ESP32-S3 with 2 MB PSRAM).
+
+    config LOCUS_PIN_ESTOP_OUT
+        int "E-stop output GPIO (high = stop)"
+        default 20 if IDF_TARGET_ESP32P4
+        default 4
+        help
+            Wire to the motor driver's e-stop input. ESP32-P4-WIFI6: GPIO20, header pin 35.
+            ESP32-S3: GPIO4 (GPIO19/20 are the USB port there).
+
+    config LOCUS_PIN_TRIGGER_IN
+        int "Hardware trigger input GPIO (rising edge = danger)"
+        default 21 if IDF_TARGET_ESP32P4
+        default 5
+        help
+            Bumper, ToF or event-camera danger line. ESP32-P4-WIFI6: GPIO21, header pin 34.
+            ESP32-S3: GPIO5.
+
+    config LOCUS_PIN_BENCH_OUT
+        int "Benchmark drive GPIO (jumper it to the trigger input)"
+        default 22 if IDF_TARGET_ESP32P4
+        default 6
+        help
+            Bench build only: drives the trigger input over a jumper to time the reflex path.
+            Without the jumper the trigger pin drives itself.
+
+    config LOCUS_BENCH
+        bool "Run the on-device benchmark at boot"
+        default n
+        help
+            Runs main/bench.c once at boot, before the PT-ISA tasks start, and prints the results
+            to the console port. The benchmark's records stay in memory afterwards.
+
+    config LOCUS_PIE_DOT
+        bool "Use the PIE (AI extension) int8 dot product"
+        depends on IDF_TARGET_ESP32P4 && !ESP32P4_SELECTS_REV_LESS_V3
+        default y
+        help
+            Installs main/pt_dot_pie.S as the engine's dot product after it has passed a bit-exact
+            self-test at boot. ESP32-P4 chip revision 3.0 and later only.
+
+    config LOCUS_PERSIST
+        bool "Persist pinned records and reflex rules to flash"
+        depends on !LOCUS_BENCH
+        default y
+        help
+            Journals pinned records, reflex rules and the id counter to the ptjournal partition and
+            restores them at boot (components/pt_core/pt_persist.c). Off in the benchmark build,
+            whose synthetic data pins about one record in a hundred.
+
+    config LOCUS_REFINE_DIV
+        int "PT_REFINE_DIV: box-to-range refinement (1, 2 or 4)"
+        default 1
+        help
+            Passed to pt_core as PT_REFINE_DIV. Larger values mean more, finer key ranges and
+            fewer candidates read from PSRAM.
+
+endmenu

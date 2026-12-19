@@ -1,0 +1,16 @@
+
+# ESP32-S3FH4R2 boards (measured on a Waveshare ESP32-S3-Zero, chip rev v0.2): 4 MB flash and 2 MB
+# quad PSRAM in the package, 240 MHz dual-core Xtensa LX7. The only USB-C port is the chip's own
+# USB Serial/JTAG (GPIO19/20), so the boot log and then the PT-ISA frames go over it (main/main.c).
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_SPIRAM_MODE_QUAD=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+# Records are four 64 B lines and the query gate reads line 0 only: one cache line per gate check.
+CONFIG_ESP32S3_DATA_CACHE_64KB=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
+CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y

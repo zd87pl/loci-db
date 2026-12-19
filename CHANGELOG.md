@@ -34,6 +34,9 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `coarse_time_range()` / `fold_cutoff_ms()` in `loci.temporal.consolidation`.
 
 ### Added
+- **LOCUS ESP32 firmware** in [`firmware/locus-fw/`](firmware/locus-fw/): PT-ISA v0.1
+  Perception Tensor co-processor for ESP32-P4 and ESP32-S3, with the portable
+  C engine, Python host client, simulator and measured bring-up results.
 - **`loci migrate-layout` CLI command**: one-shot, idempotent migration of a
   legacy per-epoch Qdrant deployment to the bounded layout. Discovers legacy
   collections under a `--prefix` (other tenants untouched), copies every point

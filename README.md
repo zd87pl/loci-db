@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Spatial memory for Physical AI.</b><br>
+  <b>Spatial-temporal memory for Physical AI.</b><br>
   Robots, drones, wearables and world models remember <i>what</i> they saw, <i>where</i> and <i>when</i>, and notice what's new.
 </p>
 
@@ -14,15 +14,18 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green.svg" alt="License: Apache 2.0"></a>
   <a href="docs/MCP_SERVER.md"><img src="https://img.shields.io/badge/MCP-server-8A2BE2" alt="MCP server"></a>
   <a href="firmware/esp32-p4-client/"><img src="https://img.shields.io/badge/hardware-ESP32--P4%20pendant-orange" alt="ESP32-P4 pendant prototype"></a>
+  <a href="firmware/locus-fw/"><img src="https://img.shields.io/badge/LOCUS-ESP32--P4%20%2F%20S3-blueviolet" alt="LOCUS co-processor firmware"></a>
   <a href="https://github.com/zd87pl/loci-db/stargazers"><img src="https://img.shields.io/github/stars/zd87pl/loci-db?style=social" alt="GitHub stars"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
-  <a href="#three-demos-you-can-run-today">Demos</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#locus-hardware-co-processor-esp32-p4--esp32-s3">LOCUS</a> ·
+  <a href="#demos-you-can-run-today">Demos</a> ·
   <a href="#the-pendant-a-spatial-memory-you-can-wear">The pendant</a> ·
-  <a href="#how-it-works">How it works</a> ·
   <a href="#performance">Performance</a> ·
+  <a href="#repository-layout">Repo layout</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="ROADMAP.md">Roadmap</a>
 </p>
@@ -30,26 +33,25 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/assets/loci-demo.gif" alt="A simulated warehouse robot builds spatial memory while it patrols, then answers place-and-time and similarity queries" width="100%">
   <br>
-  <sub>A warehouse robot builds memory as it patrols, then answers <i>"what happened in this aisle?"</i> and <i>"where have I seen this before?"</i> Runs locally in about 30 seconds: <a href="#three-demos-you-can-run-today">run the demo</a>.</sub>
+  <sub>A warehouse robot builds memory as it patrols, then answers <i>"what happened in this aisle?"</i> and <i>"where have I seen this before?"</i> Runs locally in about 30 seconds: <a href="#demos-you-can-run-today">run the demo</a>.</sub>
 </p>
 
 ---
 
 ## In one minute
 
-LOCI is three things that fit together:
+Physical AI fails when it forgets. A robot that cannot recall where it last saw the pallet, a drone that cannot tell what changed since yesterday, a person who cannot see where the keys went: each needs a memory of **what** was perceived, **where**, and **when**. Vector databases store the *what*. LOCI stores all three, indexes them together, and answers the questions embodied systems actually ask.
+
+LOCI is four things that fit together:
 
 1. **A library.** `pip install loci-stdb` gives any embedding an address in space and time, with one query that combines *similarity*, *where* and *when*, plus a calibrated **"is this new?"** score. In-process by default; [Qdrant](https://qdrant.tech) when you need persistence and scale.
 2. **A working assistant.** Point a camera around a room and ask out loud *"where did I leave my cup?"* The answer comes from the memory, not from guessing: *"Your cup was last seen in the center, in the middle area. That was 3 hours ago. It's to the left of the scissors."*
-3. **A device.** An ESP32-P4 board (listed from about US$19, camera kits for more) with a camera and a speaker runs that assistant as a thin client, keeps working from a microSD card and an on-device speech recogniser when the network is gone, and reaches its host anywhere through a Cloudflare Tunnel. It is the prototype of a **pendant for blind and visually impaired people**, and everything about it is in this repository.
+3. **A wearable thin client.** An ESP32-P4 board with a camera and a speaker runs that assistant as a pendant prototype, keeps working from a microSD card when the network is gone, and reaches its host through a Cloudflare Tunnel.
+4. **LOCUS, an on-robot co-processor.** The same spatial-temporal idea, compiled onto an ESP32-P4 or ESP32-S3 that sits next to a Pi or Jetson: box queries, novelty, durable stop zones, and a reflex path that can hold an e-stop even if the host Linux hangs. Firmware, host tools and measured board numbers live in [`firmware/locus-fw/`](firmware/locus-fw/).
 
-No cloud account is required for any of the three. Camera frames never leave your LAN unless you choose to publish the host.
+No cloud account is required to try the library, the demos, or the pendant. Camera frames never leave your LAN unless you choose to publish the host.
 
 ## Why LOCI?
-
-Physical AI runs on memory. A robot that forgets where it saw the pallet, a drone that can't tell what changed since yesterday's flight, a person who can't see where the keys went: each needs to remember **what** was perceived, **where**, and **when**.
-
-Vector databases store the *what*. LOCI stores all three, indexes them together, and answers the questions embodied systems actually ask:
 
 | The question | The LOCI call |
 |:--|:--|
@@ -69,6 +71,41 @@ Vector databases store the *what*. LOCI stores all three, indexes them together,
 | Infra needed to try it | a server | varies | **none** (in-process), or Qdrant for production | a project key |
 
 The LOCI Cloud column covers what `LociClient` cloud mode does against the managed service ([cloud/workers](cloud/workers/README.md)). "Yes" means a shared conformance suite runs the same golden cases through the library and the service in CI. What comes next (robot clients, scale, fleets) is in [docs/CLOUD_PLATFORM_DESIGN.md](docs/CLOUD_PLATFORM_DESIGN.md) §11.
+
+## Architecture
+
+The stack is one memory model at four distances from the robot:
+
+```mermaid
+flowchart TB
+  subgraph apps ["Applications"]
+    LIB["Python library<br/>LocalLociClient / LociClient"]
+    MCP["MCP server<br/>remember · recall · novelty"]
+    DEMOS["Demos<br/>warehouse · room · handheld · pendant"]
+  end
+  subgraph cloud ["LOCI Cloud"]
+    CF["Cloudflare Workers + Durable Objects<br/>one space per tenant"]
+  end
+  subgraph edge ["On the robot / on the body"]
+    PENDANT["ESP32 thin clients<br/>P4 / S3 / CAM: camera, voice, SD"]
+    LOCUS["LOCUS co-processor<br/>ESP32-P4 / ESP32-S3<br/>PT-ISA v0.1"]
+  end
+  LIB --> CF
+  MCP --> LIB
+  DEMOS --> LIB
+  PENDANT -->|"HTTPS frames, answers, device token"| DEMOS
+  PENDANT -->|"cloud mode"| CF
+  LOCUS -->|"UART / USB Serial: REMEMBER, RECALL, NOVELTY, POSE"| DEMOS
+```
+
+| Layer | What it is | Where it lives |
+|:--|:--|:--|
+| **LOCI DB core** | 4D `(x, y, z, t)` memory: insert, box/time/label query, novelty, trajectories, consolidation. In-process `MemoryStore` or Qdrant. | [`loci/`](loci/), [`loci-core/`](loci-core/) |
+| **LOCI Cloud** | Same client API on Cloudflare Workers, D1 and one Durable Object per space. | [`cloud/workers/`](cloud/workers/) |
+| **ESP32 thin clients** | Camera boards that stream frames to a host (or run cloud mode) and keep a microSD backlog offline. | [`firmware/esp32-p4-client/`](firmware/esp32-p4-client/), [`firmware/esp32-s3-client/`](firmware/esp32-s3-client/), [`firmware/esp32-cam-client/`](firmware/esp32-cam-client/) |
+| **LOCUS** | Perception Tensor co-processor: on-device spatial memory, novelty, persistence, reflex/e-stop. | [`firmware/locus-fw/`](firmware/locus-fw/) |
+
+The library is the source of truth for the `(x, y, z, t)` address. LOCUS reimplements the same operations on the MCU (`remember`, `recall`, `novelty`, `trajectory`, `memory_stats`) over a packed 256-byte record and a binary PT-ISA link, so a robot can keep a local memory even when the host is busy or unreachable.
 
 ## Quick start
 
@@ -118,7 +155,14 @@ for name, view in [("the mug", mug), ("something new", rng.normal(size=64))]:
 
 Swap `LocalLociClient` for `LociClient("http://localhost:6333", ...)` to use the same code on a persistent Qdrant backend (see [Production setup](#production-setup)). Three runnable scripts in [`examples/`](examples/) cover local use, Qdrant use and predict-then-retrieve.
 
-## Three demos you can run today
+LOCUS, with no board attached (simulator + host tests):
+
+```bash
+cd firmware/locus-fw/sim
+make test      # C unit tests + Python end-to-end against the simulator
+```
+
+## Demos you can run today
 
 | | What it shows | Run it |
 |:--|:--|:--|
@@ -126,8 +170,69 @@ Swap `LocalLociClient` for `LociClient("http://localhost:6333", ...)` to use the
 | **Room assistant** ([`demo_spatial/`](demo_spatial/)) | Your phone's camera watches a room; you ask out loud where things are. Local Whisper for speech in, local or edge TTS for speech out; a VLM is optional. | `demo_spatial/run_demo.sh` and open the HTTPS URL it prints on your phone |
 | **Handheld** ([design](docs/HANDHELD_DEMO_DESIGN.md)) | Raspberry Pi 5 + OAK-D Lite: stereo depth gives objects metric positions, AprilTags anchor rooms, answers say *"on the kitchen table"*. | `deploy/handheld/` |
 | **Pendant thin client** ([docs](docs/ESP32_THIN_CLIENT_DEMO.md), [firmware](firmware/esp32-p4-client/)) | An ESP32-P4 board streams frames to a host that runs YOLO, LOCI and voice; answers play from the board's speaker. Works offline from its microSD card. | `demo_spatial/run_esp32_demo.sh` on the host, `idf.py flash` on the board |
+| **LOCUS simulator** ([firmware](firmware/locus-fw/), [results](firmware/locus-fw/RESULTS.md)) | The same PT-ISA engine as the ESP32 firmware, over stdin/stdout. Host tests cover remember/recall/novelty, persistence and the robot bridge. | `cd firmware/locus-fw/sim && make test` |
 
 The assistant demos share one backend ([`demo_spatial/app/`](demo_spatial/app/)): camera frames become detections, detections become LOCI observations with a place and a time, and questions are answered from that memory in plain language with relative positions (*"to the left of the scissors"*) and elapsed time (*"3 hours ago"*).
+
+## LOCUS hardware co-processor (ESP32-P4 & ESP32-S3)
+
+LOCUS turns an ESP32 into a Perception Tensor co-processor that sits next to a Raspberry Pi or Jetson. It remembers what the robot saw, where and when; answers box, time and label queries; scores surprise; consolidates old memories while idle; and runs a reflex path that can hold an e-stop line even if the host's Linux hangs.
+
+Firmware, the Python client (`host/pt_client.py`, method names aligned with LOCI), the robot bridge, the simulator and the bring-up log:
+
+- Source and flash instructions: [`firmware/locus-fw/README.md`](firmware/locus-fw/README.md)
+- Measured board results: [`firmware/locus-fw/RESULTS.md`](firmware/locus-fw/RESULTS.md)
+- Bridge from OAK-D detections and ROS 2 pose into LOCUS: [`firmware/locus-fw/host/locus_bridge/README.md`](firmware/locus-fw/host/locus_bridge/README.md)
+
+**Boards that have run the firmware** (from `RESULTS.md`):
+
+| | ESP32-P4 | ESP32-S3 |
+|:--|:--|:--|
+| Board tested | Waveshare ESP32-P4-WIFI6, ESP32-P4 rev v3.2, 32 MB flash, 32 MB PSRAM | Waveshare ESP32-S3FH4R2 rev v0.2, 4 MB flash, 2 MB PSRAM |
+| Capacity | 98,304 records × 256 B | 6,144 records, sized at boot from free PSRAM |
+| Host link | UART0 via CH343, 6 Mbaud after the boot log | native USB Serial/JTAG |
+| Dot product | P4 PIE SIMD kernel, bit-exact vs the C loop at boot | C loop (PIE assembly is P4-only) |
+| Device tests | `test_device.py`, persist, durable stop zones, reset mid-write | same host tests; all passed on the board |
+
+**On-device numbers, ESP32-P4** (bench build, 98,304 records, `esp_timer`; latest figures in `RESULTS.md` after the 2026-11-30 box-query work):
+
+| Operation | Result |
+|:--|:--|
+| Novelty, 300 mm neighbourhood, memtable empty | **53 µs p50 / 101 µs p99** |
+| Novelty, 512 entries in the memtable | 55 µs p50 / 104 µs p99 |
+| Recall, 1 m box, memtable empty | **116 µs p50 / 227 µs p99** |
+| Recall, 1 m box, 512 in the memtable | 119 µs p50 / 234 µs p99 |
+| Recall, 5 × 5 × 3 m box | 2,858 µs p50 / 3,584 µs p99 |
+| Insert, with automatic novelty | **9,393 records/s** |
+| Recall, whole memory | 122.3 ms p50 |
+| Reflex, trigger edge → e-stop pin high | p50 **1.96–1.99 µs**, p99 2.04–2.05 µs over 1,000 trials, 0 misses. Measured with the trigger pin driving itself on an idle system; not yet scoped over a wire or under load. |
+| Host watchdog | rule armed, no `POSE` for 100 ms (+ up to one 1 ms tick) asserts e-stop |
+| Durable persistence | pinned records, armed stop zones and the id counter journalled to a 2 MiB flash partition; ordinary memories stay in RAM. With `PERSIST SYNC`, 10/10 arm and disarm cycles survived an immediate reset. |
+
+**On-device numbers, ESP32-S3** (6,144 records, same 50 × 50 × 3 m synthetic space, so box queries meet about 1/16 of the P4's candidates):
+
+| Operation | Result |
+|:--|:--|
+| Recall, 1 m box | 0.07 ms p50 / 0.12 ms p99 |
+| Recall, 5 × 5 × 3 m box | 1.29 ms p50 / 1.41 ms p99 |
+| Recall, whole memory | 52.44 ms p50 / 52.94 ms p99 |
+| Fill to capacity, 4 REMEMBERs in flight (host) | 2,300 records/s |
+| Link, `remember_many` 4 in flight (host) | 2,310 records/s |
+
+The S3 on-device benchmark build (`CONFIG_LOCUS_BENCH=y`) hung the board on its first run, so `RESULTS.md` has **no S3 on-device figures for novelty, insert rate or reflex latency**. The normal S3 build ran the device tests and `bench_scan.py` at capacity without a hang.
+
+**Host link on the P4** (includes Python, USB-UART and the UART; not a device figure): at 6 Mbaud, REMEMBER p50 880 µs, 1,128 records/s one at a time, **2,032 records/s** with 4 in flight (`remember_many`).
+
+Flash the P4 (ESP-IDF v5.5.6; details and PSRAM/capacity notes in the firmware README):
+
+```bash
+cd firmware/locus-fw
+. $IDF_PATH/export.sh
+idf.py set-target esp32p4
+idf.py build flash
+python3 host/pt_client.py /dev/ttyACM0
+python3 host/test_device.py /dev/ttyACM0
+```
 
 ## The pendant: a spatial memory you can wear
 
@@ -153,7 +258,7 @@ flowchart LR
 
 **What the prototype does today** (Waveshare ESP32-P4-NANO: ESP32-P4, 32 MB PSRAM, OV5647 camera, ES8311 codec with speaker and microphone, ESP32-C6 for Wi-Fi):
 
-- Streams 1280×960 frames to the host at 2 fps over one keep-alive connection, with the host running detection, the LOCI memory, speech-to-text and text-to-speech. Nothing heavy runs on the board.
+- Streams 1280×960 frames to the host at 2 fps over one keep-alive connection, with the host running detection, the LOCI memory, speech-to-text and text-to-speech. Nothing heavy runs on the pendant board.
 - Push the button, ask *"where is my cup?"*, and the answer plays from the board's speaker about 1.3 s after you let go.
 - **Loses the network and keeps working.** Frames are stored on the microSD card and uploaded later with their original timestamps, so the memory has no holes. The spoken summary of the memory and one spoken answer per remembered object are cached on the card. An on-device recogniser (Espressif's MultiNet7, no wake word, no cloud) understands *"where is my cup"* for every remembered object and plays the cached answer, host or no host.
 - **Reaches its host from anywhere.** The host sits behind a Cloudflare Tunnel; the board talks HTTPS with a device token and switches between the LAN address and the public hostname from its console, no reflash. From outside the LAN only the board's endpoints exist; the rest of the demo stays private.
@@ -231,7 +336,7 @@ print(f"Novelty: {result.prediction_novelty:.2f}")
 
 By default this searches stored history for analogs of the predicted future. Pass `search_time_window_ms=(start, end)` to restrict retrieval to an absolute time range.
 
-### Architecture
+### Library internals
 
 ```
 ┌───────────────────────────────────────────────┐
@@ -264,81 +369,55 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full design.
 
 ## Performance
 
-We publish what we measure, including where LOCI loses. A spatial box query over **1,000,000 records** returns in under 20 ms at p95 on one machine, on both backends, with results checked against brute force on every timed query.
+We publish what we measure. Library numbers below are taken from the checked-in spatial-scale runs, not from a re-benchmark on this README's machine. LOCUS numbers are the on-device figures in [`firmware/locus-fw/RESULTS.md`](firmware/locus-fw/RESULTS.md).
 
-All numbers below: Apple M5 Max (18 cores, 128 GB), Python 3.12, 200 timed queries after 20 warm-up, `limit=10`, decay off so results can be compared with brute force. "dim" is the vector size. Two datasets: **uniform** (random points in a 100 x 100 x 5 m site over 30 days) and **patrol** (four robots re-observing the same objects lap after lap). Qdrant is server 1.18.3 in Docker on the same machine (8 GB VM). Source: `benchmarks/results/spatial_scale_final.json`; the full report with before/after, memory and everything that did not work is [BENCHMARK_RESULTS.md](BENCHMARK_RESULTS.md).
+### LOCI library (spatial scale)
 
-**In-process (`LocalLociClient`), dim 128, p50 / p95 in ms.** Every query returned exactly the brute-force top-k.
+Source: [`benchmarks/results/spatial_scale_phase2.json`](benchmarks/results/spatial_scale_phase2.json) (in-process) and [`benchmarks/results/spatial_scale_phase3.json`](benchmarks/results/spatial_scale_phase3.json) (Qdrant). Machine recorded in those files: Apple M5 Max, 18 cores, 128 GB, Python 3.12.13. Each cell: 200 timed queries after 20 warm-up, `limit=10`, decay off, seed 42. Two datasets: **uniform** (random points in a 100 × 100 × 5 m site over 30 days) and **patrol** (four robots re-observing the same objects). Every box query in the tables below returned recall 1.000 against brute force.
+
+**In-process (`LocalLociClient`), dim 128, p50 / p95 in ms.**
 
 | Query | uniform 100k | patrol 100k | uniform 1M | patrol 1M |
 |:--|--:|--:|--:|--:|
-| Small box (2 m cube) | 0.21 / 0.27 | 0.28 / 0.33 | 0.38 / 0.45 | 0.46 / 0.60 |
-| Medium box (1% of the site) | 0.60 / 0.71 | 0.53 / 0.61 | 1.85 / 2.03 | 1.65 / 1.94 |
-| Wide box (10% of the site) | 1.59 / 1.80 | 1.46 / 1.65 | 7.01 / 7.45 | 6.87 / 7.34 |
-| Small box + 1 h window | 0.16 / 0.20 | 0.16 / 0.20 | 0.17 / 0.22 | 0.18 / 0.24 |
-| Label only (`scene_id` filter, no box) | 0.49 / 0.58 | 0.18 / 0.64 | 3.99 / 4.37 | 2.10 / 5.14 |
-| "What changed" pair (two queries, limit 500 each) | 0.59 / 0.70 | 0.60 / 0.78 | 1.32 / 1.54 | 1.44 / 1.88 |
+| Small box (2 m cube) | 0.21 / 0.26 | 0.28 / 0.34 | 0.43 / 0.52 | 0.41 / 0.53 |
+| Medium box (1% of the site) | 0.58 / 0.65 | 0.52 / 0.60 | 1.82 / 2.00 | 1.53 / 1.79 |
+| Wide box (10% of the site) | 1.49 / 1.70 | 1.37 / 1.50 | 6.42 / 6.93 | 6.11 / 6.43 |
+| Small box + 1 h window | 0.16 / 0.21 | 0.15 / 0.19 | 0.17 / 0.22 | 0.17 / 0.23 |
+| Label only (`scene_id` filter, no box) | 0.49 / 0.55 | 0.17 / 0.55 | 3.77 / 4.26 | 1.86 / 4.65 |
+| "What changed" pair (two queries, limit 500 each) | 0.59 / 0.70 | 0.60 / 0.77 | 1.28 / 1.49 | 1.28 / 1.63 |
 
-**Qdrant (`LociClient`), 1M records, p50 / p95 in ms (recall@10 against brute force).** Warm pass; see the notes below.
+In-process `insert_batch` at 1M records, dim 128: **99,213 records/s** (uniform) and **82,510 records/s** (patrol).
+
+**Qdrant (`LociClient`), 1M records, p50 / p95 in ms (recall@10).** Qdrant server 1.18.3.
 
 | Query | uniform dim 128 | patrol dim 128 | uniform dim 512 | patrol dim 512 |
 |:--|--:|--:|--:|--:|
-| Small box | 2.80 / 4.18 (1.000) | 3.62 / 4.46 (1.000) | 5.73 / 6.56 (1.000) | 4.91 / 6.72 (1.000) |
-| Medium box | 4.38 / 5.88 (1.000) | 5.09 / 6.08 (1.000) | 8.36 / 9.78 (1.000) | 6.92 / 8.18 (1.000) |
-| Wide box | 8.55 / 9.62 (1.000) | 11.01 / 11.90 (1.000) | 18.27 / 19.65 (1.000) | 17.15 / 18.41 (1.000) |
-| Small box + 1 h window | 1.34 / 1.67 (1.000) | 1.44 / 1.57 (1.000) | 1.60 / 1.86 (1.000) | 1.60 / 1.80 (1.000) |
-| Label only | 4.48 / 5.47 (1.000) | 3.45 / 4.99 (0.995) | 6.31 / 7.51 (0.498) | 5.31 / 6.80 (0.982) |
-| "What changed" pair | 9.34 / 11.26 (1.000) | 8.65 / 11.61 (1.000) | 13.34 / 15.15 (1.000) | 13.97 / 19.70 (1.000) |
+| Small box | 2.98 / 4.26 (1.000) | 3.10 / 4.07 (1.000) | 3.82 / 4.40 (1.000) | 3.86 / 4.48 (1.000) |
+| Medium box | 3.67 / 4.34 (1.000) | 4.50 / 5.16 (1.000) | 5.90 / 6.87 (1.000) | 5.82 / 6.86 (1.000) |
+| Wide box | 8.08 / 9.18 (1.000) | 9.62 / 10.53 (1.000) | 16.98 / 17.77 (1.000) | 15.73 / 16.90 (1.000) |
+| Small box + 1 h window | 1.48 / 1.66 (1.000) | 1.30 / 1.51 (1.000) | 1.36 / 1.58 (1.000) | 1.52 / 1.75 (1.000) |
+| Label only | 3.36 / 4.06 (1.000) | 3.18 / 4.32 (0.995) | 5.11 / 6.27 (**0.498**) | 4.48 / 5.62 (0.982) |
+| "What changed" pair | 8.22 / 10.07 (1.000) | 8.09 / 11.23 (1.000) | 11.72 / 13.33 (1.000) | 12.73 / 17.89 (1.000) |
 
-At 100k records and dim 128 on Qdrant, p95 is 1.50 to 6.73 ms across the same six queries and both datasets, with recall 1.000.
-
-Insert rate: in-process `insert_batch` loads 1M records at 94,478 records/s (uniform) and 68,942 records/s (patrol), dim 128. Against Qdrant, `insert_batch` in chunks of 1,000 runs at about 11,000 records/s (10k and 100k records, dim 128, uniform data); data where most records link to a stored predecessor is slower.
-
-Memory, in-process: about 3.5 KB per record at 1M and dim 128 (3.64 GB in total), about 8.5 KB per record at dim 512 (8.63 GB).
+At 100k records and dim 128 on Qdrant, p95 is 1.41 to 5.96 ms across the same six queries and both datasets, with recall 1.000.
 
 What these numbers do not say:
 
-- **The Qdrant numbers are a warm pass.** The four 1M collections do not fit together in the 8 GB Docker VM's page cache. On the first pass after switching collection, the "what changed" pair at dim 512 took 20.58 ms p95 (uniform) and 25.35 ms (patrol).
-- **Label-only search on Qdrant is approximate (HNSW).** Recall is 0.498 on uniform dim 512, the same as before this work. Box queries are searched exactly when the collection has `x` / `y` / `z` indexes and the box is estimated to hold at most 250,000 points and 64 million vector components (125,000 points at dim 512); larger boxes stay approximate.
-- **One machine, synthetic data, one query stream.** No concurrent load, no Raspberry Pi numbers yet, no cloud path. In-process latency was measured at dim 128 only.
-
-### Where LOCI is still slower than plain Qdrant
-
-A LOCI query on Qdrant is slower than a hand-written `query_points` call with the same float-range filter, in every scenario we measured: by 0.25 to 2.3 ms at p50 (1M records, dim 128 and 512, same machine).
-
-| Query, 1M records | LOCI p50 | Plain Qdrant, exact search, p50 | Gap |
-|:--|--:|--:|--:|
-| Small box, dim 128 | 2.51 to 2.64 ms | 1.60 to 1.68 ms | +0.9 to 1.0 ms |
-| Medium box, dim 128 | 4.31 to 4.42 ms | 2.97 to 3.37 ms | +1.0 to 1.3 ms |
-| Wide box, dim 128 | 8.29 to 10.62 ms | 7.53 to 9.52 ms | +0.8 to 1.1 ms |
-| Small box + 1 h window, dim 128 | 1.73 to 1.75 ms | 1.18 ms | +0.6 ms |
-| "What changed" pair, dim 128 | 7.57 to 8.00 ms | 6.06 to 6.38 ms | +1.5 to 1.6 ms |
-| Small box, dim 512 | 3.53 to 3.64 ms | 2.19 to 2.24 ms | +1.3 to 1.4 ms |
-| Medium box, dim 512 | 6.17 to 6.42 ms | 4.46 to 4.65 ms | +1.7 to 1.8 ms |
-| Wide box, dim 512 | 16.35 to 17.26 ms | 14.88 to 15.77 ms | +1.5 ms |
-| Small box + 1 h window, dim 512 | 1.88 ms | 1.35 to 1.41 ms | +0.5 ms |
-| "What changed" pair, dim 512 | 13.39 to 13.54 ms | 11.92 to 12.15 ms | +1.4 to 1.5 ms |
-| Label only, dim 128 and 512 | 3.71 to 11.49 ms | 3.22 to 9.17 ms (default search) | +0.25 to 2.3 ms |
-
-Ranges cover the uniform and patrol datasets. These come from a separate back-to-back comparison, so the LOCI column differs a little from the table above. Where the gap comes from:
-
-- **A probe for the summary collection on every query**: 0.46 to 0.79 ms at p50 while no summary collection exists.
-- **A 3x over-fetch**: LOCI asks for 30 points with vectors to return 10, which costs 0.4 to 1.1 ms.
-- **Client-side work**: 0.1 to 0.2 ms of Python for the exact post-filter and the conversion to `WorldState`.
-- **Exact search on wide boxes**: against plain Qdrant with default (approximate) search, the wide box is up to 8 ms slower at dim 512. In exchange recall@10 is 1.000 where the default search gave 0.45 to 0.93.
-
-What LOCI adds for that cost is in [Why LOCI](#why-loci); raw speed over a plain filtered search is not on the list.
+- **One machine, synthetic data, one query stream.** Phase 2 provenance records commit `c9ebc23` (dirty); phase 3 records `2d7ff5b` (dirty). Later review fixes landed on `main`; re-run the script on your hardware before quoting a number as current HEAD.
+- **Label-only search on Qdrant is approximate (HNSW).** Recall is 0.498 on uniform dim 512 at 1M.
+- **No concurrent load, no Raspberry Pi numbers, no cloud path** in these files.
 
 ```bash
-python benchmarks/bench_spatial_scale.py --backend local --dataset uniform --sizes 1000000 --label mine   # in-process
-docker compose -f benchmarks/docker-compose.yml up -d                                        # Qdrant 1.18.3 on localhost:6333
-python benchmarks/bench_spatial_scale.py --backend qdrant --dataset patrol --sizes 1000000 --phase load --label mine
-python benchmarks/bench_spatial_scale.py --backend qdrant --dataset patrol --sizes 1000000 --phase query --label mine
-python benchmarks/world_model_harness.py --quick  # world-model proof harness
-python benchmarks/vs_naive_qdrant.py              # older LOCI vs naive Qdrant comparison (in-memory)
+python benchmarks/bench_spatial_scale.py --backend local --dataset uniform --sizes 1000000 --label mine
+python benchmarks/world_model_harness.py --quick
+python benchmarks/vs_naive_qdrant.py
 ```
 
-Results are written to `benchmarks/results/` (`spatial_scale_<label>.json`). Keep the `--label`: the default label is `baseline`, which would merge your run into the checked-in `spatial_scale_baseline.json`. Add `--dim 512` for the larger vector size, and run the Qdrant query phase twice if you want warm numbers. See [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md) for the method and [RFC-0001](docs/RFC-0001-memory-for-world-models.md) for where we think the real moat is.
+See [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md) and [benchmarks/BASELINE.md](benchmarks/BASELINE.md).
+
+### LOCUS on the MCU
+
+Same class of question, different computer: a 1 m box recall on the ESP32-P4 at 98,304 records is **116 µs p50** on the device. That is a local co-processor path, not a replacement for the library's million-record Qdrant store. Full tables: [LOCUS hardware co-processor](#locus-hardware-co-processor-esp32-p4--esp32-s3).
 
 <details>
 <summary><b>How does LOCI compare to SpatCode and TANNS?</b></summary>
@@ -354,6 +433,7 @@ More in [docs/NOVELTY.md](docs/NOVELTY.md).
 
 - **Assistive wearables**: *"where did I leave my keys?"*, answered from memory, hands-free (see [the pendant](#the-pendant-a-spatial-memory-you-can-wear)).
 - **Robot fleets and warehouses**: shared memory of where things are, plus *"what changed since the last patrol?"*
+- **On-robot local memory and e-stop**: LOCUS on an ESP32 next to the Pi, holding stop zones even if the host hangs (see [LOCUS](#locus-hardware-co-processor-esp32-p4--esp32-s3)).
 - **Drones and inspection**: geo-temporal recall of defects and anomalies across flights.
 - **Autonomous vehicles and mobile robots**: retrieve scenes by place and time for replay, debugging, and edge-case mining.
 - **World models** (V-JEPA 2, DreamerV3, ...): predict-then-retrieve memory for imagination rollouts, with a novelty signal for safety monitors and exploration.
@@ -530,6 +610,26 @@ See [docs/WORLD_MODEL_INTEGRATION.md](docs/WORLD_MODEL_INTEGRATION.md) for
 integration guides.
 </details>
 
+## Repository layout
+
+```
+loci/                      Python library: clients, Hilbert index, novelty, MCP
+loci-core/                 optional Rust primitives
+cloud/workers/             LOCI Cloud: Workers, D1, Durable Objects
+firmware/
+  common/                  shared thin-client link, SD memory, on-device detect
+  esp32-p4-client/         pendant / thin client (Waveshare ESP32-P4-NANO)
+  esp32-s3-client/         ESP32-S3 camera thin client
+  esp32-cam-client/        PlatformIO sketch for ESP32-CAM class boards
+  locus-fw/                LOCUS PT-ISA co-processor (P4 and S3)
+demo/                      warehouse robot web demo
+demo_spatial/              room assistant + ESP32 host
+deploy/handheld/           Pi 5 + OAK-D Lite
+benchmarks/                retrieval and spatial-scale benchmarks
+docs/                      design notes, pendant protocol, cloud design
+examples/                  local, Qdrant, predict-then-retrieve
+```
+
 ## FAQ
 
 **Isn't this just a vector database with a few payload filters?**
@@ -539,20 +639,20 @@ You can build the first 20 % with payload filters, and we did. The rest is what 
 Not unless you publish the host. The demos run on your laptop or Pi; frames stay on the LAN. The pendant's optional online mode publishes only the board's endpoints through a Cloudflare Tunnel, behind a device token, and the board falls back to its card and on-device recogniser when that link is gone.
 
 **Do I need a GPU?**
-No. The in-process library is pure Python with optional Rust primitives, the demos run YOLOv8n and faster-whisper on a laptop CPU, and the board does nothing heavy at all.
+No. The in-process library is pure Python with optional Rust primitives, the demos run YOLOv8n and faster-whisper on a laptop CPU, and the pendant board streams frames rather than running the detector. LOCUS runs its own integer engine on the ESP32; it does not need a GPU either.
 
 **Is it a product or a library?**
-A library first (Apache 2.0, on PyPI), with reference demos and one piece of reference hardware. Whether the pendant becomes a kit or a device is being decided in the open; see [Discussions](https://github.com/zd87pl/loci-db/discussions).
+A library first (Apache 2.0, on PyPI), with reference demos and two hardware tracks: the pendant thin client, and the LOCUS co-processor firmware. Whether the pendant becomes a kit or a device is being decided in the open; see [Discussions](https://github.com/zd87pl/loci-db/discussions).
 
 **What does it cost to build the pendant prototype?**
 One Waveshare ESP32-P4-NANO (the maker lists the bare board from about US$19 and the kits with the OV5647 camera up to about US$87), a microSD card and a small 8 Ω speaker. The host is any laptop, a Raspberry Pi 5, or a small server.
 
 **How mature is it?**
-Alpha. 1,300+ tests, CI on Python 3.11 and 3.12, a changelog that records breaking changes (there was one in 0.4, with a migration command). Read [docs/IMPLEMENTATION_READINESS.md](docs/IMPLEMENTATION_READINESS.md) before you bet a deployment on it.
+Alpha. 2,000+ tests (`pytest tests/`: 2,036 passed, 28 skipped on this tree), CI on Python 3.11 and 3.12, a changelog that records breaking changes (there was one in 0.4, with a migration command). Read [docs/IMPLEMENTATION_READINESS.md](docs/IMPLEMENTATION_READINESS.md) before you bet a deployment on it. LOCUS has passed simulator tests and on-device tests on one P4 board and one S3 board; several open issues are listed at the end of [`firmware/locus-fw/RESULTS.md`](firmware/locus-fw/RESULTS.md).
 
 ## Roadmap and contributing
 
-LOCI is young, and the most useful contributions right now are **integrations with the tools physical-AI builders already use** and **eyes on the pendant**:
+LOCI is young, and the most useful contributions right now are **integrations with the tools physical-AI builders already use** and **eyes on the pendant and LOCUS**:
 
 - an **open-vocabulary detector** path (YOLO-World, OWLv2) so *"where are my keys"* works for objects COCO never heard of
 - a **ROS 2** node that turns odometry + camera embeddings into LOCI memories
@@ -560,6 +660,7 @@ LOCI is young, and the most useful contributions right now are **integrations wi
 - **NVIDIA Isaac Sim** and **Habitat** examples with real embeddings
 - a **world-model memory benchmark** ([RFC-0001](docs/RFC-0001-memory-for-world-models.md) R3)
 - for the pendant: event-driven capture for cellular links, a wake word, battery measurements, an enclosure
+- for LOCUS: HS USB transport, scoped reflex latency, S3 on-device novelty/insert/reflex numbers, a robot-tested `ros_relay.py`
 
 Pick one up, open an issue to discuss it, or see [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md).
 
@@ -573,6 +674,9 @@ pytest tests/ -v
 ruff check loci/ tests/
 ruff format --check loci/ tests/
 mypy loci/
+
+# LOCUS simulator (no board required)
+cd firmware/locus-fw/sim && make test
 ```
 
 ## Why "LOCI"?
@@ -582,9 +686,11 @@ The [method of loci](https://en.wikipedia.org/wiki/Method_of_loci) is the 2,500-
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): system design
+- [firmware/locus-fw/README.md](firmware/locus-fw/README.md) and [firmware/locus-fw/RESULTS.md](firmware/locus-fw/RESULTS.md): LOCUS firmware, flash steps, on-device measurements
 - [docs/ESP32_THIN_CLIENT_DEMO.md](docs/ESP32_THIN_CLIENT_DEMO.md): the pendant thin client, protocol and measurements
 - [firmware/esp32-p4-client/README.md](firmware/esp32-p4-client/README.md): board facts, flashing, online mode, troubleshooting
 - [firmware/esp32-s3-client/README.md](firmware/esp32-s3-client/README.md) and [docs/MESHOLOGY_EVALUATION.md](docs/MESHOLOGY_EVALUATION.md): the ESP32-S3 client and how it compares with the P4
+- [cloud/workers/README.md](cloud/workers/README.md): LOCI Cloud quickstart
 - [docs/HANDHELD_DEMO_DESIGN.md](docs/HANDHELD_DEMO_DESIGN.md): the Pi 5 + OAK-D Lite handheld
 - [docs/MCP_SERVER.md](docs/MCP_SERVER.md): MCP server reference
 - [docs/WORLD_MODEL_INTEGRATION.md](docs/WORLD_MODEL_INTEGRATION.md): world-model integration guides

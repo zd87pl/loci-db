@@ -1,0 +1,9 @@
+
+# Waveshare ESP32-P4-WIFI6: 32 MB flash, ESP32-P4 rev v3.2. Images built for rev <3 do not boot on it.
+CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+# CONFIG_ESP32P4_SELECTS_REV_LESS_V3 is not set
+CONFIG_ESP32P4_REV_MIN_301=y
+# Boot log on UART0 (the board's CH343 USB-UART bridge), which then switches to PT-ISA frames
+# (see main/main.c).
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y

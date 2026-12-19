@@ -1,0 +1,20 @@
+
+# Options for every target. The build then loads sdkconfig.defaults.<target> on top of this file:
+# sdkconfig.defaults.esp32p4 (Waveshare ESP32-P4-WIFI6, the default target) and
+# sdkconfig.defaults.esp32s3 (ESP32-S3FH4R2 boards such as the Waveshare ESP32-S3-Zero).
+# The target line below only picks the target for a fresh P4 build; an S3 build passes
+# -D IDF_TARGET=esp32s3 (see README.md).
+CONFIG_IDF_TARGET="esp32p4"
+CONFIG_SPIRAM=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# gpio_set_level is called from the IRAM e-stop interrupt.
+CONFIG_GPIO_CTRL_FUNC_IN_IRAM=y
+# Custom table: adds the 2 MiB ptjournal partition for persistence (partitions.csv).
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# A flash write or erase freezes both cores except for IRAM interrupts. The host watchdog and the
+# UART receive interrupt must keep running through it.
+CONFIG_ESP_TIMER_SUPPORTS_ISR_DISPATCH_METHOD=y
+CONFIG_UART_ISR_IN_IRAM=y

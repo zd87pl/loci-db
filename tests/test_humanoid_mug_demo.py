@@ -45,6 +45,8 @@ def bench_mod() -> Any:
 
 @pytest.fixture(scope="module")
 def compose_mod() -> Any:
+    # compose_video.py renders charts with matplotlib, which CI does not install.
+    pytest.importorskip("matplotlib")
     return _load_demo_module("humanoid_mug_compose_video", "compose_video.py")
 
 

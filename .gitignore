@@ -64,3 +64,8 @@ examples/mujoco_benchmark/output/*.mp4
 
 # Generated AI2-THOR demo videos
 examples/ai2thor_benchmark/output/*.mp4
+
+# Humanoid mug demo heavy video & intermediate render frames
+examples/humanoid_mug_demo/output/*.mp4
+examples/humanoid_mug_demo/output/frames_*/
+examples/humanoid_mug_demo/output/preview_frame.png

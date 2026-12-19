@@ -58,3 +58,6 @@ firmware/locus-fw/build-s3/
 firmware/locus-fw/build-s3-bench/
 firmware/locus-fw/sim/*.o
 firmware/locus-fw/sim/*.dSYM/
+
+# Generated walking-fitness demo video output
+examples/walking_fitness_demo/output/*.mp4

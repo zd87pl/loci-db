@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "tag_size_m": 0.160,
+  "tag_family": "tag36h11",
+  "rooms": [
+    {
+      "name": "home",
+      "anchor_tag": 586,
+      "anchor_height_m": 0.0,
+      "anchor_name": "start point",
+      "perspective": "facing_tag",
+      "extents_m": {"x": [-12.0, 12.0], "y": [-0.2, 2.5], "z": [-12.0, 12.0]},
+      "landmarks": {},
+      "extra_tags": {}
+    }
+  ]
+}

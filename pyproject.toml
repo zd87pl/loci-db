@@ -90,6 +90,13 @@ dev = [
     "anthropic>=0.94.0",
     "maturin>=1.5",
 ]
+ai2thor = [
+    "ai2thor>=5.0.0",
+    "pillow>=10.0",
+    "matplotlib>=3.8",
+    "imageio>=2.34",
+    "imageio-ffmpeg>=0.5",
+]
 
 [project.scripts]
 loci = "loci.cli:main"

@@ -62,5 +62,8 @@ firmware/locus-fw/sim/*.dSYM/
 # MuJoCo benchmark rendered MP4 video (generated locally)
 examples/mujoco_benchmark/output/*.mp4
 
+# Generated AI2-THOR demo videos
+examples/ai2thor_benchmark/output/*.mp4
+
 # Generated walking-fitness demo video output
 examples/walking_fitness_demo/output/*.mp4

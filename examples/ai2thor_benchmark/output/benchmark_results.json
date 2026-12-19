@@ -1,0 +1,3639 @@
+{
+  "metadata": {
+    "scene": "FloorPlan1",
+    "mode": "full",
+    "timestamp_utc": "2026-12-19T07:54:49.803912+00:00",
+    "python_version": "3.11.15",
+    "ai2thor_version": "5.0.0",
+    "loci_version": "0.4.0",
+    "config": {
+      "quick": false,
+      "novelty_threshold": null,
+      "spatial_search_radius": 0.08,
+      "fps": 30,
+      "skip_video": false
+    },
+    "num_waypoints": 30,
+    "num_passes": 3,
+    "total_frames": 90,
+    "num_mutations": 9,
+    "recall_targets": [
+      "Mug|-01.76|+00.90|-00.62",
+      "Apple|-00.47|+01.15|+00.48",
+      "Book|+00.15|+01.10|+00.62",
+      "Bowl|+00.27|+01.10|-00.75",
+      "Kettle|+01.04|+00.90|-02.60",
+      "Pot|-01.22|+00.90|-02.36"
+    ]
+  },
+  "summary": {
+    "scene": "FloorPlan1",
+    "mode": "full",
+    "vlm_calls_saved_pct": 65.0,
+    "baseline_vlm_calls": 60,
+    "loci_vlm_calls": 21,
+    "step_precision": 1.0,
+    "step_recall": 1.0,
+    "step_f1": 1.0,
+    "event_precision": 1.0,
+    "event_recall": 1.0,
+    "event_f1": 1.0,
+    "recall_steps_saved_pct": 29.86,
+    "recall_distance_saved_pct": 29.86,
+    "recall_hit_rate_pct": 100.0,
+    "blind_hit_rate_pct": 100.0,
+    "mean_latency_ms": 0.3204,
+    "p95_latency_ms": 0.5537,
+    "recall_mean_latency_ms": 0.4982,
+    "recall_p95_latency_ms": 1.2567,
+    "stored_world_states": 8466,
+    "frame_states": 51,
+    "patch_states": 8415,
+    "threshold": 0.001,
+    "novelty_margin": 0.001185
+  },
+  "patrol": {
+    "threshold": 0.001,
+    "baseline_vlm_calls": 60,
+    "loci_vlm_calls": 21,
+    "vlm_calls_saved_pct": 65.0,
+    "total_mutated_pass_steps": 21,
+    "step_tp": 21,
+    "step_fp": 0,
+    "step_tn": 39,
+    "step_fn": 0,
+    "step_precision": 1.0,
+    "step_recall": 1.0,
+    "step_f1": 1.0,
+    "event_tp": 9,
+    "event_fp": 0,
+    "event_fn": 0,
+    "event_precision": 1.0,
+    "event_recall": 1.0,
+    "event_f1": 1.0,
+    "event_details": [
+      {
+        "pass_index": 2,
+        "object_id": "Mug|-01.76|+00.90|-00.62",
+        "label": "Mug",
+        "action": "move",
+        "description": "Move Mug north along west counter beside Toaster",
+        "waypoint_indices": [
+          18,
+          19,
+          20,
+          21
+        ],
+        "detected_waypoints": [
+          18,
+          19,
+          20,
+          21
+        ],
+        "detected": true,
+        "max_novelty": 0.016891636260098597
+      },
+      {
+        "pass_index": 2,
+        "object_id": "Apple|-00.47|+01.15|+00.48",
+        "label": "Apple",
+        "action": "remove",
+        "description": "Remove Apple from north-west edge of central island",
+        "waypoint_indices": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "detected_waypoints": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "detected": true,
+        "max_novelty": 0.09507068271362207
+      },
+      {
+        "pass_index": 2,
+        "object_id": "Bowl|+00.27|+01.10|-00.75",
+        "label": "Bowl",
+        "action": "move",
+        "description": "Move Bowl north along east side of central island",
+        "waypoint_indices": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "detected_waypoints": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "detected": true,
+        "max_novelty": 0.09507068271362207
+      },
+      {
+        "pass_index": 2,
+        "object_id": "Bread|-00.52|+01.17|-00.03",
+        "label": "Bread",
+        "action": "remove",
+        "description": "Remove Bread loaf from west side of central island",
+        "waypoint_indices": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "detected_waypoints": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "detected": true,
+        "max_novelty": 0.09507068271362207
+      },
+      {
+        "pass_index": 2,
+        "object_id": "Pot|-01.22|+00.90|-02.36",
+        "label": "Pot",
+        "action": "move",
+        "description": "Move Pot from south-west counter onto front-left StoveBurner",
+        "waypoint_indices": [
+          6,
+          9,
+          11,
+          14,
+          15,
+          16,
+          17
+        ],
+        "detected_waypoints": [
+          6,
+          9,
+          11,
+          14,
+          15,
+          16,
+          17
+        ],
+        "detected": true,
+        "max_novelty": 0.03291005122505586
+      },
+      {
+        "pass_index": 3,
+        "object_id": "Apple|-00.47|+01.15|+00.48",
+        "label": "Apple",
+        "action": "restore",
+        "description": "Restore Apple to north-west edge of central island",
+        "waypoint_indices": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "detected_waypoints": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "detected": true,
+        "max_novelty": 0.13462355256092384
+      },
+      {
+        "pass_index": 3,
+        "object_id": "Bread|-00.52|+01.17|-00.03",
+        "label": "Bread",
+        "action": "restore",
+        "description": "Restore Bread loaf to west side of central island",
+        "waypoint_indices": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "detected_waypoints": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "detected": true,
+        "max_novelty": 0.13462355256092384
+      },
+      {
+        "pass_index": 3,
+        "object_id": "Book|+00.15|+01.10|+00.62",
+        "label": "Book",
+        "action": "move",
+        "description": "Move Book south along east side of central island",
+        "waypoint_indices": [
+          6,
+          9,
+          11,
+          22,
+          23,
+          24
+        ],
+        "detected_waypoints": [
+          6,
+          9,
+          11,
+          22,
+          23,
+          24
+        ],
+        "detected": true,
+        "max_novelty": 0.13462355256092384
+      },
+      {
+        "pass_index": 3,
+        "object_id": "Kettle|+01.04|+00.90|-02.60",
+        "label": "Kettle",
+        "action": "remove",
+        "description": "Remove Kettle from south counter",
+        "waypoint_indices": [
+          14,
+          15,
+          22,
+          23
+        ],
+        "detected_waypoints": [
+          14,
+          15,
+          22,
+          23
+        ],
+        "detected": true,
+        "max_novelty": 0.13462355256092384
+      }
+    ],
+    "mean_latency_ms": 0.3204,
+    "p95_latency_ms": 0.5537,
+    "stored_world_states": 8466,
+    "frame_states": 51,
+    "patch_states": 8415,
+    "mean_candidates": 1.82,
+    "mean_hilbert_ids": 0.0,
+    "max_unchanged_novelty": 0.0,
+    "min_mutated_novelty": 0.001185,
+    "novelty_margin": 0.001185,
+    "per_pass": {
+      "2": {
+        "baseline_vlm_calls": 30,
+        "loci_vlm_calls": 13,
+        "vlm_calls_saved_pct": 56.666666666666664,
+        "step_tp": 13,
+        "step_fp": 0,
+        "step_tn": 17,
+        "step_fn": 0,
+        "step_precision": 1.0,
+        "step_recall": 1.0,
+        "step_f1": 1.0,
+        "mean_latency_ms": 0.3337680051724116,
+        "mean_novelty": 0.010787083778390908,
+        "max_novelty": 0.09507068271362207
+      },
+      "3": {
+        "baseline_vlm_calls": 30,
+        "loci_vlm_calls": 8,
+        "vlm_calls_saved_pct": 73.33333333333333,
+        "step_tp": 8,
+        "step_fp": 0,
+        "step_tn": 22,
+        "step_fn": 0,
+        "step_precision": 1.0,
+        "step_recall": 1.0,
+        "step_f1": 1.0,
+        "mean_latency_ms": 0.30700271017849445,
+        "mean_novelty": 0.015414945498861809,
+        "max_novelty": 0.13462355256092384
+      }
+    },
+    "steps": [
+      {
+        "pass_index": 2,
+        "step_index": 0,
+        "waypoint_index": 0,
+        "waypoint_name": "nw_fridge_view",
+        "position_xyz": [
+          -1.0,
+          0.901,
+          1.5
+        ],
+        "norm_xyz": [
+          0.3016,
+          0.3707,
+          0.8067
+        ],
+        "timestamp_ms": 1700000060000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.4187,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.4089579451829195
+        },
+        "matched_state_id": "4b6835eb-c310-4a79-9fa9-5b2a348f5df0",
+        "matched_pass_index": 1,
+        "matched_step_index": 0,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 1,
+        "waypoint_index": 1,
+        "waypoint_name": "nw_north_door",
+        "position_xyz": [
+          -0.5,
+          0.901,
+          1.75
+        ],
+        "norm_xyz": [
+          0.4021,
+          0.3707,
+          0.8522
+        ],
+        "timestamp_ms": 1700000062000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2164,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.21145818755030632
+        },
+        "matched_state_id": "43baf3c4-5399-4fe6-9376-5ac559293b1c",
+        "matched_pass_index": 1,
+        "matched_step_index": 1,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 2,
+        "waypoint_index": 2,
+        "waypoint_name": "n_window_left",
+        "position_xyz": [
+          0.0,
+          0.901,
+          2.0
+        ],
+        "norm_xyz": [
+          0.5026,
+          0.3707,
+          0.8977
+        ],
+        "timestamp_ms": 1700000064000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2205,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.2166670747101307
+        },
+        "matched_state_id": "e7b0d3ad-9372-4371-92ba-5ac4e8ca5297",
+        "matched_pass_index": 1,
+        "matched_step_index": 2,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 3,
+        "waypoint_index": 3,
+        "waypoint_name": "n_wall_center",
+        "position_xyz": [
+          0.5,
+          0.901,
+          1.75
+        ],
+        "norm_xyz": [
+          0.6031,
+          0.3707,
+          0.8522
+        ],
+        "timestamp_ms": 1700000066000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2043,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.19925017841160297
+        },
+        "matched_state_id": "20facd34-e6eb-4658-bf43-4b51f2b2f8c6",
+        "matched_pass_index": 1,
+        "matched_step_index": 3,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 4,
+        "waypoint_index": 4,
+        "waypoint_name": "ne_wall_corner",
+        "position_xyz": [
+          1.25,
+          0.901,
+          1.75
+        ],
+        "norm_xyz": [
+          0.7539,
+          0.3707,
+          0.8522
+        ],
+        "timestamp_ms": 1700000068000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2061,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.20291702821850777
+        },
+        "matched_state_id": "eba6ad8e-113d-452e-80c4-d342d72a9bd3",
+        "matched_pass_index": 1,
+        "matched_step_index": 4,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 5,
+        "waypoint_index": 5,
+        "waypoint_name": "ne_east_wall_north",
+        "position_xyz": [
+          1.75,
+          0.901,
+          1.5
+        ],
+        "norm_xyz": [
+          0.8544,
+          0.3707,
+          0.8067
+        ],
+        "timestamp_ms": 1700000070000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.217,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.21354202181100845
+        },
+        "matched_state_id": "da3083e7-469d-4a0d-bd60-6aee924586a9",
+        "matched_pass_index": 1,
+        "matched_step_index": 5,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 6,
+        "waypoint_index": 6,
+        "waypoint_name": "e_island_book",
+        "position_xyz": [
+          1.25,
+          0.901,
+          0.75
+        ],
+        "norm_xyz": [
+          0.7539,
+          0.3707,
+          0.6702
+        ],
+        "timestamp_ms": 1700000072000,
+        "novelty": 0.03291,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.2564,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.25245780125260353
+        },
+        "matched_state_id": "960b59da-84d3-44ef-b780-0c542f0e0ca1",
+        "matched_pass_index": 1,
+        "matched_step_index": 6,
+        "event_labels": [
+          "APPLE REMOVED",
+          "BOWL MOVED",
+          "BREAD REMOVED",
+          "POT MOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 7,
+        "waypoint_index": 7,
+        "waypoint_name": "e_wall_upper",
+        "position_xyz": [
+          2.0,
+          0.901,
+          0.75
+        ],
+        "norm_xyz": [
+          0.9047,
+          0.3707,
+          0.6702
+        ],
+        "timestamp_ms": 1700000074000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.4769,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.46545802615582943
+        },
+        "matched_state_id": "6424b511-f252-4c3f-8aaf-b91bd4bd4c30",
+        "matched_pass_index": 1,
+        "matched_step_index": 7,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 8,
+        "waypoint_index": 8,
+        "waypoint_name": "e_wall_mid",
+        "position_xyz": [
+          2.0,
+          0.901,
+          0.25
+        ],
+        "norm_xyz": [
+          0.9047,
+          0.3707,
+          0.5792
+        ],
+        "timestamp_ms": 1700000076000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2445,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.23970799520611763
+        },
+        "matched_state_id": "44cb32de-f6b1-4ce3-8c49-bfe9662b6f64",
+        "matched_pass_index": 1,
+        "matched_step_index": 8,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 9,
+        "waypoint_index": 9,
+        "waypoint_name": "e_island_center",
+        "position_xyz": [
+          1.25,
+          0.901,
+          0.0
+        ],
+        "norm_xyz": [
+          0.7539,
+          0.3707,
+          0.5337
+        ],
+        "timestamp_ms": 1700000078000,
+        "novelty": 0.029529,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.2332,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.2284578513354063
+        },
+        "matched_state_id": "6ca5936d-873d-43e9-b73b-dee64ecb876b",
+        "matched_pass_index": 1,
+        "matched_step_index": 9,
+        "event_labels": [
+          "APPLE REMOVED",
+          "BOWL MOVED",
+          "BREAD REMOVED",
+          "POT MOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 10,
+        "waypoint_index": 10,
+        "waypoint_name": "e_wall_lower",
+        "position_xyz": [
+          2.0,
+          0.901,
+          -0.5
+        ],
+        "norm_xyz": [
+          0.9047,
+          0.3707,
+          0.4427
+        ],
+        "timestamp_ms": 1700000080000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.4768,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.46454090625047684
+        },
+        "matched_state_id": "46c77563-968e-44d0-b41a-de222143a416",
+        "matched_pass_index": 1,
+        "matched_step_index": 10,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 11,
+        "waypoint_index": 11,
+        "waypoint_name": "e_island_bowl",
+        "position_xyz": [
+          1.25,
+          0.901,
+          -0.75
+        ],
+        "norm_xyz": [
+          0.7539,
+          0.3707,
+          0.3972
+        ],
+        "timestamp_ms": 1700000082000,
+        "novelty": 0.018451,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.2109,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.20699994638562202
+        },
+        "matched_state_id": "45f8b04a-8c87-4377-ba31-8caaa5263ebc",
+        "matched_pass_index": 1,
+        "matched_step_index": 11,
+        "event_labels": [
+          "APPLE REMOVED",
+          "BOWL MOVED",
+          "BREAD REMOVED",
+          "POT MOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 12,
+        "waypoint_index": 12,
+        "waypoint_name": "se_east_wall",
+        "position_xyz": [
+          2.0,
+          0.901,
+          -1.25
+        ],
+        "norm_xyz": [
+          0.9047,
+          0.3707,
+          0.3062
+        ],
+        "timestamp_ms": 1700000084000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.4526,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.44683413580060005
+        },
+        "matched_state_id": "57c03ea5-d1c0-4b19-88b8-cee16e9b1d8e",
+        "matched_pass_index": 1,
+        "matched_step_index": 12,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 13,
+        "waypoint_index": 13,
+        "waypoint_name": "se_corner_east",
+        "position_xyz": [
+          1.75,
+          0.901,
+          -1.75
+        ],
+        "norm_xyz": [
+          0.8544,
+          0.3707,
+          0.2152
+        ],
+        "timestamp_ms": 1700000086000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2071,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.20220899023115635
+        },
+        "matched_state_id": "6a7c496c-a330-46f0-8bee-96911d7c85d9",
+        "matched_pass_index": 1,
+        "matched_step_index": 13,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 14,
+        "waypoint_index": 14,
+        "waypoint_name": "s_kettle_counter",
+        "position_xyz": [
+          1.25,
+          0.901,
+          -1.75
+        ],
+        "norm_xyz": [
+          0.7539,
+          0.3707,
+          0.2152
+        ],
+        "timestamp_ms": 1700000088000,
+        "novelty": 0.001185,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.2037,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.20066602155566216
+        },
+        "matched_state_id": "9a97a0c4-0b58-46eb-b058-4bcf5dcc3c8a",
+        "matched_pass_index": 1,
+        "matched_step_index": 14,
+        "event_labels": [
+          "POT MOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 15,
+        "waypoint_index": 15,
+        "waypoint_name": "s_pan_counter",
+        "position_xyz": [
+          0.5,
+          0.901,
+          -1.75
+        ],
+        "norm_xyz": [
+          0.6031,
+          0.3707,
+          0.2152
+        ],
+        "timestamp_ms": 1700000090000,
+        "novelty": 0.003175,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.2829,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.27658301405608654
+        },
+        "matched_state_id": "92187e94-0d80-4b6d-b68e-782c5e5a91d6",
+        "matched_pass_index": 1,
+        "matched_step_index": 15,
+        "event_labels": [
+          "POT MOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 16,
+        "waypoint_index": 16,
+        "waypoint_name": "s_stove_front",
+        "position_xyz": [
+          -0.25,
+          0.901,
+          -1.5
+        ],
+        "norm_xyz": [
+          0.4523,
+          0.3707,
+          0.2607
+        ],
+        "timestamp_ms": 1700000092000,
+        "novelty": 0.006572,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.5595,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.5520412232726812
+        },
+        "matched_state_id": "059b9ae2-23a5-4b70-9c4b-c87dd5249edb",
+        "matched_pass_index": 1,
+        "matched_step_index": 16,
+        "event_labels": [
+          "POT MOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 17,
+        "waypoint_index": 17,
+        "waypoint_name": "sw_pot_corner",
+        "position_xyz": [
+          -1.25,
+          0.901,
+          -1.75
+        ],
+        "norm_xyz": [
+          0.2513,
+          0.3707,
+          0.2152
+        ],
+        "timestamp_ms": 1700000094000,
+        "novelty": 0.015005,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.4649,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.4579161759465933
+        },
+        "matched_state_id": "d07ef11d-6710-4518-a7f8-ca00fa3d8e92",
+        "matched_pass_index": 1,
+        "matched_step_index": 17,
+        "event_labels": [
+          "POT MOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 18,
+        "waypoint_index": 18,
+        "waypoint_name": "sw_sink_view",
+        "position_xyz": [
+          -1.0,
+          0.901,
+          -1.5
+        ],
+        "norm_xyz": [
+          0.3016,
+          0.3707,
+          0.2607
+        ],
+        "timestamp_ms": 1700000096000,
+        "novelty": 0.005922,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.566,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 3,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.556624960154295
+        },
+        "matched_state_id": "130fa324-8fdb-4dea-90a6-0c9511d41618",
+        "matched_pass_index": 1,
+        "matched_step_index": 18,
+        "event_labels": [
+          "MUG MOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 19,
+        "waypoint_index": 19,
+        "waypoint_name": "w_lettuce_counter",
+        "position_xyz": [
+          -1.25,
+          0.901,
+          -1.0
+        ],
+        "norm_xyz": [
+          0.2513,
+          0.3707,
+          0.3517
+        ],
+        "timestamp_ms": 1700000098000,
+        "novelty": 0.008268,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.3074,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.3012910019606352
+        },
+        "matched_state_id": "a4acfb66-645e-49d8-abe8-f320654f7872",
+        "matched_pass_index": 1,
+        "matched_step_index": 19,
+        "event_labels": [
+          "MUG MOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 20,
+        "waypoint_index": 20,
+        "waypoint_name": "w_mug_coffee",
+        "position_xyz": [
+          -1.25,
+          0.901,
+          -0.5
+        ],
+        "norm_xyz": [
+          0.2513,
+          0.3707,
+          0.4427
+        ],
+        "timestamp_ms": 1700000100000,
+        "novelty": 0.00586,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.5063,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.49987505190074444
+        },
+        "matched_state_id": "43df6532-877c-48e2-bd21-6d6344606fe6",
+        "matched_pass_index": 1,
+        "matched_step_index": 20,
+        "event_labels": [
+          "MUG MOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 21,
+        "waypoint_index": 21,
+        "waypoint_name": "w_toaster_counter",
+        "position_xyz": [
+          -1.25,
+          0.901,
+          0.25
+        ],
+        "norm_xyz": [
+          0.2513,
+          0.3707,
+          0.5792
+        ],
+        "timestamp_ms": 1700000102000,
+        "novelty": 0.016892,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.5137,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 3,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.5058338865637779
+        },
+        "matched_state_id": "bfd45848-f04a-4009-84de-23f9fccd170a",
+        "matched_pass_index": 1,
+        "matched_step_index": 21,
+        "event_labels": [
+          "MUG MOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 22,
+        "waypoint_index": 22,
+        "waypoint_name": "w_island_bread",
+        "position_xyz": [
+          -1.0,
+          0.901,
+          0.0
+        ],
+        "norm_xyz": [
+          0.3016,
+          0.3707,
+          0.5337
+        ],
+        "timestamp_ms": 1700000104000,
+        "novelty": 0.095071,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.4994,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 3,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.4899171181023121
+        },
+        "matched_state_id": "0bffda6e-f1ac-491a-bcb3-a91138af09b5",
+        "matched_pass_index": 1,
+        "matched_step_index": 22,
+        "event_labels": [
+          "APPLE REMOVED",
+          "BOWL MOVED",
+          "BREAD REMOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 23,
+        "waypoint_index": 23,
+        "waypoint_name": "w_island_apple",
+        "position_xyz": [
+          -1.0,
+          0.901,
+          0.5
+        ],
+        "norm_xyz": [
+          0.3016,
+          0.3707,
+          0.6247
+        ],
+        "timestamp_ms": 1700000106000,
+        "novelty": 0.084772,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.3777,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 3,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.3686249256134033
+        },
+        "matched_state_id": "212761da-eddf-4d6e-b072-ba29970cf312",
+        "matched_pass_index": 1,
+        "matched_step_index": 23,
+        "event_labels": [
+          "APPLE REMOVED",
+          "BOWL MOVED",
+          "BREAD REMOVED"
+        ]
+      },
+      {
+        "pass_index": 2,
+        "step_index": 24,
+        "waypoint_index": 24,
+        "waypoint_name": "nw_island_edge",
+        "position_xyz": [
+          -1.0,
+          0.901,
+          1.0
+        ],
+        "norm_xyz": [
+          0.3016,
+          0.3707,
+          0.7157
+        ],
+        "timestamp_ms": 1700000108000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.4686,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.46300003305077553
+        },
+        "matched_state_id": "9133ae4b-e8a7-40f8-a5ac-8e67612e08a5",
+        "matched_pass_index": 1,
+        "matched_step_index": 24,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 25,
+        "waypoint_index": 25,
+        "waypoint_name": "n_corridor_east",
+        "position_xyz": [
+          0.75,
+          0.901,
+          1.25
+        ],
+        "norm_xyz": [
+          0.6534,
+          0.3707,
+          0.7612
+        ],
+        "timestamp_ms": 1700000110000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2256,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.22183405235409737
+        },
+        "matched_state_id": "35b72a03-7759-4620-9f99-c40fb903bf0a",
+        "matched_pass_index": 1,
+        "matched_step_index": 25,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 26,
+        "waypoint_index": 26,
+        "waypoint_name": "e_corridor_mid",
+        "position_xyz": [
+          1.5,
+          0.901,
+          -0.25
+        ],
+        "norm_xyz": [
+          0.8041,
+          0.3707,
+          0.4882
+        ],
+        "timestamp_ms": 1700000112000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.3101,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 3,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.30420906841754913
+        },
+        "matched_state_id": "d801df50-3f72-4dd8-9a69-808aee723247",
+        "matched_pass_index": 1,
+        "matched_step_index": 26,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 27,
+        "waypoint_index": 27,
+        "waypoint_name": "se_south_wall",
+        "position_xyz": [
+          1.75,
+          0.901,
+          -1.75
+        ],
+        "norm_xyz": [
+          0.8544,
+          0.3707,
+          0.2152
+        ],
+        "timestamp_ms": 1700000114000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2057,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.20166696049273014
+        },
+        "matched_state_id": "6ba03acd-6d98-4877-9ef2-5b470e4b5ef0",
+        "matched_pass_index": 1,
+        "matched_step_index": 27,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 28,
+        "waypoint_index": 28,
+        "waypoint_name": "nw_fridge_side",
+        "position_xyz": [
+          -1.5,
+          0.901,
+          1.75
+        ],
+        "norm_xyz": [
+          0.201,
+          0.3707,
+          0.8522
+        ],
+        "timestamp_ms": 1700000116000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2231,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.220209127292037
+        },
+        "matched_state_id": "ac1c3c9c-6b11-4b36-8fec-eac732232a85",
+        "matched_pass_index": 1,
+        "matched_step_index": 28,
+        "event_labels": []
+      },
+      {
+        "pass_index": 2,
+        "step_index": 29,
+        "waypoint_index": 29,
+        "waypoint_name": "n_mid_east_look",
+        "position_xyz": [
+          0.25,
+          0.901,
+          1.5
+        ],
+        "norm_xyz": [
+          0.5528,
+          0.3707,
+          0.8067
+        ],
+        "timestamp_ms": 1700000118000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.257,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.25312486104667187
+        },
+        "matched_state_id": "4a8638a0-f14b-41f4-b78d-dc1efbeb2751",
+        "matched_pass_index": 1,
+        "matched_step_index": 29,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 0,
+        "waypoint_index": 0,
+        "waypoint_name": "nw_fridge_view",
+        "position_xyz": [
+          -1.0,
+          0.901,
+          1.5
+        ],
+        "norm_xyz": [
+          0.3016,
+          0.3707,
+          0.8067
+        ],
+        "timestamp_ms": 1700000120000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2373,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.23450003936886787
+        },
+        "matched_state_id": "4b6835eb-c310-4a79-9fa9-5b2a348f5df0",
+        "matched_pass_index": 1,
+        "matched_step_index": 0,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 1,
+        "waypoint_index": 1,
+        "waypoint_name": "nw_north_door",
+        "position_xyz": [
+          -0.5,
+          0.901,
+          1.75
+        ],
+        "norm_xyz": [
+          0.4021,
+          0.3707,
+          0.8522
+        ],
+        "timestamp_ms": 1700000122000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.1801,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.17737504094839096
+        },
+        "matched_state_id": "43baf3c4-5399-4fe6-9376-5ac559293b1c",
+        "matched_pass_index": 1,
+        "matched_step_index": 1,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 2,
+        "waypoint_index": 2,
+        "waypoint_name": "n_window_left",
+        "position_xyz": [
+          0.0,
+          0.901,
+          2.0
+        ],
+        "norm_xyz": [
+          0.5026,
+          0.3707,
+          0.8977
+        ],
+        "timestamp_ms": 1700000124000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.207,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.204416923224926
+        },
+        "matched_state_id": "e7b0d3ad-9372-4371-92ba-5ac4e8ca5297",
+        "matched_pass_index": 1,
+        "matched_step_index": 2,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 3,
+        "waypoint_index": 3,
+        "waypoint_name": "n_wall_center",
+        "position_xyz": [
+          0.5,
+          0.901,
+          1.75
+        ],
+        "norm_xyz": [
+          0.6031,
+          0.3707,
+          0.8522
+        ],
+        "timestamp_ms": 1700000126000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2112,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.20679202862083912
+        },
+        "matched_state_id": "20facd34-e6eb-4658-bf43-4b51f2b2f8c6",
+        "matched_pass_index": 1,
+        "matched_step_index": 3,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 4,
+        "waypoint_index": 4,
+        "waypoint_name": "ne_wall_corner",
+        "position_xyz": [
+          1.25,
+          0.901,
+          1.75
+        ],
+        "norm_xyz": [
+          0.7539,
+          0.3707,
+          0.8522
+        ],
+        "timestamp_ms": 1700000128000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2189,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.21558301523327827
+        },
+        "matched_state_id": "eba6ad8e-113d-452e-80c4-d342d72a9bd3",
+        "matched_pass_index": 1,
+        "matched_step_index": 4,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 5,
+        "waypoint_index": 5,
+        "waypoint_name": "ne_east_wall_north",
+        "position_xyz": [
+          1.75,
+          0.901,
+          1.5
+        ],
+        "norm_xyz": [
+          0.8544,
+          0.3707,
+          0.8067
+        ],
+        "timestamp_ms": 1700000130000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2293,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.22549997083842754
+        },
+        "matched_state_id": "da3083e7-469d-4a0d-bd60-6aee924586a9",
+        "matched_pass_index": 1,
+        "matched_step_index": 5,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 6,
+        "waypoint_index": 6,
+        "waypoint_name": "e_island_book",
+        "position_xyz": [
+          1.25,
+          0.901,
+          0.75
+        ],
+        "norm_xyz": [
+          0.7539,
+          0.3707,
+          0.6702
+        ],
+        "timestamp_ms": 1700000132000,
+        "novelty": 0.051216,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.2717,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.266459072008729
+        },
+        "matched_state_id": "d47551b2-93f8-434c-8d54-1478406f3b53",
+        "matched_pass_index": 2,
+        "matched_step_index": 6,
+        "event_labels": [
+          "APPLE RESTORED",
+          "BREAD RESTORED",
+          "BOOK MOVED"
+        ]
+      },
+      {
+        "pass_index": 3,
+        "step_index": 7,
+        "waypoint_index": 7,
+        "waypoint_name": "e_wall_upper",
+        "position_xyz": [
+          2.0,
+          0.901,
+          0.75
+        ],
+        "norm_xyz": [
+          0.9047,
+          0.3707,
+          0.6702
+        ],
+        "timestamp_ms": 1700000134000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.4685,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.4619171377271414
+        },
+        "matched_state_id": "6424b511-f252-4c3f-8aaf-b91bd4bd4c30",
+        "matched_pass_index": 1,
+        "matched_step_index": 7,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 8,
+        "waypoint_index": 8,
+        "waypoint_name": "e_wall_mid",
+        "position_xyz": [
+          2.0,
+          0.901,
+          0.25
+        ],
+        "norm_xyz": [
+          0.9047,
+          0.3707,
+          0.5792
+        ],
+        "timestamp_ms": 1700000136000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2316,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.22775004617869854
+        },
+        "matched_state_id": "44cb32de-f6b1-4ce3-8c49-bfe9662b6f64",
+        "matched_pass_index": 1,
+        "matched_step_index": 8,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 9,
+        "waypoint_index": 9,
+        "waypoint_name": "e_island_center",
+        "position_xyz": [
+          1.25,
+          0.901,
+          0.0
+        ],
+        "norm_xyz": [
+          0.7539,
+          0.3707,
+          0.5337
+        ],
+        "timestamp_ms": 1700000138000,
+        "novelty": 0.060567,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.2415,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 3,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.23537501692771912
+        },
+        "matched_state_id": "efb44fa6-28af-4625-aac0-fbc25e0b4eb6",
+        "matched_pass_index": 2,
+        "matched_step_index": 9,
+        "event_labels": [
+          "APPLE RESTORED",
+          "BREAD RESTORED",
+          "BOOK MOVED"
+        ]
+      },
+      {
+        "pass_index": 3,
+        "step_index": 10,
+        "waypoint_index": 10,
+        "waypoint_name": "e_wall_lower",
+        "position_xyz": [
+          2.0,
+          0.901,
+          -0.5
+        ],
+        "norm_xyz": [
+          0.9047,
+          0.3707,
+          0.4427
+        ],
+        "timestamp_ms": 1700000140000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.4922,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.4853340797126293
+        },
+        "matched_state_id": "46c77563-968e-44d0-b41a-de222143a416",
+        "matched_pass_index": 1,
+        "matched_step_index": 10,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 11,
+        "waypoint_index": 11,
+        "waypoint_name": "e_island_bowl",
+        "position_xyz": [
+          1.25,
+          0.901,
+          -0.75
+        ],
+        "norm_xyz": [
+          0.7539,
+          0.3707,
+          0.3972
+        ],
+        "timestamp_ms": 1700000142000,
+        "novelty": 0.032866,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.2391,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.23308303207159042
+        },
+        "matched_state_id": "bc6fdaf1-00f2-43bc-bb49-2ea8a1720753",
+        "matched_pass_index": 2,
+        "matched_step_index": 11,
+        "event_labels": [
+          "APPLE RESTORED",
+          "BREAD RESTORED",
+          "BOOK MOVED"
+        ]
+      },
+      {
+        "pass_index": 3,
+        "step_index": 12,
+        "waypoint_index": 12,
+        "waypoint_name": "se_east_wall",
+        "position_xyz": [
+          2.0,
+          0.901,
+          -1.25
+        ],
+        "norm_xyz": [
+          0.9047,
+          0.3707,
+          0.3062
+        ],
+        "timestamp_ms": 1700000144000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.3291,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.32262480817735195
+        },
+        "matched_state_id": "57c03ea5-d1c0-4b19-88b8-cee16e9b1d8e",
+        "matched_pass_index": 1,
+        "matched_step_index": 12,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 13,
+        "waypoint_index": 13,
+        "waypoint_name": "se_corner_east",
+        "position_xyz": [
+          1.75,
+          0.901,
+          -1.75
+        ],
+        "norm_xyz": [
+          0.8544,
+          0.3707,
+          0.2152
+        ],
+        "timestamp_ms": 1700000146000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2237,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.21841702982783318
+        },
+        "matched_state_id": "6a7c496c-a330-46f0-8bee-96911d7c85d9",
+        "matched_pass_index": 1,
+        "matched_step_index": 13,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 14,
+        "waypoint_index": 14,
+        "waypoint_name": "s_kettle_counter",
+        "position_xyz": [
+          1.25,
+          0.901,
+          -1.75
+        ],
+        "norm_xyz": [
+          0.7539,
+          0.3707,
+          0.2152
+        ],
+        "timestamp_ms": 1700000148000,
+        "novelty": 0.004318,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.2364,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.23062503896653652
+        },
+        "matched_state_id": "87a4ca67-740a-4ff6-92df-c4c5b7dbac08",
+        "matched_pass_index": 2,
+        "matched_step_index": 14,
+        "event_labels": [
+          "KETTLE REMOVED"
+        ]
+      },
+      {
+        "pass_index": 3,
+        "step_index": 15,
+        "waypoint_index": 15,
+        "waypoint_name": "s_pan_counter",
+        "position_xyz": [
+          0.5,
+          0.901,
+          -1.75
+        ],
+        "norm_xyz": [
+          0.6031,
+          0.3707,
+          0.2152
+        ],
+        "timestamp_ms": 1700000150000,
+        "novelty": 0.007201,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.4542,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.44558290392160416
+        },
+        "matched_state_id": "3303e00d-15ba-41b4-840d-c092bf1f7f33",
+        "matched_pass_index": 2,
+        "matched_step_index": 15,
+        "event_labels": [
+          "KETTLE REMOVED"
+        ]
+      },
+      {
+        "pass_index": 3,
+        "step_index": 16,
+        "waypoint_index": 16,
+        "waypoint_name": "s_stove_front",
+        "position_xyz": [
+          -0.25,
+          0.901,
+          -1.5
+        ],
+        "norm_xyz": [
+          0.4523,
+          0.3707,
+          0.2607
+        ],
+        "timestamp_ms": 1700000152000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.5534,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.544792041182518
+        },
+        "matched_state_id": "56ec6c81-e48d-4379-aca5-ff5526def23b",
+        "matched_pass_index": 2,
+        "matched_step_index": 16,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 17,
+        "waypoint_index": 17,
+        "waypoint_name": "sw_pot_corner",
+        "position_xyz": [
+          -1.25,
+          0.901,
+          -1.75
+        ],
+        "norm_xyz": [
+          0.2513,
+          0.3707,
+          0.2152
+        ],
+        "timestamp_ms": 1700000154000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2672,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 4,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.2580410800874233
+        },
+        "matched_state_id": "889327e5-4d75-4569-9ca5-77382636006d",
+        "matched_pass_index": 2,
+        "matched_step_index": 17,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 18,
+        "waypoint_index": 18,
+        "waypoint_name": "sw_sink_view",
+        "position_xyz": [
+          -1.0,
+          0.901,
+          -1.5
+        ],
+        "norm_xyz": [
+          0.3016,
+          0.3707,
+          0.2607
+        ],
+        "timestamp_ms": 1700000156000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.3202,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 4,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.3118340391665697
+        },
+        "matched_state_id": "7e9a2d31-c3ec-4c4f-a5b1-a09be4dfddcf",
+        "matched_pass_index": 2,
+        "matched_step_index": 18,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 19,
+        "waypoint_index": 19,
+        "waypoint_name": "w_lettuce_counter",
+        "position_xyz": [
+          -1.25,
+          0.901,
+          -1.0
+        ],
+        "norm_xyz": [
+          0.2513,
+          0.3707,
+          0.3517
+        ],
+        "timestamp_ms": 1700000158000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2265,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.22125011309981346
+        },
+        "matched_state_id": "96c18631-8600-4701-9508-0d1d336aa1c9",
+        "matched_pass_index": 2,
+        "matched_step_index": 19,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 20,
+        "waypoint_index": 20,
+        "waypoint_name": "w_mug_coffee",
+        "position_xyz": [
+          -1.25,
+          0.901,
+          -0.5
+        ],
+        "norm_xyz": [
+          0.2513,
+          0.3707,
+          0.4427
+        ],
+        "timestamp_ms": 1700000160000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2693,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.26429188437759876
+        },
+        "matched_state_id": "287eb05f-69ae-47be-ad7f-05c1d2adf8e7",
+        "matched_pass_index": 2,
+        "matched_step_index": 20,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 21,
+        "waypoint_index": 21,
+        "waypoint_name": "w_toaster_counter",
+        "position_xyz": [
+          -1.25,
+          0.901,
+          0.25
+        ],
+        "norm_xyz": [
+          0.2513,
+          0.3707,
+          0.5792
+        ],
+        "timestamp_ms": 1700000162000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2986,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 6,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.28854189440608025
+        },
+        "matched_state_id": "0f732e7f-8c08-4111-9b78-5bd26d4b01e5",
+        "matched_pass_index": 2,
+        "matched_step_index": 21,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 22,
+        "waypoint_index": 22,
+        "waypoint_name": "w_island_bread",
+        "position_xyz": [
+          -1.0,
+          0.901,
+          0.0
+        ],
+        "norm_xyz": [
+          0.3016,
+          0.3707,
+          0.5337
+        ],
+        "timestamp_ms": 1700000164000,
+        "novelty": 0.134624,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.2637,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 4,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.2564589958637953
+        },
+        "matched_state_id": "5fb52040-72c2-4e2f-b157-4dafe1ba8796",
+        "matched_pass_index": 2,
+        "matched_step_index": 22,
+        "event_labels": [
+          "APPLE RESTORED",
+          "BREAD RESTORED",
+          "BOOK MOVED",
+          "KETTLE REMOVED"
+        ]
+      },
+      {
+        "pass_index": 3,
+        "step_index": 23,
+        "waypoint_index": 23,
+        "waypoint_name": "w_island_apple",
+        "position_xyz": [
+          -1.0,
+          0.901,
+          0.5
+        ],
+        "norm_xyz": [
+          0.3016,
+          0.3707,
+          0.6247
+        ],
+        "timestamp_ms": 1700000166000,
+        "novelty": 0.131167,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.7315,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 4,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.7176250219345093
+        },
+        "matched_state_id": "dc4cb1db-e589-4bce-a7c9-259784811181",
+        "matched_pass_index": 2,
+        "matched_step_index": 23,
+        "event_labels": [
+          "APPLE RESTORED",
+          "BREAD RESTORED",
+          "BOOK MOVED",
+          "KETTLE REMOVED"
+        ]
+      },
+      {
+        "pass_index": 3,
+        "step_index": 24,
+        "waypoint_index": 24,
+        "waypoint_name": "nw_island_edge",
+        "position_xyz": [
+          -1.0,
+          0.901,
+          1.0
+        ],
+        "norm_xyz": [
+          0.3016,
+          0.3707,
+          0.7157
+        ],
+        "timestamp_ms": 1700000168000,
+        "novelty": 0.040489,
+        "threshold": 0.001,
+        "predicted_change": true,
+        "ground_truth_change": true,
+        "vlm_called": true,
+        "retrieval_latency_ms": 0.3313,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.32491586171090603
+        },
+        "matched_state_id": "9133ae4b-e8a7-40f8-a5ac-8e67612e08a5",
+        "matched_pass_index": 1,
+        "matched_step_index": 24,
+        "event_labels": [
+          "BOOK MOVED"
+        ]
+      },
+      {
+        "pass_index": 3,
+        "step_index": 25,
+        "waypoint_index": 25,
+        "waypoint_name": "n_corridor_east",
+        "position_xyz": [
+          0.75,
+          0.901,
+          1.25
+        ],
+        "norm_xyz": [
+          0.6534,
+          0.3707,
+          0.7612
+        ],
+        "timestamp_ms": 1700000170000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.4626,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.456416979432106
+        },
+        "matched_state_id": "35b72a03-7759-4620-9f99-c40fb903bf0a",
+        "matched_pass_index": 1,
+        "matched_step_index": 25,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 26,
+        "waypoint_index": 26,
+        "waypoint_name": "e_corridor_mid",
+        "position_xyz": [
+          1.5,
+          0.901,
+          -0.25
+        ],
+        "norm_xyz": [
+          0.8041,
+          0.3707,
+          0.4882
+        ],
+        "timestamp_ms": 1700000172000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.3253,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 4,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.3167500253766775
+        },
+        "matched_state_id": "d801df50-3f72-4dd8-9a69-808aee723247",
+        "matched_pass_index": 1,
+        "matched_step_index": 26,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 27,
+        "waypoint_index": 27,
+        "waypoint_name": "se_south_wall",
+        "position_xyz": [
+          1.75,
+          0.901,
+          -1.75
+        ],
+        "norm_xyz": [
+          0.8544,
+          0.3707,
+          0.2152
+        ],
+        "timestamp_ms": 1700000174000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2094,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.20558293908834457
+        },
+        "matched_state_id": "6ba03acd-6d98-4877-9ef2-5b470e4b5ef0",
+        "matched_pass_index": 1,
+        "matched_step_index": 27,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 28,
+        "waypoint_index": 28,
+        "waypoint_name": "nw_fridge_side",
+        "position_xyz": [
+          -1.5,
+          0.901,
+          1.75
+        ],
+        "norm_xyz": [
+          0.201,
+          0.3707,
+          0.8522
+        ],
+        "timestamp_ms": 1700000176000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.228,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 1,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.22112485021352768
+        },
+        "matched_state_id": "ac1c3c9c-6b11-4b36-8fec-eac732232a85",
+        "matched_pass_index": 1,
+        "matched_step_index": 28,
+        "event_labels": []
+      },
+      {
+        "pass_index": 3,
+        "step_index": 29,
+        "waypoint_index": 29,
+        "waypoint_name": "n_mid_east_look",
+        "position_xyz": [
+          0.25,
+          0.901,
+          1.5
+        ],
+        "norm_xyz": [
+          0.5528,
+          0.3707,
+          0.8067
+        ],
+        "timestamp_ms": 1700000178000,
+        "novelty": 0.0,
+        "threshold": 0.001,
+        "predicted_change": false,
+        "ground_truth_change": false,
+        "vlm_called": false,
+        "retrieval_latency_ms": 0.2513,
+        "query_stats": {
+          "shards_searched": 1,
+          "total_candidates": 2,
+          "hilbert_ids_in_filter": 0,
+          "decay_applied": false,
+          "elapsed_ms": 0.2477089874446392
+        },
+        "matched_state_id": "4a8638a0-f14b-41f4-b78d-dc1efbeb2751",
+        "matched_pass_index": 1,
+        "matched_step_index": 29,
+        "event_labels": []
+      }
+    ]
+  },
+  "recall": {
+    "num_trials": 6,
+    "loci_hit_rate_pct": 100.0,
+    "blind_hit_rate_pct": 100.0,
+    "mean_loci_steps": 16.83,
+    "mean_blind_steps": 24.0,
+    "steps_saved_pct": 29.86,
+    "mean_loci_distance_m": 4.208,
+    "mean_blind_distance_m": 6.0,
+    "distance_saved_pct": 29.86,
+    "mean_latency_ms": 0.4982,
+    "p95_latency_ms": 1.2567,
+    "trials": [
+      {
+        "label": "Mug",
+        "object_id": "Mug|-01.76|+00.90|-00.62",
+        "start_waypoint_index": 10,
+        "predicted_waypoint_index": 21,
+        "true_waypoint_indices": [
+          21
+        ],
+        "loci_hit": true,
+        "loci_steps": 22,
+        "loci_distance_m": 5.5,
+        "loci_path_xz": [
+          [
+            2.0,
+            -0.5
+          ],
+          [
+            1.75,
+            -0.5
+          ],
+          [
+            1.5,
+            -0.5
+          ],
+          [
+            1.25,
+            -0.5
+          ],
+          [
+            1.25,
+            -0.75
+          ],
+          [
+            1.25,
+            -1.0
+          ],
+          [
+            1.0,
+            -1.0
+          ],
+          [
+            1.0,
+            -1.25
+          ],
+          [
+            0.75,
+            -1.25
+          ],
+          [
+            0.5,
+            -1.25
+          ],
+          [
+            0.25,
+            -1.25
+          ],
+          [
+            0.0,
+            -1.25
+          ],
+          [
+            -0.25,
+            -1.25
+          ],
+          [
+            -0.5,
+            -1.25
+          ],
+          [
+            -0.75,
+            -1.25
+          ],
+          [
+            -1.0,
+            -1.25
+          ],
+          [
+            -1.25,
+            -1.25
+          ],
+          [
+            -1.25,
+            -1.0
+          ],
+          [
+            -1.25,
+            -0.75
+          ],
+          [
+            -1.25,
+            -0.5
+          ],
+          [
+            -1.25,
+            -0.25
+          ],
+          [
+            -1.25,
+            0.0
+          ],
+          [
+            -1.25,
+            0.25
+          ]
+        ],
+        "loci_latency_ms": 1.5707,
+        "blind_hit": true,
+        "blind_steps": 36,
+        "blind_distance_m": 9.0,
+        "blind_path_xz": [
+          [
+            2.0,
+            -0.5
+          ],
+          [
+            1.75,
+            -0.5
+          ],
+          [
+            1.5,
+            -0.5
+          ],
+          [
+            1.25,
+            -0.5
+          ],
+          [
+            1.25,
+            -0.75
+          ],
+          [
+            1.5,
+            -0.75
+          ],
+          [
+            1.75,
+            -0.75
+          ],
+          [
+            2.0,
+            -0.75
+          ],
+          [
+            2.0,
+            -1.0
+          ],
+          [
+            2.0,
+            -1.25
+          ],
+          [
+            1.75,
+            -1.25
+          ],
+          [
+            1.75,
+            -1.5
+          ],
+          [
+            1.75,
+            -1.75
+          ],
+          [
+            1.5,
+            -1.75
+          ],
+          [
+            1.25,
+            -1.75
+          ],
+          [
+            1.0,
+            -1.75
+          ],
+          [
+            0.75,
+            -1.75
+          ],
+          [
+            0.5,
+            -1.75
+          ],
+          [
+            0.25,
+            -1.75
+          ],
+          [
+            0.0,
+            -1.75
+          ],
+          [
+            -0.25,
+            -1.75
+          ],
+          [
+            -0.25,
+            -1.5
+          ],
+          [
+            -0.5,
+            -1.5
+          ],
+          [
+            -0.75,
+            -1.5
+          ],
+          [
+            -1.0,
+            -1.5
+          ],
+          [
+            -1.25,
+            -1.5
+          ],
+          [
+            -1.25,
+            -1.75
+          ],
+          [
+            -1.0,
+            -1.75
+          ],
+          [
+            -1.0,
+            -1.5
+          ],
+          [
+            -1.25,
+            -1.5
+          ],
+          [
+            -1.25,
+            -1.25
+          ],
+          [
+            -1.25,
+            -1.0
+          ],
+          [
+            -1.25,
+            -0.75
+          ],
+          [
+            -1.25,
+            -0.5
+          ],
+          [
+            -1.25,
+            -0.25
+          ],
+          [
+            -1.25,
+            0.0
+          ],
+          [
+            -1.25,
+            0.25
+          ]
+        ],
+        "steps_saved_pct": 38.89,
+        "distance_saved_pct": 38.89
+      },
+      {
+        "label": "Apple",
+        "object_id": "Apple|-00.47|+01.15|+00.48",
+        "start_waypoint_index": 2,
+        "predicted_waypoint_index": 22,
+        "true_waypoint_indices": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "loci_hit": true,
+        "loci_steps": 12,
+        "loci_distance_m": 3.0,
+        "loci_path_xz": [
+          [
+            0.0,
+            2.0
+          ],
+          [
+            -0.25,
+            2.0
+          ],
+          [
+            -0.5,
+            2.0
+          ],
+          [
+            -0.75,
+            2.0
+          ],
+          [
+            -1.0,
+            2.0
+          ],
+          [
+            -1.0,
+            1.75
+          ],
+          [
+            -1.0,
+            1.5
+          ],
+          [
+            -1.0,
+            1.25
+          ],
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -1.0,
+            0.75
+          ],
+          [
+            -1.0,
+            0.5
+          ],
+          [
+            -1.0,
+            0.25
+          ],
+          [
+            -1.0,
+            0.0
+          ]
+        ],
+        "loci_latency_ms": 0.2723,
+        "blind_hit": true,
+        "blind_steps": 14,
+        "blind_distance_m": 3.5,
+        "blind_path_xz": [
+          [
+            0.0,
+            2.0
+          ],
+          [
+            0.25,
+            2.0
+          ],
+          [
+            0.5,
+            2.0
+          ],
+          [
+            0.5,
+            1.75
+          ],
+          [
+            0.75,
+            1.75
+          ],
+          [
+            1.0,
+            1.75
+          ],
+          [
+            1.25,
+            1.75
+          ],
+          [
+            1.5,
+            1.75
+          ],
+          [
+            1.75,
+            1.75
+          ],
+          [
+            1.75,
+            1.5
+          ],
+          [
+            1.5,
+            1.5
+          ],
+          [
+            1.25,
+            1.5
+          ],
+          [
+            1.25,
+            1.25
+          ],
+          [
+            1.25,
+            1.0
+          ],
+          [
+            1.25,
+            0.75
+          ]
+        ],
+        "steps_saved_pct": 14.29,
+        "distance_saved_pct": 14.29
+      },
+      {
+        "label": "Book",
+        "object_id": "Book|+00.15|+01.10|+00.62",
+        "start_waypoint_index": 2,
+        "predicted_waypoint_index": 22,
+        "true_waypoint_indices": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "loci_hit": true,
+        "loci_steps": 12,
+        "loci_distance_m": 3.0,
+        "loci_path_xz": [
+          [
+            0.0,
+            2.0
+          ],
+          [
+            -0.25,
+            2.0
+          ],
+          [
+            -0.5,
+            2.0
+          ],
+          [
+            -0.75,
+            2.0
+          ],
+          [
+            -1.0,
+            2.0
+          ],
+          [
+            -1.0,
+            1.75
+          ],
+          [
+            -1.0,
+            1.5
+          ],
+          [
+            -1.0,
+            1.25
+          ],
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            -1.0,
+            0.75
+          ],
+          [
+            -1.0,
+            0.5
+          ],
+          [
+            -1.0,
+            0.25
+          ],
+          [
+            -1.0,
+            0.0
+          ]
+        ],
+        "loci_latency_ms": 0.2843,
+        "blind_hit": true,
+        "blind_steps": 14,
+        "blind_distance_m": 3.5,
+        "blind_path_xz": [
+          [
+            0.0,
+            2.0
+          ],
+          [
+            0.25,
+            2.0
+          ],
+          [
+            0.5,
+            2.0
+          ],
+          [
+            0.5,
+            1.75
+          ],
+          [
+            0.75,
+            1.75
+          ],
+          [
+            1.0,
+            1.75
+          ],
+          [
+            1.25,
+            1.75
+          ],
+          [
+            1.5,
+            1.75
+          ],
+          [
+            1.75,
+            1.75
+          ],
+          [
+            1.75,
+            1.5
+          ],
+          [
+            1.5,
+            1.5
+          ],
+          [
+            1.25,
+            1.5
+          ],
+          [
+            1.25,
+            1.25
+          ],
+          [
+            1.25,
+            1.0
+          ],
+          [
+            1.25,
+            0.75
+          ]
+        ],
+        "steps_saved_pct": 14.29,
+        "distance_saved_pct": 14.29
+      },
+      {
+        "label": "Bowl",
+        "object_id": "Bowl|+00.27|+01.10|-00.75",
+        "start_waypoint_index": 2,
+        "predicted_waypoint_index": 11,
+        "true_waypoint_indices": [
+          6,
+          9,
+          11,
+          22,
+          23
+        ],
+        "loci_hit": true,
+        "loci_steps": 16,
+        "loci_distance_m": 4.0,
+        "loci_path_xz": [
+          [
+            0.0,
+            2.0
+          ],
+          [
+            0.25,
+            2.0
+          ],
+          [
+            0.5,
+            2.0
+          ],
+          [
+            0.75,
+            2.0
+          ],
+          [
+            1.0,
+            2.0
+          ],
+          [
+            1.25,
+            2.0
+          ],
+          [
+            1.25,
+            1.75
+          ],
+          [
+            1.25,
+            1.5
+          ],
+          [
+            1.25,
+            1.25
+          ],
+          [
+            1.25,
+            1.0
+          ],
+          [
+            1.25,
+            0.75
+          ],
+          [
+            1.25,
+            0.5
+          ],
+          [
+            1.25,
+            0.25
+          ],
+          [
+            1.25,
+            0.0
+          ],
+          [
+            1.25,
+            -0.25
+          ],
+          [
+            1.25,
+            -0.5
+          ],
+          [
+            1.25,
+            -0.75
+          ]
+        ],
+        "loci_latency_ms": 0.3146,
+        "blind_hit": true,
+        "blind_steps": 14,
+        "blind_distance_m": 3.5,
+        "blind_path_xz": [
+          [
+            0.0,
+            2.0
+          ],
+          [
+            0.25,
+            2.0
+          ],
+          [
+            0.5,
+            2.0
+          ],
+          [
+            0.5,
+            1.75
+          ],
+          [
+            0.75,
+            1.75
+          ],
+          [
+            1.0,
+            1.75
+          ],
+          [
+            1.25,
+            1.75
+          ],
+          [
+            1.5,
+            1.75
+          ],
+          [
+            1.75,
+            1.75
+          ],
+          [
+            1.75,
+            1.5
+          ],
+          [
+            1.5,
+            1.5
+          ],
+          [
+            1.25,
+            1.5
+          ],
+          [
+            1.25,
+            1.25
+          ],
+          [
+            1.25,
+            1.0
+          ],
+          [
+            1.25,
+            0.75
+          ]
+        ],
+        "steps_saved_pct": -14.29,
+        "distance_saved_pct": -14.29
+      },
+      {
+        "label": "Kettle",
+        "object_id": "Kettle|+01.04|+00.90|-02.60",
+        "start_waypoint_index": 5,
+        "predicted_waypoint_index": 15,
+        "true_waypoint_indices": [
+          14,
+          15,
+          22,
+          23
+        ],
+        "loci_hit": true,
+        "loci_steps": 18,
+        "loci_distance_m": 4.5,
+        "loci_path_xz": [
+          [
+            1.75,
+            1.5
+          ],
+          [
+            1.5,
+            1.5
+          ],
+          [
+            1.25,
+            1.5
+          ],
+          [
+            1.25,
+            1.25
+          ],
+          [
+            1.25,
+            1.0
+          ],
+          [
+            1.25,
+            0.75
+          ],
+          [
+            1.25,
+            0.5
+          ],
+          [
+            1.25,
+            0.25
+          ],
+          [
+            1.25,
+            0.0
+          ],
+          [
+            1.25,
+            -0.25
+          ],
+          [
+            1.25,
+            -0.5
+          ],
+          [
+            1.25,
+            -0.75
+          ],
+          [
+            1.25,
+            -1.0
+          ],
+          [
+            1.0,
+            -1.0
+          ],
+          [
+            1.0,
+            -1.25
+          ],
+          [
+            0.75,
+            -1.25
+          ],
+          [
+            0.5,
+            -1.25
+          ],
+          [
+            0.5,
+            -1.5
+          ],
+          [
+            0.5,
+            -1.75
+          ]
+        ],
+        "loci_latency_ms": 0.2731,
+        "blind_hit": true,
+        "blind_steps": 33,
+        "blind_distance_m": 8.25,
+        "blind_path_xz": [
+          [
+            1.75,
+            1.5
+          ],
+          [
+            1.5,
+            1.5
+          ],
+          [
+            1.25,
+            1.5
+          ],
+          [
+            1.25,
+            1.25
+          ],
+          [
+            1.25,
+            1.0
+          ],
+          [
+            1.25,
+            0.75
+          ],
+          [
+            1.5,
+            0.75
+          ],
+          [
+            1.75,
+            0.75
+          ],
+          [
+            2.0,
+            0.75
+          ],
+          [
+            2.0,
+            0.5
+          ],
+          [
+            2.0,
+            0.25
+          ],
+          [
+            1.75,
+            0.25
+          ],
+          [
+            1.5,
+            0.25
+          ],
+          [
+            1.25,
+            0.25
+          ],
+          [
+            1.25,
+            0.0
+          ],
+          [
+            1.5,
+            0.0
+          ],
+          [
+            1.75,
+            0.0
+          ],
+          [
+            2.0,
+            0.0
+          ],
+          [
+            2.0,
+            -0.25
+          ],
+          [
+            2.0,
+            -0.5
+          ],
+          [
+            1.75,
+            -0.5
+          ],
+          [
+            1.5,
+            -0.5
+          ],
+          [
+            1.25,
+            -0.5
+          ],
+          [
+            1.25,
+            -0.75
+          ],
+          [
+            1.5,
+            -0.75
+          ],
+          [
+            1.75,
+            -0.75
+          ],
+          [
+            2.0,
+            -0.75
+          ],
+          [
+            2.0,
+            -1.0
+          ],
+          [
+            2.0,
+            -1.25
+          ],
+          [
+            1.75,
+            -1.25
+          ],
+          [
+            1.75,
+            -1.5
+          ],
+          [
+            1.75,
+            -1.75
+          ],
+          [
+            1.5,
+            -1.75
+          ],
+          [
+            1.25,
+            -1.75
+          ]
+        ],
+        "steps_saved_pct": 45.45,
+        "distance_saved_pct": 45.45
+      },
+      {
+        "label": "Pot",
+        "object_id": "Pot|-01.22|+00.90|-02.36",
+        "start_waypoint_index": 28,
+        "predicted_waypoint_index": 11,
+        "true_waypoint_indices": [
+          6,
+          9,
+          11,
+          14,
+          15,
+          16,
+          17
+        ],
+        "loci_hit": true,
+        "loci_steps": 21,
+        "loci_distance_m": 5.25,
+        "loci_path_xz": [
+          [
+            -1.5,
+            1.75
+          ],
+          [
+            -1.25,
+            1.75
+          ],
+          [
+            -1.0,
+            1.75
+          ],
+          [
+            -0.75,
+            1.75
+          ],
+          [
+            -0.5,
+            1.75
+          ],
+          [
+            -0.25,
+            1.75
+          ],
+          [
+            0.0,
+            1.75
+          ],
+          [
+            0.25,
+            1.75
+          ],
+          [
+            0.5,
+            1.75
+          ],
+          [
+            0.75,
+            1.75
+          ],
+          [
+            1.0,
+            1.75
+          ],
+          [
+            1.25,
+            1.75
+          ],
+          [
+            1.25,
+            1.5
+          ],
+          [
+            1.25,
+            1.25
+          ],
+          [
+            1.25,
+            1.0
+          ],
+          [
+            1.25,
+            0.75
+          ],
+          [
+            1.25,
+            0.5
+          ],
+          [
+            1.25,
+            0.25
+          ],
+          [
+            1.25,
+            0.0
+          ],
+          [
+            1.25,
+            -0.25
+          ],
+          [
+            1.25,
+            -0.5
+          ],
+          [
+            1.25,
+            -0.75
+          ]
+        ],
+        "loci_latency_ms": 0.274,
+        "blind_hit": true,
+        "blind_steps": 33,
+        "blind_distance_m": 8.25,
+        "blind_path_xz": [
+          [
+            -1.5,
+            1.75
+          ],
+          [
+            -1.25,
+            1.75
+          ],
+          [
+            -1.0,
+            1.75
+          ],
+          [
+            -0.75,
+            1.75
+          ],
+          [
+            -0.5,
+            1.75
+          ],
+          [
+            -0.25,
+            1.75
+          ],
+          [
+            0.0,
+            1.75
+          ],
+          [
+            0.25,
+            1.75
+          ],
+          [
+            0.25,
+            1.5
+          ],
+          [
+            0.0,
+            1.5
+          ],
+          [
+            -0.25,
+            1.5
+          ],
+          [
+            -0.5,
+            1.5
+          ],
+          [
+            -0.75,
+            1.5
+          ],
+          [
+            -1.0,
+            1.5
+          ],
+          [
+            -0.75,
+            1.5
+          ],
+          [
+            -0.5,
+            1.5
+          ],
+          [
+            -0.5,
+            1.75
+          ],
+          [
+            -0.25,
+            1.75
+          ],
+          [
+            0.0,
+            1.75
+          ],
+          [
+            0.0,
+            2.0
+          ],
+          [
+            0.25,
+            2.0
+          ],
+          [
+            0.5,
+            2.0
+          ],
+          [
+            0.5,
+            1.75
+          ],
+          [
+            0.75,
+            1.75
+          ],
+          [
+            1.0,
+            1.75
+          ],
+          [
+            1.25,
+            1.75
+          ],
+          [
+            1.5,
+            1.75
+          ],
+          [
+            1.75,
+            1.75
+          ],
+          [
+            1.75,
+            1.5
+          ],
+          [
+            1.5,
+            1.5
+          ],
+          [
+            1.25,
+            1.5
+          ],
+          [
+            1.25,
+            1.25
+          ],
+          [
+            1.25,
+            1.0
+          ],
+          [
+            1.25,
+            0.75
+          ]
+        ],
+        "steps_saved_pct": 36.36,
+        "distance_saved_pct": 36.36
+      }
+    ]
+  },
+  "artifacts": {
+    "results_json": "examples/ai2thor_benchmark/output/benchmark_results.json",
+    "chart_png": "examples/ai2thor_benchmark/output/ai2thor_loci_benchmark.png",
+    "keyframe_png": "examples/ai2thor_benchmark/output/ai2thor_loci_keyframe.png",
+    "demo_mp4": "examples/ai2thor_benchmark/output/ai2thor_loci_demo.mp4"
+  }
+}

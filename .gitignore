@@ -59,6 +59,9 @@ firmware/locus-fw/build-s3-bench/
 firmware/locus-fw/sim/*.o
 firmware/locus-fw/sim/*.dSYM/
 
+# MuJoCo benchmark rendered MP4 video (generated locally)
+examples/mujoco_benchmark/output/*.mp4
+
 # Humanoid mug demo heavy video & intermediate render frames
 examples/humanoid_mug_demo/output/*.mp4
 examples/humanoid_mug_demo/output/frames_*/

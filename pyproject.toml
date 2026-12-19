@@ -67,6 +67,14 @@ research = [
 mcp = [
     "mcp>=1.2,<2",
 ]
+sim = [
+    "mujoco>=3.0",
+    "gymnasium>=0.29",
+    "matplotlib>=3.7",
+    "imageio>=2.31",
+    "imageio-ffmpeg>=0.4",
+    "Pillow>=10.0",
+]
 dev = [
     "pytest>=7.0",
     "pytest-asyncio>=0.21",

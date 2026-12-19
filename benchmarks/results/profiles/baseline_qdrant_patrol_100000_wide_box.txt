@@ -1,0 +1,71 @@
+# cProfile of 5 queries; loci 59f0468772d7a84fefa7a316d5f786854c9b6ed5
+
+## top 25 by cumulative
+         26811 function calls (26541 primitive calls) in 0.083 seconds
+
+   Ordered by: cumulative time
+   List reduced from 477 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        5    0.000    0.000    0.083    0.017 /Users/0x7d0/git/loci-db/benchmarks/bench_spatial_scale.py:557(run_query)
+        5    0.001    0.000    0.083    0.017 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/client.py:509(query)
+        5    0.000    0.000    0.082    0.016 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/client.py:560(query_scored)
+       10    0.000    0.000    0.062    0.006 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/client.py:239(_retry)
+       10    0.000    0.000    0.061    0.006 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/retry.py:68(wrapper)
+       10    0.000    0.000    0.059    0.006 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/qdrant_client/http/api_client.py:99(request)
+       10    0.000    0.000    0.056    0.006 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/qdrant_client/http/api_client.py:115(send)
+       10    0.000    0.000    0.055    0.006 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/qdrant_client/http/api_client.py:149(new_middleware)
+       10    0.000    0.000    0.055    0.006 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/qdrant_client/context_headers.py:36(rest_headers_middleware)
+       10    0.000    0.000    0.055    0.006 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/qdrant_client/http/api_client.py:150(inner_send)
+       10    0.000    0.000    0.055    0.006 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/qdrant_client/http/api_client.py:239(__call__)
+       10    0.000    0.000    0.055    0.006 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/qdrant_client/http/api_client.py:136(send_inner)
+       10    0.000    0.000    0.055    0.006 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/httpx/_client.py:879(send)
+        5    0.000    0.000    0.052    0.010 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/client.py:1005(_search_collection)
+        5    0.000    0.000    0.052    0.010 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/qdrant_client/qdrant_client.py:272(query_points)
+        5    0.000    0.000    0.051    0.010 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/qdrant_client/qdrant_remote.py:481(query_points)
+        5    0.000    0.000    0.051    0.010 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/qdrant_client/http/api/search_api.py:331(query_points)
+        5    0.000    0.000    0.051    0.010 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/qdrant_client/http/api/search_api.py:89(_build_for_query_points)
+       10    0.000    0.000    0.050    0.005 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/httpx/_client.py:930(_send_handling_auth)
+       10    0.000    0.000    0.050    0.005 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/httpx/_client.py:964(_send_handling_redirects)
+       10    0.000    0.000    0.050    0.005 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/httpx/_client.py:1001(_send_single_request)
+       10    0.000    0.000    0.048    0.005 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/httpx/_transports/default.py:230(handle_request)
+       10    0.000    0.000    0.048    0.005 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py:199(handle_request)
+       10    0.000    0.000    0.048    0.005 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/httpcore/_sync/connection.py:69(handle_request)
+       40    0.000    0.000    0.044    0.001 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/httpcore/_sync/http11.py:209(_receive_event)
+
+
+
+## top 25 by tottime
+         26811 function calls (26541 primitive calls) in 0.083 seconds
+
+   Ordered by: internal time
+   List reduced from 477 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       15    0.042    0.003    0.042    0.003 {method 'recv' of '_socket.socket' objects}
+       60    0.009    0.000    0.009    0.000 {method 'validate_python' of 'pydantic_core._pydantic_core.SchemaValidator' objects}
+        5    0.006    0.001    0.011    0.002 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/spatial/hilbert.py:176(query_buckets)
+        5    0.004    0.001    0.004    0.001 {built-in method numpy._core._multiarray_umath._unique_hash}
+        5    0.002    0.000    0.002    0.000 {method 'to_json' of 'pydantic_core._pydantic_core.SchemaSerializer' objects}
+       10    0.002    0.000    0.002    0.000 {built-in method _socket.getaddrinfo}
+       20    0.001    0.000    0.001    0.000 {method 'connect' of '_socket.socket' objects}
+        5    0.001    0.000    0.001    0.000 {built-in method pydantic_core._pydantic_core.from_json}
+        5    0.001    0.000    0.001    0.000 {method 'sort' of 'numpy.ndarray' objects}
+       20    0.001    0.000    0.001    0.000 {method 'decompress' of 'zlib.Decompress' objects}
+        5    0.001    0.000    0.083    0.017 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/client.py:509(query)
+        5    0.000    0.000    0.082    0.016 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/client.py:560(query_scored)
+2480/2270    0.000    0.000    0.001    0.000 {built-in method builtins.isinstance}
+     2765    0.000    0.000    0.000    0.000 {method 'get' of 'dict' objects}
+       20    0.000    0.000    0.000    0.000 /Users/0x7d0/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/socket.py:221(__init__)
+       10    0.000    0.000    0.000    0.000 {method 'poll' of 'select.poll' objects}
+       70    0.000    0.000    0.001    0.000 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/h11/_connection.py:272(_process_event)
+       15    0.000    0.000    0.000    0.000 {method 'send' of '_socket.socket' objects}
+       30    0.000    0.000    0.000    0.000 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/h11/_headers.py:152(normalize_and_validate)
+      160    0.000    0.000    0.000    0.000 /Users/0x7d0/.cache/loci-bench/baseline-wt/loci/spatial/hilbert.py:86(from_dict)
+      250    0.000    0.000    0.000    0.000 {method 'fullmatch' of 're.Pattern' objects}
+  360/350    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+      765    0.000    0.000    0.000    0.000 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/httpx/_urlparse.py:223(<genexpr>)
+       15    0.000    0.000    0.001    0.000 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/httpx/_urlparse.py:213(urlparse)
+       10    0.000    0.000    0.043    0.004 /Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/httpcore/_sync/http11.py:65(handle_request)
+
+

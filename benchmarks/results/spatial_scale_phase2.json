@@ -1,0 +1,3770 @@
+{
+  "schema_version": 2,
+  "generator_version": 2,
+  "benchmark": "bench_spatial_scale",
+  "updated_at": "2026-12-05T16:25:27+00:00",
+  "machine": {
+    "note": "refreshed by every invocation; each cell carries its own provenance block",
+    "cpu": "Apple M5 Max",
+    "logical_cores": 18,
+    "ram_bytes": 137438953472,
+    "os": "macOS-26.7.1-arm64-arm-64bit",
+    "kernel": "25.6.0",
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "qdrant_client": "1.20.0",
+    "qdrant_server": null,
+    "loci_version": "0.4.0",
+    "loci_core_importable": true,
+    "loci_core": {
+      "importable": true,
+      "file": "/Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/loci_core/__init__.py",
+      "dist_version": "0.3.0",
+      "note": "built extension; its source commit is not known to the benchmark",
+      "binary": "loci_core.cpython-312-darwin.so",
+      "binary_sha256": "defc7133e51a13f714f16c15b0c17db05886d4923a9a32a2884f0d1d1fe223fe",
+      "binary_mtime": "2026-12-05T02:27:13+00:00"
+    },
+    "loci_file": "/Users/0x7d0/git/loci-db/loci/__init__.py",
+    "loci_checkout": {
+      "root": "/Users/0x7d0/git/loci-db",
+      "commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+      "dirty": true,
+      "dirty_scope": "tracked and untracked files under loci/ and loci-core/"
+    },
+    "power": {
+      "caffeinate_started": true,
+      "lid_closed": true
+    }
+  },
+  "cells": [
+    {
+      "backend": "local",
+      "dataset": "patrol",
+      "n": 1000,
+      "dim": 128,
+      "label": "phase2",
+      "date": "2026-12-05T16:24:56+00:00",
+      "phase": "all",
+      "decay_lambda": 0.0,
+      "decay_note": "decay disabled so results are an exact top-k comparable with brute force",
+      "epoch_size_ms": 5000,
+      "insert_chunk": 10000,
+      "queries": 200,
+      "warmup": 20,
+      "scenario_budget_s": 180.0,
+      "query_timeout_s": 600.0,
+      "load_budget_s": 3600.0,
+      "seed": 42,
+      "dataset_key": {
+        "generator_version": 2,
+        "dataset": "patrol",
+        "n": 1000,
+        "dim": 128,
+        "seed": 42,
+        "site_m": [
+          100.0,
+          100.0,
+          5.0
+        ],
+        "t_end_ms": 1790000000000,
+        "span_ms": 2592000000,
+        "epoch_size_ms": 5000
+      },
+      "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+      "loci_dirty": true,
+      "provenance": {
+        "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+        "loci_dirty": true,
+        "loci_checkout": {
+          "root": "/Users/0x7d0/git/loci-db",
+          "commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "dirty": true,
+          "dirty_scope": "tracked and untracked files under loci/ and loci-core/"
+        },
+        "loci_file": "/Users/0x7d0/git/loci-db/loci/__init__.py",
+        "loci_version": "0.4.0",
+        "loci_core": {
+          "importable": true,
+          "file": "/Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/loci_core/__init__.py",
+          "dist_version": "0.3.0",
+          "note": "built extension; its source commit is not known to the benchmark",
+          "binary": "loci_core.cpython-312-darwin.so",
+          "binary_sha256": "defc7133e51a13f714f16c15b0c17db05886d4923a9a32a2884f0d1d1fe223fe",
+          "binary_mtime": "2026-12-05T02:27:13+00:00"
+        }
+      },
+      "cells_before_in_process": 0,
+      "error": null,
+      "scenarios_skipped": null,
+      "scenarios": {
+        "small_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.04382441588677466,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.17012457828968763,
+            "p95": 0.20832500886172053,
+            "p99": 0.25029742158949375,
+            "max": 0.2697089221328497,
+            "mean": 0.17225268646143377,
+            "min": 0.12679211795330048
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 24.13,
+            "hilbert_ids_in_filter_mean": 2186.24,
+            "rows_scanned_mean": 1000.0
+          },
+          "match_count": {
+            "mean": 24.535,
+            "min": 15,
+            "max": 48
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "2 m cube centred on a random record (+ up to 0.5 m offset), limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:56+00:00"
+        },
+        "medium_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.0672819169703871,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.28747948817908764,
+            "p95": 0.40447697974741453,
+            "p99": 0.43573664035648096,
+            "max": 0.4610000178217888,
+            "mean": 0.29815747519023716,
+            "min": 0.15708315186202526
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 2.885,
+          "candidates": {
+            "total_candidates_mean": 6.815,
+            "hilbert_ids_in_filter_mean": 7275.52,
+            "rows_scanned_mean": 1000.0
+          },
+          "match_count": {
+            "mean": 7.295,
+            "min": 0,
+            "max": 50
+          },
+          "empty_query_fraction": 0.67,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "10 x 10 m footprint, full height (1% of site), fully inside the site, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:56+00:00"
+        },
+        "wide_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.17795620812103152,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.8032293990254402,
+            "p95": 0.9059127885848284,
+            "p99": 0.9293361264280975,
+            "max": 0.941040925681591,
+            "mean": 0.7972062414046377,
+            "min": 0.5463750567287207
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 9.735,
+          "candidates": {
+            "total_candidates_mean": 28.695,
+            "hilbert_ids_in_filter_mean": 18465.28,
+            "rows_scanned_mean": 1000.0
+          },
+          "match_count": {
+            "mean": 101.56,
+            "min": 3,
+            "max": 223
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "31.6 x 31.6 m footprint, full height (10% of site), fully inside, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:56+00:00"
+        },
+        "small_box_1h": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.026531249983236194,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.11245801579207182,
+            "p95": 0.1596145099028944,
+            "p99": 0.17737668007612217,
+            "max": 0.3890411462634802,
+            "mean": 0.11553229414857924,
+            "min": 0.06837514229118824
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 1.0,
+          "candidates": {
+            "total_candidates_mean": 1.0,
+            "hilbert_ids_in_filter_mean": 2301.12,
+            "rows_scanned_mean": 1000.0
+          },
+          "match_count": {
+            "mean": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "small_box + 1 h window ending at the centre record's timestamp, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:56+00:00"
+        },
+        "label_only": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.012905541807413101,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.05114555824548006,
+            "p95": 0.057781161740422235,
+            "p99": 0.06102684885263437,
+            "max": 0.08470797911286354,
+            "mean": 0.049666049890220165,
+            "min": 0.03679213114082813
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 10.0,
+            "hilbert_ids_in_filter_mean": 0.0,
+            "rows_scanned_mean": 1000.0
+          },
+          "match_count": {
+            "mean": 55.48,
+            "min": 24,
+            "max": 315
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "no box, no window, scene_id payload filter, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:56+00:00"
+        },
+        "what_changed_pair": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.09584462502971292,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.4264379385858774,
+            "p95": 0.5327613209374249,
+            "p99": 0.5462643760256469,
+            "max": 0.5571660585701466,
+            "mean": 0.42923290748149157,
+            "min": 0.28362590819597244
+          },
+          "calls_per_query": 2,
+          "per_call_latency_ms": [
+            {
+              "p50": 0.21362502593547106,
+              "p95": 0.26547155575826764,
+              "p99": 0.27574032777920354,
+              "max": 0.29683299362659454,
+              "mean": 0.21472540218383074,
+              "min": 0.14170794747769833
+            },
+            {
+              "p50": 0.21483341697603464,
+              "p95": 0.2675145980902016,
+              "p99": 0.27421377133578057,
+              "max": 0.2858331426978111,
+              "mean": 0.21450750529766083,
+              "min": 0.14116684906184673
+            }
+          ],
+          "result_count_mean": 1.84,
+          "candidates": {
+            "total_candidates_mean": 1.84,
+            "hilbert_ids_in_filter_mean": 10327.04,
+            "rows_scanned_mean": 2000.0
+          },
+          "match_count": {
+            "mean": 1.84,
+            "min": 0,
+            "max": 4
+          },
+          "empty_query_fraction": 0.035,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 400,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "5 x 5 m full-height waypoint box queried twice (previous 24 h, last 24 h), limit 500; sample = sum of both calls",
+          "limit": 500,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:56+00:00"
+        }
+      },
+      "dataset_info": {
+        "M": 40,
+        "objects_total": 43,
+        "laps": 25,
+        "last_lap_partial": true,
+        "robots": 4,
+        "classes": 20,
+        "moved": 4,
+        "removed": 0,
+        "added": 3,
+        "jitter_sigma_m": 0.05,
+        "p_move": 0.004,
+        "p_remove": 0.002,
+        "p_add": 0.002
+      },
+      "load": {
+        "insert_chunk": 10000,
+        "records_inserted": 1000,
+        "insert_s": 0.005978666944429278,
+        "load_wall_s": 0.00773862493224442,
+        "throttle_s": 0.0,
+        "insert_rate": 167261.36600262814,
+        "library_warnings": 0,
+        "host_suspended_s": 0.0,
+        "timing_valid": true,
+        "dnf": false,
+        "dnf_reason": null,
+        "build_time_s": 0.005978666944429278,
+        "rss_before_bytes": 112607232,
+        "rss_after_bytes": 118325248,
+        "rss_per_record_bytes": 5718.016,
+        "rss_note": "RSS estimate: process RSS delta with the dataset arrays pre-allocated; biased when an earlier cell ran in the same process (see cells_before_in_process)"
+      }
+    },
+    {
+      "backend": "local",
+      "dataset": "patrol",
+      "n": 10000,
+      "dim": 128,
+      "label": "phase2",
+      "date": "2026-12-05T16:24:56+00:00",
+      "phase": "all",
+      "decay_lambda": 0.0,
+      "decay_note": "decay disabled so results are an exact top-k comparable with brute force",
+      "epoch_size_ms": 5000,
+      "insert_chunk": 10000,
+      "queries": 200,
+      "warmup": 20,
+      "scenario_budget_s": 180.0,
+      "query_timeout_s": 600.0,
+      "load_budget_s": 3600.0,
+      "seed": 42,
+      "dataset_key": {
+        "generator_version": 2,
+        "dataset": "patrol",
+        "n": 10000,
+        "dim": 128,
+        "seed": 42,
+        "site_m": [
+          100.0,
+          100.0,
+          5.0
+        ],
+        "t_end_ms": 1790000000000,
+        "span_ms": 2592000000,
+        "epoch_size_ms": 5000
+      },
+      "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+      "loci_dirty": true,
+      "provenance": {
+        "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+        "loci_dirty": true,
+        "loci_checkout": {
+          "root": "/Users/0x7d0/git/loci-db",
+          "commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "dirty": true,
+          "dirty_scope": "tracked and untracked files under loci/ and loci-core/"
+        },
+        "loci_file": "/Users/0x7d0/git/loci-db/loci/__init__.py",
+        "loci_version": "0.4.0",
+        "loci_core": {
+          "importable": true,
+          "file": "/Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/loci_core/__init__.py",
+          "dist_version": "0.3.0",
+          "note": "built extension; its source commit is not known to the benchmark",
+          "binary": "loci_core.cpython-312-darwin.so",
+          "binary_sha256": "defc7133e51a13f714f16c15b0c17db05886d4923a9a32a2884f0d1d1fe223fe",
+          "binary_mtime": "2026-12-05T02:27:13+00:00"
+        }
+      },
+      "cells_before_in_process": 1,
+      "error": null,
+      "scenarios_skipped": null,
+      "scenarios": {
+        "small_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.058085666969418526,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.2533120568841696,
+            "p95": 0.2985312836244702,
+            "p99": 0.3191695408895612,
+            "max": 0.33187493681907654,
+            "mean": 0.2519441244658083,
+            "min": 0.1513340976089239
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 9.96,
+          "candidates": {
+            "total_candidates_mean": 29.165,
+            "hilbert_ids_in_filter_mean": 2375.04,
+            "rows_scanned_mean": 157.56
+          },
+          "match_count": {
+            "mean": 155.96,
+            "min": 6,
+            "max": 296
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "2 m cube centred on a random record (+ up to 0.5 m offset), limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:56+00:00"
+        },
+        "medium_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.08710441691800952,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.3995624138042331,
+            "p95": 0.5119082634337246,
+            "p99": 0.5258121271617711,
+            "max": 0.5280000623315573,
+            "mean": 0.38795400178059936,
+            "min": 0.21316693164408207
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 6.605,
+          "candidates": {
+            "total_candidates_mean": 19.395,
+            "hilbert_ids_in_filter_mean": 7275.52,
+            "rows_scanned_mean": 248.1
+          },
+          "match_count": {
+            "mean": 105.21,
+            "min": 0,
+            "max": 520
+          },
+          "empty_query_fraction": 0.325,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "10 x 10 m footprint, full height (1% of site), fully inside the site, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:56+00:00"
+        },
+        "wide_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.20297795813530684,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.9059165604412556,
+            "p95": 1.0358582716435194,
+            "p99": 1.0658002574928103,
+            "max": 1.086625037714839,
+            "mean": 0.9109418978914618,
+            "min": 0.6968749221414328
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 18465.28,
+            "rows_scanned_mean": 3265.4
+          },
+          "match_count": {
+            "mean": 1046.43,
+            "min": 375,
+            "max": 1832
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "31.6 x 31.6 m footprint, full height (10% of site), fully inside, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:57+00:00"
+        },
+        "small_box_1h": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.03567166603170335,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.15608349349349737,
+            "p95": 0.19220634130761025,
+            "p99": 0.2191133447922766,
+            "max": 0.2274580765515566,
+            "mean": 0.15584458829835057,
+            "min": 0.1044170930981636
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 1.0,
+          "candidates": {
+            "total_candidates_mean": 1.0,
+            "hilbert_ids_in_filter_mean": 2343.84,
+            "rows_scanned_mean": 144.33
+          },
+          "match_count": {
+            "mean": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "small_box + 1 h window ending at the centre record's timestamp, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:57+00:00"
+        },
+        "label_only": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.02002179203554988,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.07604097481817007,
+            "p95": 0.10874798754230137,
+            "p99": 0.11570655507966861,
+            "max": 0.15608291141688824,
+            "mean": 0.08061501663178205,
+            "min": 0.04845811054110527
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 10.0,
+            "hilbert_ids_in_filter_mean": 0.0,
+            "rows_scanned_mean": 534.27
+          },
+          "match_count": {
+            "mean": 534.27,
+            "min": 23,
+            "max": 2088
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "no box, no window, scene_id payload filter, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:57+00:00"
+        },
+        "what_changed_pair": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.11921708402223885,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.5513743963092566,
+            "p95": 0.6692009861581028,
+            "p99": 0.6960966228507459,
+            "max": 0.734749948605895,
+            "mean": 0.5256259895395488,
+            "min": 0.31349901109933853
+          },
+          "calls_per_query": 2,
+          "per_call_latency_ms": [
+            {
+              "p50": 0.2752295695245266,
+              "p95": 0.3414221340790391,
+              "p99": 0.34833432873710984,
+              "max": 0.3650838043540716,
+              "mean": 0.2654201991390437,
+              "min": 0.1605418510735035
+            },
+            {
+              "p50": 0.27233362197875977,
+              "p95": 0.3360555507242679,
+              "p99": 0.35405320348218083,
+              "max": 0.4142499528825283,
+              "mean": 0.26020579040050507,
+              "min": 0.14654104597866535
+            }
+          ],
+          "result_count_mean": 6.715,
+          "candidates": {
+            "total_candidates_mean": 6.715,
+            "hilbert_ids_in_filter_mean": 10575.36,
+            "rows_scanned_mean": 427.65
+          },
+          "match_count": {
+            "mean": 6.715,
+            "min": 0,
+            "max": 26
+          },
+          "empty_query_fraction": 0.555,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 400,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "5 x 5 m full-height waypoint box queried twice (previous 24 h, last 24 h), limit 500; sample = sum of both calls",
+          "limit": 500,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:57+00:00"
+        }
+      },
+      "dataset_info": {
+        "M": 40,
+        "objects_total": 62,
+        "laps": 263,
+        "last_lap_partial": false,
+        "robots": 4,
+        "classes": 20,
+        "moved": 46,
+        "removed": 25,
+        "added": 22,
+        "jitter_sigma_m": 0.05,
+        "p_move": 0.004,
+        "p_remove": 0.002,
+        "p_add": 0.002
+      },
+      "load": {
+        "insert_chunk": 10000,
+        "records_inserted": 10000,
+        "insert_s": 0.06633704202249646,
+        "load_wall_s": 0.08555137505754828,
+        "throttle_s": 0.0,
+        "insert_rate": 150745.34068927527,
+        "library_warnings": 0,
+        "host_suspended_s": 0.0,
+        "timing_valid": true,
+        "dnf": false,
+        "dnf_reason": null,
+        "build_time_s": 0.06633704202249646,
+        "rss_before_bytes": 169623552,
+        "rss_after_bytes": 212025344,
+        "rss_per_record_bytes": 4240.1792,
+        "rss_note": "RSS estimate: process RSS delta with the dataset arrays pre-allocated; biased when an earlier cell ran in the same process (see cells_before_in_process)"
+      }
+    },
+    {
+      "backend": "local",
+      "dataset": "patrol",
+      "n": 100000,
+      "dim": 128,
+      "label": "phase2",
+      "date": "2026-12-05T16:24:57+00:00",
+      "phase": "all",
+      "decay_lambda": 0.0,
+      "decay_note": "decay disabled so results are an exact top-k comparable with brute force",
+      "epoch_size_ms": 5000,
+      "insert_chunk": 10000,
+      "queries": 200,
+      "warmup": 20,
+      "scenario_budget_s": 180.0,
+      "query_timeout_s": 600.0,
+      "load_budget_s": 3600.0,
+      "seed": 42,
+      "dataset_key": {
+        "generator_version": 2,
+        "dataset": "patrol",
+        "n": 100000,
+        "dim": 128,
+        "seed": 42,
+        "site_m": [
+          100.0,
+          100.0,
+          5.0
+        ],
+        "t_end_ms": 1790000000000,
+        "span_ms": 2592000000,
+        "epoch_size_ms": 5000
+      },
+      "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+      "loci_dirty": true,
+      "provenance": {
+        "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+        "loci_dirty": true,
+        "loci_checkout": {
+          "root": "/Users/0x7d0/git/loci-db",
+          "commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "dirty": true,
+          "dirty_scope": "tracked and untracked files under loci/ and loci-core/"
+        },
+        "loci_file": "/Users/0x7d0/git/loci-db/loci/__init__.py",
+        "loci_version": "0.4.0",
+        "loci_core": {
+          "importable": true,
+          "file": "/Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/loci_core/__init__.py",
+          "dist_version": "0.3.0",
+          "note": "built extension; its source commit is not known to the benchmark",
+          "binary": "loci_core.cpython-312-darwin.so",
+          "binary_sha256": "defc7133e51a13f714f16c15b0c17db05886d4923a9a32a2884f0d1d1fe223fe",
+          "binary_mtime": "2026-12-05T02:27:13+00:00"
+        }
+      },
+      "cells_before_in_process": 2,
+      "error": null,
+      "scenarios_skipped": null,
+      "scenarios": {
+        "small_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.06498800008557737,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.2808539429679513,
+            "p95": 0.3411856712773442,
+            "p99": 0.3713594726286827,
+            "max": 0.394666101783514,
+            "mean": 0.2824258361943066,
+            "min": 0.20999996922910213
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 29.855,
+            "hilbert_ids_in_filter_mean": 2296.48,
+            "rows_scanned_mean": 236.63
+          },
+          "match_count": {
+            "mean": 197.07,
+            "min": 13,
+            "max": 439
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "2 m cube centred on a random record (+ up to 0.5 m offset), limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:58+00:00"
+        },
+        "medium_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.1169277080334723,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.5223749903962016,
+            "p95": 0.5989331868477166,
+            "p99": 0.6178531073965132,
+            "max": 0.6689999718219042,
+            "mean": 0.5189972836524248,
+            "min": 0.3667499404400587
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 7275.52,
+            "rows_scanned_mean": 2609.405
+          },
+          "match_count": {
+            "mean": 1004.795,
+            "min": 177,
+            "max": 1897
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "10 x 10 m footprint, full height (1% of site), fully inside the site, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:58+00:00"
+        },
+        "wide_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.30607991688884795,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 1.3699164846912026,
+            "p95": 1.4951661811210215,
+            "p99": 1.5214608912356196,
+            "max": 1.545625040307641,
+            "mean": 1.3679968763608485,
+            "min": 1.1497081723064184
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 18465.28,
+            "rows_scanned_mean": 30421.635
+          },
+          "match_count": {
+            "mean": 10467.98,
+            "min": 7390,
+            "max": 12662
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "31.6 x 31.6 m footprint, full height (10% of site), fully inside, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:59+00:00"
+        },
+        "small_box_1h": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.035546707920730114,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.15460408758372068,
+            "p95": 0.19195625791326157,
+            "p99": 0.21506474586203692,
+            "max": 0.22470811381936073,
+            "mean": 0.15480496571399271,
+            "min": 0.09979191236197948
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 1.025,
+          "candidates": {
+            "total_candidates_mean": 1.025,
+            "hilbert_ids_in_filter_mean": 2326.8,
+            "rows_scanned_mean": 223.895
+          },
+          "match_count": {
+            "mean": 1.025,
+            "min": 1,
+            "max": 2
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "small_box + 1 h window ending at the centre record's timestamp, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:59+00:00"
+        },
+        "label_only": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.054038000060245395,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.169875449500978,
+            "p95": 0.5465146852657199,
+            "p99": 0.6373774912208316,
+            "max": 0.6832918152213097,
+            "mean": 0.2343514619860798,
+            "min": 0.09354110807180405
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 10.0,
+            "hilbert_ids_in_filter_mean": 0.0,
+            "rows_scanned_mean": 6740.945
+          },
+          "match_count": {
+            "mean": 4620.755,
+            "min": 712,
+            "max": 29327
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "no box, no window, scene_id payload filter, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:59+00:00"
+        },
+        "what_changed_pair": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.13545541698113084,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.5956664681434631,
+            "p95": 0.7741836248897016,
+            "p99": 0.8450109884142876,
+            "max": 0.8989998605102301,
+            "mean": 0.598495586309582,
+            "min": 0.30333222821354866
+          },
+          "calls_per_query": 2,
+          "per_call_latency_ms": [
+            {
+              "p50": 0.2963750157505274,
+              "p95": 0.38436036556959147,
+              "p99": 0.4092909023165703,
+              "max": 0.4280419088900089,
+              "mean": 0.29744913103058934,
+              "min": 0.15716603957116604
+            },
+            {
+              "p50": 0.2994368551298976,
+              "p95": 0.39374819025397295,
+              "p99": 0.4383754357695579,
+              "max": 0.47095795162022114,
+              "mean": 0.30104645527899265,
+              "min": 0.14616618864238262
+            }
+          ],
+          "result_count_mean": 23.665,
+          "candidates": {
+            "total_candidates_mean": 23.665,
+            "hilbert_ids_in_filter_mean": 10442.24,
+            "rows_scanned_mean": 2056.04
+          },
+          "match_count": {
+            "mean": 23.665,
+            "min": 0,
+            "max": 79
+          },
+          "empty_query_fraction": 0.18,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 400,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "5 x 5 m full-height waypoint box queried twice (previous 24 h, last 24 h), limit 500; sample = sum of both calls",
+          "limit": 500,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:25:00+00:00"
+        }
+      },
+      "dataset_info": {
+        "M": 400,
+        "objects_total": 603,
+        "laps": 253,
+        "last_lap_partial": true,
+        "robots": 4,
+        "classes": 20,
+        "moved": 383,
+        "removed": 204,
+        "added": 203,
+        "jitter_sigma_m": 0.05,
+        "p_move": 0.004,
+        "p_remove": 0.002,
+        "p_add": 0.002
+      },
+      "load": {
+        "insert_chunk": 10000,
+        "records_inserted": 100000,
+        "insert_s": 0.8701993306167424,
+        "load_wall_s": 1.1655955829191953,
+        "throttle_s": 0.0,
+        "insert_rate": 114916.19963569302,
+        "library_warnings": 0,
+        "host_suspended_s": 0.0,
+        "timing_valid": true,
+        "dnf": false,
+        "dnf_reason": null,
+        "build_time_s": 0.8701993306167424,
+        "rss_before_bytes": 625426432,
+        "rss_after_bytes": 421478400,
+        "rss_per_record_bytes": -2039.48032,
+        "rss_note": "RSS estimate: process RSS delta with the dataset arrays pre-allocated; biased when an earlier cell ran in the same process (see cells_before_in_process)"
+      }
+    },
+    {
+      "backend": "local",
+      "dataset": "patrol",
+      "n": 1000000,
+      "dim": 128,
+      "label": "phase2",
+      "date": "2026-12-05T16:25:00+00:00",
+      "phase": "all",
+      "decay_lambda": 0.0,
+      "decay_note": "decay disabled so results are an exact top-k comparable with brute force",
+      "epoch_size_ms": 5000,
+      "insert_chunk": 10000,
+      "queries": 200,
+      "warmup": 20,
+      "scenario_budget_s": 180.0,
+      "query_timeout_s": 600.0,
+      "load_budget_s": 3600.0,
+      "seed": 42,
+      "dataset_key": {
+        "generator_version": 2,
+        "dataset": "patrol",
+        "n": 1000000,
+        "dim": 128,
+        "seed": 42,
+        "site_m": [
+          100.0,
+          100.0,
+          5.0
+        ],
+        "t_end_ms": 1790000000000,
+        "span_ms": 2592000000,
+        "epoch_size_ms": 5000
+      },
+      "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+      "loci_dirty": true,
+      "provenance": {
+        "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+        "loci_dirty": true,
+        "loci_checkout": {
+          "root": "/Users/0x7d0/git/loci-db",
+          "commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "dirty": true,
+          "dirty_scope": "tracked and untracked files under loci/ and loci-core/"
+        },
+        "loci_file": "/Users/0x7d0/git/loci-db/loci/__init__.py",
+        "loci_version": "0.4.0",
+        "loci_core": {
+          "importable": true,
+          "file": "/Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/loci_core/__init__.py",
+          "dist_version": "0.3.0",
+          "note": "built extension; its source commit is not known to the benchmark",
+          "binary": "loci_core.cpython-312-darwin.so",
+          "binary_sha256": "defc7133e51a13f714f16c15b0c17db05886d4923a9a32a2884f0d1d1fe223fe",
+          "binary_mtime": "2026-12-05T02:27:13+00:00"
+        }
+      },
+      "cells_before_in_process": 3,
+      "error": null,
+      "scenarios_skipped": null,
+      "scenarios": {
+        "small_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.09732874995097518,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.4086459521204233,
+            "p95": 0.5274309427477419,
+            "p99": 0.5575040378607808,
+            "max": 0.6684160325676203,
+            "mean": 0.41933439671993256,
+            "min": 0.254875048995018
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 29.985,
+            "hilbert_ids_in_filter_mean": 2290.88,
+            "rows_scanned_mean": 10808.015
+          },
+          "match_count": {
+            "mean": 365.14,
+            "min": 27,
+            "max": 1278
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "2 m cube centred on a random record (+ up to 0.5 m offset), limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:25:17+00:00"
+        },
+        "medium_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.3486968749202788,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 1.5321250539273024,
+            "p95": 1.7871357151307166,
+            "p99": 1.8691994389519093,
+            "max": 1.8980840686708689,
+            "mean": 1.537027908489108,
+            "min": 1.093708910048008
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 7275.52,
+            "rows_scanned_mean": 35115.83
+          },
+          "match_count": {
+            "mean": 9954.56,
+            "min": 6633,
+            "max": 13543
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "10 x 10 m footprint, full height (1% of site), fully inside the site, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:25:18+00:00"
+        },
+        "wide_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 1.3537112909834832,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 6.108062108978629,
+            "p95": 6.43117077415809,
+            "p99": 6.766712539829314,
+            "max": 10.140207828953862,
+            "mean": 6.124568717787042,
+            "min": 5.615999922156334
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 18465.28,
+            "rows_scanned_mean": 364056.335
+          },
+          "match_count": {
+            "mean": 99774.65,
+            "min": 89682,
+            "max": 110093
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "31.6 x 31.6 m footprint, full height (10% of site), fully inside, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:25:23+00:00"
+        },
+        "small_box_1h": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.04001033306121826,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.17279142048209906,
+            "p95": 0.22521861828863612,
+            "p99": 0.24804252432659266,
+            "max": 0.26087486185133457,
+            "mean": 0.17304120119661093,
+            "min": 0.11533289216458797
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 1.28,
+          "candidates": {
+            "total_candidates_mean": 1.28,
+            "hilbert_ids_in_filter_mean": 2208.24,
+            "rows_scanned_mean": 10903.765
+          },
+          "match_count": {
+            "mean": 1.28,
+            "min": 1,
+            "max": 3
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "small_box + 1 h window ending at the centre record's timestamp, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:25:23+00:00"
+        },
+        "label_only": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.5488168750889599,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 1.85720797162503,
+            "p95": 4.649093677289784,
+            "p99": 4.961147736757994,
+            "max": 5.006416002288461,
+            "mean": 2.4619554390665144,
+            "min": 0.8782499935477972
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 10.0,
+            "hilbert_ids_in_filter_mean": 0.0,
+            "rows_scanned_mean": 76721.4
+          },
+          "match_count": {
+            "mean": 45991.0,
+            "min": 11200,
+            "max": 286431
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "no box, no window, scene_id payload filter, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:25:26+00:00"
+        },
+        "what_changed_pair": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.2960485420189798,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 1.2778129894286394,
+            "p95": 1.6335732187144454,
+            "p99": 1.8617214984260495,
+            "max": 2.1096249110996723,
+            "mean": 1.282108563464135,
+            "min": 0.7642488926649094
+          },
+          "calls_per_query": 2,
+          "per_call_latency_ms": [
+            {
+              "p50": 0.6023329915478826,
+              "p95": 0.7826061570085583,
+              "p99": 0.9171975776553154,
+              "max": 0.9826670866459608,
+              "mean": 0.6043327448423952,
+              "min": 0.36708288826048374
+            },
+            {
+              "p50": 0.6766249425709248,
+              "p95": 0.8701043087057769,
+              "p99": 0.9882781701162456,
+              "max": 1.1269578244537115,
+              "mean": 0.6777758186217397,
+              "min": 0.3820420242846012
+            }
+          ],
+          "result_count_mean": 173.66,
+          "candidates": {
+            "total_candidates_mean": 173.66,
+            "hilbert_ids_in_filter_mean": 10432.0,
+            "rows_scanned_mean": 37269.46
+          },
+          "match_count": {
+            "mean": 173.66,
+            "min": 56,
+            "max": 359
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 400,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "5 x 5 m full-height waypoint box queried twice (previous 24 h, last 24 h), limit 500; sample = sum of both calls",
+          "limit": 500,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:25:27+00:00"
+        }
+      },
+      "dataset_info": {
+        "M": 4000,
+        "objects_total": 5976,
+        "laps": 254,
+        "last_lap_partial": true,
+        "robots": 4,
+        "classes": 20,
+        "moved": 3996,
+        "removed": 2024,
+        "added": 1976,
+        "jitter_sigma_m": 0.05,
+        "p_move": 0.004,
+        "p_remove": 0.002,
+        "p_add": 0.002
+      },
+      "load": {
+        "insert_chunk": 10000,
+        "records_inserted": 1000000,
+        "insert_s": 12.119798205792904,
+        "load_wall_s": 16.040949249872938,
+        "throttle_s": 0.0,
+        "insert_rate": 82509.62458451079,
+        "library_warnings": 0,
+        "host_suspended_s": 0.0,
+        "timing_valid": true,
+        "dnf": false,
+        "dnf_reason": null,
+        "build_time_s": 12.119798205792904,
+        "rss_before_bytes": 3392143360,
+        "rss_after_bytes": 3729637376,
+        "rss_per_record_bytes": 337.494016,
+        "rss_note": "RSS estimate: process RSS delta with the dataset arrays pre-allocated; biased when an earlier cell ran in the same process (see cells_before_in_process)"
+      }
+    },
+    {
+      "backend": "local",
+      "dataset": "uniform",
+      "n": 1000,
+      "dim": 128,
+      "label": "phase2",
+      "date": "2026-12-05T16:24:25+00:00",
+      "phase": "all",
+      "decay_lambda": 0.0,
+      "decay_note": "decay disabled so results are an exact top-k comparable with brute force",
+      "epoch_size_ms": 5000,
+      "insert_chunk": 10000,
+      "queries": 200,
+      "warmup": 20,
+      "scenario_budget_s": 180.0,
+      "query_timeout_s": 600.0,
+      "load_budget_s": 3600.0,
+      "seed": 42,
+      "dataset_key": {
+        "generator_version": 2,
+        "dataset": "uniform",
+        "n": 1000,
+        "dim": 128,
+        "seed": 42,
+        "site_m": [
+          100.0,
+          100.0,
+          5.0
+        ],
+        "t_end_ms": 1790000000000,
+        "span_ms": 2592000000,
+        "epoch_size_ms": 5000
+      },
+      "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+      "loci_dirty": true,
+      "provenance": {
+        "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+        "loci_dirty": true,
+        "loci_checkout": {
+          "root": "/Users/0x7d0/git/loci-db",
+          "commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "dirty": true,
+          "dirty_scope": "tracked and untracked files under loci/ and loci-core/"
+        },
+        "loci_file": "/Users/0x7d0/git/loci-db/loci/__init__.py",
+        "loci_version": "0.4.0",
+        "loci_core": {
+          "importable": true,
+          "file": "/Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/loci_core/__init__.py",
+          "dist_version": "0.3.0",
+          "note": "built extension; its source commit is not known to the benchmark",
+          "binary": "loci_core.cpython-312-darwin.so",
+          "binary_sha256": "defc7133e51a13f714f16c15b0c17db05886d4923a9a32a2884f0d1d1fe223fe",
+          "binary_mtime": "2026-12-05T02:27:13+00:00"
+        }
+      },
+      "cells_before_in_process": 0,
+      "error": null,
+      "scenarios_skipped": null,
+      "scenarios": {
+        "small_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.0306250830180943,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.11827051639556885,
+            "p95": 0.15620144549757237,
+            "p99": 0.17848962917923916,
+            "max": 0.20883302204310894,
+            "mean": 0.1181396609172225,
+            "min": 0.06825011223554611
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 1.095,
+          "candidates": {
+            "total_candidates_mean": 1.095,
+            "hilbert_ids_in_filter_mean": 2315.68,
+            "rows_scanned_mean": 1000.0
+          },
+          "match_count": {
+            "mean": 1.095,
+            "min": 1,
+            "max": 3
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "2 m cube centred on a random record (+ up to 0.5 m offset), limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:25+00:00"
+        },
+        "medium_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.0752378748729825,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.33339601941406727,
+            "p95": 0.41214991360902786,
+            "p99": 0.43980206130072463,
+            "max": 0.49491715617477894,
+            "mean": 0.3312489204108715,
+            "min": 0.22375001572072506
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 8.58,
+          "candidates": {
+            "total_candidates_mean": 9.65,
+            "hilbert_ids_in_filter_mean": 7275.52,
+            "rows_scanned_mean": 1000.0
+          },
+          "match_count": {
+            "mean": 9.65,
+            "min": 1,
+            "max": 18
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "10 x 10 m footprint, full height (1% of site), fully inside the site, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:25+00:00"
+        },
+        "wide_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.18571745790541172,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.8286044467240572,
+            "p95": 0.9450263809412718,
+            "p99": 0.983193393331021,
+            "max": 0.997917028144002,
+            "mean": 0.8304818300530314,
+            "min": 0.6372909992933273
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 18465.28,
+            "rows_scanned_mean": 1000.0
+          },
+          "match_count": {
+            "mean": 98.165,
+            "min": 78,
+            "max": 115
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "31.6 x 31.6 m footprint, full height (10% of site), fully inside, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:25+00:00"
+        },
+        "small_box_1h": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.027910250006243587,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.12252107262611389,
+            "p95": 0.16949650598689908,
+            "p99": 0.20254502771422264,
+            "max": 0.20704208873212337,
+            "mean": 0.12334375409409404,
+            "min": 0.06374996155500412
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 1.0,
+          "candidates": {
+            "total_candidates_mean": 1.0,
+            "hilbert_ids_in_filter_mean": 2346.8,
+            "rows_scanned_mean": 1000.0
+          },
+          "match_count": {
+            "mean": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "small_box + 1 h window ending at the centre record's timestamp, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:25+00:00"
+        },
+        "label_only": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.013672374887391925,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.05179201252758503,
+            "p95": 0.0600873026996851,
+            "p99": 0.06555551663041106,
+            "max": 0.27870899066329,
+            "mean": 0.05346229765564203,
+            "min": 0.04708394408226013
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 10.0,
+            "hilbert_ids_in_filter_mean": 0.0,
+            "rows_scanned_mean": 1000.0
+          },
+          "match_count": {
+            "mean": 100.07,
+            "min": 84,
+            "max": 108
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "no box, no window, scene_id payload filter, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:25+00:00"
+        },
+        "what_changed_pair": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.09071033401414752,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.40658353827893734,
+            "p95": 0.5425140610896049,
+            "p99": 0.5738640995696185,
+            "max": 0.6140419282019138,
+            "mean": 0.4043695458676666,
+            "min": 0.19533303566277027
+          },
+          "calls_per_query": 2,
+          "per_call_latency_ms": [
+            {
+              "p50": 0.20116684027016163,
+              "p95": 0.26895841583609575,
+              "p99": 0.2868410991504788,
+              "max": 0.31537492759525776,
+              "mean": 0.20221267244778574,
+              "min": 0.09529199451208115
+            },
+            {
+              "p50": 0.20147906616330147,
+              "p95": 0.2806383417919278,
+              "p99": 0.29882950009778125,
+              "max": 0.3386249300092459,
+              "mean": 0.20215687341988087,
+              "min": 0.10004104115068913
+            }
+          ],
+          "result_count_mean": 0.285,
+          "candidates": {
+            "total_candidates_mean": 0.285,
+            "hilbert_ids_in_filter_mean": 10053.12,
+            "rows_scanned_mean": 2000.0
+          },
+          "match_count": {
+            "mean": 0.285,
+            "min": 0,
+            "max": 3
+          },
+          "empty_query_fraction": 0.76,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 400,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "5 x 5 m full-height waypoint box queried twice (previous 24 h, last 24 h), limit 500; sample = sum of both calls",
+          "limit": 500,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:26+00:00"
+        }
+      },
+      "dataset_info": {
+        "scenes": 10
+      },
+      "load": {
+        "insert_chunk": 10000,
+        "records_inserted": 1000,
+        "insert_s": 0.005545083899050951,
+        "load_wall_s": 0.007121125003322959,
+        "throttle_s": 0.0,
+        "insert_rate": 180339.92238984,
+        "library_warnings": 0,
+        "host_suspended_s": 0.0,
+        "timing_valid": true,
+        "dnf": false,
+        "dnf_reason": null,
+        "build_time_s": 0.005545083899050951,
+        "rss_before_bytes": 112246784,
+        "rss_after_bytes": 117915648,
+        "rss_per_record_bytes": 5668.864,
+        "rss_note": "RSS estimate: process RSS delta with the dataset arrays pre-allocated; biased when an earlier cell ran in the same process (see cells_before_in_process)"
+      }
+    },
+    {
+      "backend": "local",
+      "dataset": "uniform",
+      "n": 10000,
+      "dim": 128,
+      "label": "phase2",
+      "date": "2026-12-05T16:24:26+00:00",
+      "phase": "all",
+      "decay_lambda": 0.0,
+      "decay_note": "decay disabled so results are an exact top-k comparable with brute force",
+      "epoch_size_ms": 5000,
+      "insert_chunk": 10000,
+      "queries": 200,
+      "warmup": 20,
+      "scenario_budget_s": 180.0,
+      "query_timeout_s": 600.0,
+      "load_budget_s": 3600.0,
+      "seed": 42,
+      "dataset_key": {
+        "generator_version": 2,
+        "dataset": "uniform",
+        "n": 10000,
+        "dim": 128,
+        "seed": 42,
+        "site_m": [
+          100.0,
+          100.0,
+          5.0
+        ],
+        "t_end_ms": 1790000000000,
+        "span_ms": 2592000000,
+        "epoch_size_ms": 5000
+      },
+      "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+      "loci_dirty": true,
+      "provenance": {
+        "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+        "loci_dirty": true,
+        "loci_checkout": {
+          "root": "/Users/0x7d0/git/loci-db",
+          "commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "dirty": true,
+          "dirty_scope": "tracked and untracked files under loci/ and loci-core/"
+        },
+        "loci_file": "/Users/0x7d0/git/loci-db/loci/__init__.py",
+        "loci_version": "0.4.0",
+        "loci_core": {
+          "importable": true,
+          "file": "/Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/loci_core/__init__.py",
+          "dist_version": "0.3.0",
+          "note": "built extension; its source commit is not known to the benchmark",
+          "binary": "loci_core.cpython-312-darwin.so",
+          "binary_sha256": "defc7133e51a13f714f16c15b0c17db05886d4923a9a32a2884f0d1d1fe223fe",
+          "binary_mtime": "2026-12-05T02:27:13+00:00"
+        }
+      },
+      "cells_before_in_process": 1,
+      "error": null,
+      "scenarios_skipped": null,
+      "scenarios": {
+        "small_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.03520558401942253,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.15064608305692673,
+            "p95": 0.19556873012334106,
+            "p99": 0.22181333042681212,
+            "max": 0.23941602557897568,
+            "mean": 0.15234002261422575,
+            "min": 0.09695906192064285
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 2.325,
+          "candidates": {
+            "total_candidates_mean": 2.325,
+            "hilbert_ids_in_filter_mean": 2378.72,
+            "rows_scanned_mean": 5.505
+          },
+          "match_count": {
+            "mean": 2.325,
+            "min": 1,
+            "max": 7
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "2 m cube centred on a random record (+ up to 0.5 m offset), limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:26+00:00"
+        },
+        "medium_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.09976575011387467,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.44700014404952526,
+            "p95": 0.5195690435357392,
+            "p99": 0.5476438719779253,
+            "max": 0.5500409752130508,
+            "mean": 0.4423389385920018,
+            "min": 0.32049999572336674
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 7275.52,
+            "rows_scanned_mean": 254.075
+          },
+          "match_count": {
+            "mean": 99.735,
+            "min": 77,
+            "max": 131
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "10 x 10 m footprint, full height (1% of site), fully inside the site, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:26+00:00"
+        },
+        "wide_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.20049291709437966,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.9016459807753563,
+            "p95": 1.0073912795633078,
+            "p99": 1.029313129838556,
+            "max": 1.04975001886487,
+            "mean": 0.8991651888936758,
+            "min": 0.7083751261234283
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 18465.28,
+            "rows_scanned_mean": 3347.395
+          },
+          "match_count": {
+            "mean": 1001.93,
+            "min": 901,
+            "max": 1081
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "31.6 x 31.6 m footprint, full height (10% of site), fully inside, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:26+00:00"
+        },
+        "small_box_1h": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.03394829202443361,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.14785409439355135,
+            "p95": 0.1847089384682476,
+            "p99": 0.20174816949293015,
+            "max": 0.20749983377754688,
+            "mean": 0.1477747643366456,
+            "min": 0.09579095058143139
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 1.01,
+          "candidates": {
+            "total_candidates_mean": 1.01,
+            "hilbert_ids_in_filter_mean": 2336.08,
+            "rows_scanned_mean": 5.66
+          },
+          "match_count": {
+            "mean": 1.01,
+            "min": 1,
+            "max": 2
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "small_box + 1 h window ending at the centre record's timestamp, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:26+00:00"
+        },
+        "label_only": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.02163279103115201,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.0866670161485672,
+            "p95": 0.09901049779728055,
+            "p99": 0.12266410514712323,
+            "max": 0.21175015717744827,
+            "mean": 0.08923811255954206,
+            "min": 0.07999991066753864
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 10.0,
+            "hilbert_ids_in_filter_mean": 0.0,
+            "rows_scanned_mean": 1000.445
+          },
+          "match_count": {
+            "mean": 1000.445,
+            "min": 932,
+            "max": 1027
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "no box, no window, scene_id payload filter, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:26+00:00"
+        },
+        "what_changed_pair": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.11503845895640552,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.5122079746797681,
+            "p95": 0.6286315619945526,
+            "p99": 0.659554754383862,
+            "max": 0.6630837451666594,
+            "mean": 0.5124430183786899,
+            "min": 0.29683299362659454
+          },
+          "calls_per_query": 2,
+          "per_call_latency_ms": [
+            {
+              "p50": 0.2575626131147146,
+              "p95": 0.31569579150527716,
+              "p99": 0.3313750191591679,
+              "max": 0.3451670054346323,
+              "mean": 0.25651547010056674,
+              "min": 0.1496660988777876
+            },
+            {
+              "p50": 0.25985389947891235,
+              "p95": 0.31812720699235797,
+              "p99": 0.3396475687623023,
+              "max": 0.43533393181860447,
+              "mean": 0.25592754827812314,
+              "min": 0.14533312059938908
+            }
+          ],
+          "result_count_mean": 1.69,
+          "candidates": {
+            "total_candidates_mean": 1.69,
+            "hilbert_ids_in_filter_mean": 10498.56,
+            "rows_scanned_mean": 170.66
+          },
+          "match_count": {
+            "mean": 1.69,
+            "min": 0,
+            "max": 7
+          },
+          "empty_query_fraction": 0.185,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 400,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "5 x 5 m full-height waypoint box queried twice (previous 24 h, last 24 h), limit 500; sample = sum of both calls",
+          "limit": 500,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:26+00:00"
+        }
+      },
+      "dataset_info": {
+        "scenes": 10
+      },
+      "load": {
+        "insert_chunk": 10000,
+        "records_inserted": 10000,
+        "insert_s": 0.06449058302678168,
+        "load_wall_s": 0.08270795806311071,
+        "throttle_s": 0.0,
+        "insert_rate": 155061.398589732,
+        "library_warnings": 0,
+        "host_suspended_s": 0.0,
+        "timing_valid": true,
+        "dnf": false,
+        "dnf_reason": null,
+        "build_time_s": 0.06449058302678168,
+        "rss_before_bytes": 158892032,
+        "rss_after_bytes": 201359360,
+        "rss_per_record_bytes": 4246.7328,
+        "rss_note": "RSS estimate: process RSS delta with the dataset arrays pre-allocated; biased when an earlier cell ran in the same process (see cells_before_in_process)"
+      }
+    },
+    {
+      "backend": "local",
+      "dataset": "uniform",
+      "n": 100000,
+      "dim": 128,
+      "label": "phase2",
+      "date": "2026-12-05T16:24:26+00:00",
+      "phase": "all",
+      "decay_lambda": 0.0,
+      "decay_note": "decay disabled so results are an exact top-k comparable with brute force",
+      "epoch_size_ms": 5000,
+      "insert_chunk": 10000,
+      "queries": 200,
+      "warmup": 20,
+      "scenario_budget_s": 180.0,
+      "query_timeout_s": 600.0,
+      "load_budget_s": 3600.0,
+      "seed": 42,
+      "dataset_key": {
+        "generator_version": 2,
+        "dataset": "uniform",
+        "n": 100000,
+        "dim": 128,
+        "seed": 42,
+        "site_m": [
+          100.0,
+          100.0,
+          5.0
+        ],
+        "t_end_ms": 1790000000000,
+        "span_ms": 2592000000,
+        "epoch_size_ms": 5000
+      },
+      "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+      "loci_dirty": true,
+      "provenance": {
+        "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+        "loci_dirty": true,
+        "loci_checkout": {
+          "root": "/Users/0x7d0/git/loci-db",
+          "commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "dirty": true,
+          "dirty_scope": "tracked and untracked files under loci/ and loci-core/"
+        },
+        "loci_file": "/Users/0x7d0/git/loci-db/loci/__init__.py",
+        "loci_version": "0.4.0",
+        "loci_core": {
+          "importable": true,
+          "file": "/Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/loci_core/__init__.py",
+          "dist_version": "0.3.0",
+          "note": "built extension; its source commit is not known to the benchmark",
+          "binary": "loci_core.cpython-312-darwin.so",
+          "binary_sha256": "defc7133e51a13f714f16c15b0c17db05886d4923a9a32a2884f0d1d1fe223fe",
+          "binary_mtime": "2026-12-05T02:27:13+00:00"
+        }
+      },
+      "cells_before_in_process": 2,
+      "error": null,
+      "scenarios_skipped": null,
+      "scenarios": {
+        "small_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.0477247079834342,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.20612496882677078,
+            "p95": 0.2598125603981316,
+            "p99": 0.28562832390889525,
+            "max": 0.28845807537436485,
+            "mean": 0.20344956894405186,
+            "min": 0.11099991388618946
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 9.605,
+          "candidates": {
+            "total_candidates_mean": 14.67,
+            "hilbert_ids_in_filter_mean": 2335.28,
+            "rows_scanned_mean": 44.515
+          },
+          "match_count": {
+            "mean": 14.67,
+            "min": 3,
+            "max": 26
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "2 m cube centred on a random record (+ up to 0.5 m offset), limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:28+00:00"
+        },
+        "medium_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.1308843328151852,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.5780208157375455,
+            "p95": 0.6492746761068702,
+            "p99": 0.6728158029727637,
+            "max": 0.6915000267326832,
+            "mean": 0.5759982881136239,
+            "min": 0.45845797285437584
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 7275.52,
+            "rows_scanned_mean": 2546.025
+          },
+          "match_count": {
+            "mean": 1001.65,
+            "min": 906,
+            "max": 1093
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "10 x 10 m footprint, full height (1% of site), fully inside the site, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:28+00:00"
+        },
+        "wide_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.3345670411363244,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 1.4936039224267006,
+            "p95": 1.6956932726316152,
+            "p99": 1.838562584016472,
+            "max": 2.2671669721603394,
+            "mean": 1.4994800416752696,
+            "min": 1.2474171817302704
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 18465.28,
+            "rows_scanned_mean": 22525.08
+          },
+          "match_count": {
+            "mean": 9959.14,
+            "min": 9741,
+            "max": 10207
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "31.6 x 31.6 m footprint, full height (10% of site), fully inside, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:28+00:00"
+        },
+        "small_box_1h": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.03643387509509921,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.15662505757063627,
+            "p95": 0.20791259594261635,
+            "p99": 0.255337196867913,
+            "max": 0.293124932795763,
+            "mean": 0.1594516762997955,
+            "min": 0.10883319191634655
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 1.015,
+          "candidates": {
+            "total_candidates_mean": 1.015,
+            "hilbert_ids_in_filter_mean": 2392.56,
+            "rows_scanned_mean": 47.4
+          },
+          "match_count": {
+            "mean": 1.015,
+            "min": 1,
+            "max": 2
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "small_box + 1 h window ending at the centre record's timestamp, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:28+00:00"
+        },
+        "label_only": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.11164974980056286,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.4863544600084424,
+            "p95": 0.5512310075573619,
+            "p99": 0.6547282193787396,
+            "max": 0.7418331224471331,
+            "mean": 0.4933837440330535,
+            "min": 0.41466602124273777
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 10.0,
+            "hilbert_ids_in_filter_mean": 0.0,
+            "rows_scanned_mean": 10011.925
+          },
+          "match_count": {
+            "mean": 10011.925,
+            "min": 9883,
+            "max": 10133
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "no box, no window, scene_id payload filter, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:29+00:00"
+        },
+        "what_changed_pair": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.1345032078679651,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.5941874114796519,
+            "p95": 0.7048501749522984,
+            "p99": 0.7590090017765759,
+            "max": 0.9503751061856747,
+            "mean": 0.5938606173731387,
+            "min": 0.3832080401480198
+          },
+          "calls_per_query": 2,
+          "per_call_latency_ms": [
+            {
+              "p50": 0.29462494421750307,
+              "p95": 0.3543979371897876,
+              "p99": 0.365818093996495,
+              "max": 0.41720899753272533,
+              "mean": 0.29608231503516436,
+              "min": 0.19345805048942566
+            },
+            {
+              "p50": 0.2988755004480481,
+              "p95": 0.3541499376296997,
+              "p99": 0.40319645078852756,
+              "max": 0.6870420183986425,
+              "mean": 0.2977783023379743,
+              "min": 0.18974998965859413
+            }
+          ],
+          "result_count_mean": 16.04,
+          "candidates": {
+            "total_candidates_mean": 16.04,
+            "hilbert_ids_in_filter_mean": 10485.76,
+            "rows_scanned_mean": 1703.94
+          },
+          "match_count": {
+            "mean": 16.04,
+            "min": 5,
+            "max": 31
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 400,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "5 x 5 m full-height waypoint box queried twice (previous 24 h, last 24 h), limit 500; sample = sum of both calls",
+          "limit": 500,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:29+00:00"
+        }
+      },
+      "dataset_info": {
+        "scenes": 10
+      },
+      "load": {
+        "insert_chunk": 10000,
+        "records_inserted": 100000,
+        "insert_s": 0.840173751115799,
+        "load_wall_s": 1.1299833341035992,
+        "throttle_s": 0.0,
+        "insert_rate": 119022.9995488365,
+        "library_warnings": 0,
+        "host_suspended_s": 0.0,
+        "timing_valid": true,
+        "dnf": false,
+        "dnf_reason": null,
+        "build_time_s": 0.840173751115799,
+        "rss_before_bytes": 501055488,
+        "rss_after_bytes": 389316608,
+        "rss_per_record_bytes": -1117.3888,
+        "rss_note": "RSS estimate: process RSS delta with the dataset arrays pre-allocated; biased when an earlier cell ran in the same process (see cells_before_in_process)"
+      }
+    },
+    {
+      "backend": "local",
+      "dataset": "uniform",
+      "n": 1000000,
+      "dim": 128,
+      "label": "phase2",
+      "date": "2026-12-05T16:24:29+00:00",
+      "phase": "all",
+      "decay_lambda": 0.0,
+      "decay_note": "decay disabled so results are an exact top-k comparable with brute force",
+      "epoch_size_ms": 5000,
+      "insert_chunk": 10000,
+      "queries": 200,
+      "warmup": 20,
+      "scenario_budget_s": 180.0,
+      "query_timeout_s": 600.0,
+      "load_budget_s": 3600.0,
+      "seed": 42,
+      "dataset_key": {
+        "generator_version": 2,
+        "dataset": "uniform",
+        "n": 1000000,
+        "dim": 128,
+        "seed": 42,
+        "site_m": [
+          100.0,
+          100.0,
+          5.0
+        ],
+        "t_end_ms": 1790000000000,
+        "span_ms": 2592000000,
+        "epoch_size_ms": 5000
+      },
+      "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+      "loci_dirty": true,
+      "provenance": {
+        "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+        "loci_dirty": true,
+        "loci_checkout": {
+          "root": "/Users/0x7d0/git/loci-db",
+          "commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "dirty": true,
+          "dirty_scope": "tracked and untracked files under loci/ and loci-core/"
+        },
+        "loci_file": "/Users/0x7d0/git/loci-db/loci/__init__.py",
+        "loci_version": "0.4.0",
+        "loci_core": {
+          "importable": true,
+          "file": "/Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/loci_core/__init__.py",
+          "dist_version": "0.3.0",
+          "note": "built extension; its source commit is not known to the benchmark",
+          "binary": "loci_core.cpython-312-darwin.so",
+          "binary_sha256": "defc7133e51a13f714f16c15b0c17db05886d4923a9a32a2884f0d1d1fe223fe",
+          "binary_mtime": "2026-12-05T02:27:13+00:00"
+        }
+      },
+      "cells_before_in_process": 3,
+      "error": null,
+      "scenarios_skipped": null,
+      "scenarios": {
+        "small_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.10030920803546906,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.432437052950263,
+            "p95": 0.5209062248468399,
+            "p99": 0.5652207415550945,
+            "max": 0.6483751349151134,
+            "mean": 0.4337544005829841,
+            "min": 0.24800002574920654
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 2356.56,
+            "rows_scanned_mean": 10448.075
+          },
+          "match_count": {
+            "mean": 144.245,
+            "min": 45,
+            "max": 201
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "2 m cube centred on a random record (+ up to 0.5 m offset), limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:43+00:00"
+        },
+        "medium_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.41831291699782014,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 1.8233750015497208,
+            "p95": 1.9989360123872755,
+            "p99": 2.1103240502998233,
+            "max": 2.1330828312784433,
+            "mean": 1.8354681506752968,
+            "min": 1.5501249581575394
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 7275.52,
+            "rows_scanned_mean": 35217.72
+          },
+          "match_count": {
+            "mean": 10003.945,
+            "min": 9766,
+            "max": 10283
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "10 x 10 m footprint, full height (1% of site), fully inside the site, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:44+00:00"
+        },
+        "wide_box": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 1.4259930001571774,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 6.419145618565381,
+            "p95": 6.931080750655383,
+            "p99": 7.173236964736134,
+            "max": 7.259750040248036,
+            "mean": 6.42606332548894,
+            "min": 5.7743750512599945
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 30.0,
+            "hilbert_ids_in_filter_mean": 18465.28,
+            "rows_scanned_mean": 363339.365
+          },
+          "match_count": {
+            "mean": 99848.655,
+            "min": 98982,
+            "max": 100647
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "31.6 x 31.6 m footprint, full height (10% of site), fully inside, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:49+00:00"
+        },
+        "small_box_1h": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.040597083047032356,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 0.17364637460559607,
+            "p95": 0.22172443568706499,
+            "p99": 0.2480272552929817,
+            "max": 0.28470810502767563,
+            "mean": 0.17593642114661634,
+            "min": 0.11808285489678383
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 1.165,
+          "candidates": {
+            "total_candidates_mean": 1.165,
+            "hilbert_ids_in_filter_mean": 2343.28,
+            "rows_scanned_mean": 10460.305
+          },
+          "match_count": {
+            "mean": 1.165,
+            "min": 1,
+            "max": 4
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "small_box + 1 h window ending at the centre record's timestamp, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:50+00:00"
+        },
+        "label_only": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.8519289169926196,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 3.773520467802882,
+            "p95": 4.255564929917455,
+            "p99": 5.161030353046953,
+            "max": 5.628833081573248,
+            "mean": 3.8637820456642658,
+            "min": 3.591333981603384
+          },
+          "calls_per_query": 1,
+          "per_call_latency_ms": null,
+          "result_count_mean": 10.0,
+          "candidates": {
+            "total_candidates_mean": 10.0,
+            "hilbert_ids_in_filter_mean": 0.0,
+            "rows_scanned_mean": 108984.375
+          },
+          "match_count": {
+            "mean": 99987.325,
+            "min": 99676,
+            "max": 100382
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 200,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "no box, no window, scene_id payload filter, limit 10",
+          "limit": 10,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:54+00:00"
+        },
+        "what_changed_pair": {
+          "warmup_done": 20,
+          "warmup_note": null,
+          "dnf": false,
+          "dnf_reason": null,
+          "latency_censored": false,
+          "max_lower_bound_ms": null,
+          "n_timed": 200,
+          "library_warnings": 0,
+          "host_suspended_s": 0.0,
+          "budget_exhausted": false,
+          "wall_s": 0.29216620814986527,
+          "low_sample": false,
+          "latency_ms": {
+            "p50": 1.277541508898139,
+            "p95": 1.48941520601511,
+            "p99": 1.5503608877770603,
+            "max": 1.5605830121785402,
+            "mean": 1.2546158873010427,
+            "min": 0.6985422223806381
+          },
+          "calls_per_query": 2,
+          "per_call_latency_ms": [
+            {
+              "p50": 0.5917705129832029,
+              "p95": 0.6776520633138716,
+              "p99": 0.7079015276394783,
+              "max": 0.7366249337792397,
+              "mean": 0.5834608559962362,
+              "min": 0.3406249452382326
+            },
+            {
+              "p50": 0.6713749608024955,
+              "p95": 0.8170397602953017,
+              "p99": 0.841440754011273,
+              "max": 0.8778749033808708,
+              "mean": 0.6711550313048065,
+              "min": 0.3367501776665449
+            }
+          ],
+          "result_count_mean": 161.35,
+          "candidates": {
+            "total_candidates_mean": 161.35,
+            "hilbert_ids_in_filter_mean": 10321.92,
+            "rows_scanned_mean": 36389.58
+          },
+          "match_count": {
+            "mean": 161.35,
+            "min": 85,
+            "max": 199
+          },
+          "empty_query_fraction": 0.0,
+          "correctness": {
+            "n_checked": 200,
+            "exact": {
+              "identical_fraction": 1.0,
+              "tie_tolerant_identical_fraction": 1.0,
+              "set_equal_fraction": 1.0,
+              "tie_eps": 1e-06,
+              "first_mismatches": []
+            },
+            "recall": {
+              "mean": 1.0,
+              "min": 1.0,
+              "calls": 400,
+              "mean_non_empty": 1.0,
+              "filter_violations": 0,
+              "unmapped_hits": 0
+            }
+          },
+          "description": "5 x 5 m full-height waypoint box queried twice (previous 24 h, last 24 h), limit 500; sample = sum of both calls",
+          "limit": 500,
+          "query_vectors": "seeded random unit vectors",
+          "loci_commit": "c9ebc236cc4706d2199edee3176e9592b1c7ac0f",
+          "loci_dirty": true,
+          "date": "2026-12-05T16:24:55+00:00"
+        }
+      },
+      "dataset_info": {
+        "scenes": 10
+      },
+      "load": {
+        "insert_chunk": 10000,
+        "records_inserted": 1000000,
+        "insert_s": 10.07935587479733,
+        "load_wall_s": 13.020981832873076,
+        "throttle_s": 0.0,
+        "insert_rate": 99212.6890271257,
+        "library_warnings": 0,
+        "host_suspended_s": 0.0,
+        "timing_valid": true,
+        "dnf": false,
+        "dnf_reason": null,
+        "build_time_s": 10.07935587479733,
+        "rss_before_bytes": 3637526528,
+        "rss_after_bytes": 3824779264,
+        "rss_per_record_bytes": 187.252736,
+        "rss_note": "RSS estimate: process RSS delta with the dataset arrays pre-allocated; biased when an earlier cell ran in the same process (see cells_before_in_process)"
+      }
+    }
+  ]
+}

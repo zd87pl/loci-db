@@ -20,6 +20,7 @@ Use cases:
 from __future__ import annotations
 
 import logging
+import threading
 import time
 import uuid
 from collections.abc import Callable
@@ -32,7 +33,7 @@ from loci.retrieval.predict import PredictRetrieveResult
 from loci.schema import ScoredWorldState, WorldState
 from loci.spatial.adaptive import AdaptiveResolution
 from loci.spatial.filtering import exact_payload_match, exact_payload_ranges
-from loci.spatial.hilbert import HilbertIndex
+from loci.spatial.hilbert import HilbertIndex, SpatialBounds
 from loci.spatial.query_plan import bounds_for_epoch, choose_query_resolution
 from loci.temporal.consolidation import (
     ConsolidationPolicy,
@@ -158,6 +159,9 @@ class LocalLociClient:
             else None
         )
         self._consolidation_policy = consolidation_policy
+        self._consolidation_lock = threading.Lock()
+        self._consolidation_checked_cutoff = 0
+        self._min_inserted_since_check = float("inf")
 
     @property
     def density_stats(self):
@@ -234,6 +238,8 @@ class LocalLociClient:
             [{"id": point_id, "vector": state.vector, "payload": payload}],
         )
         self._newest_timestamp_ms = max(self._newest_timestamp_ms, state.timestamp_ms)
+        if state.timestamp_ms < self._min_inserted_since_check:
+            self._min_inserted_since_check = state.timestamp_ms
         self._maybe_purge()
         return point_id
 
@@ -275,20 +281,32 @@ class LocalLociClient:
 
             points.append({"id": point_id, "vector": state.vector, "payload": payload})
 
-        self._store.upsert(self._data_collection, points)
-
-        # Patch next links
+        # Intra-batch predecessors get next_state_id in the upsert payload.
+        # Only a predecessor already in the store needs a later patch.
+        by_id = {point["id"]: point for point in points}
+        external_links: list[tuple[str, str]] = []
         for point in points:
             prev_id = point["payload"].get("prev_state_id")
-            if prev_id:
-                self._store.set_payload(
-                    self._data_collection, prev_id, {"next_state_id": point["id"]}
-                )
+            if not prev_id:
+                continue
+            target = by_id.get(prev_id)
+            if target is not None:
+                target["payload"]["next_state_id"] = point["id"]
+            else:
+                external_links.append((prev_id, point["id"]))
+
+        self._store.upsert(self._data_collection, points)
+
+        for prev_id, next_id in external_links:
+            self._store.set_payload(self._data_collection, prev_id, {"next_state_id": next_id})
 
         if states:
             self._newest_timestamp_ms = max(
                 self._newest_timestamp_ms, max(s.timestamp_ms for s in states)
             )
+            oldest = min(s.timestamp_ms for s in states)
+            if oldest < self._min_inserted_since_check:
+                self._min_inserted_since_check = oldest
         self._maybe_purge()
         return [id_by_index[i] for i in range(len(states))]
 
@@ -392,12 +410,11 @@ class LocalLociClient:
         # Over-fetch whenever post-search filtering (spatial exact match,
         # min_confidence, epoch membership) or decay re-ranking can
         # reorder/drop hits, else truncation could evict the top-k.
-        needs_overfetch = (
-            spatial_bounds is not None
-            or min_confidence is not None
-            or _epoch_ids is not None
-            or self._decay_lambda > 0
-        )
+        # MemoryStore.search is exact over the x/y/z/timestamp/confidence
+        # ranges already in the filter, so those predicates cannot drop a
+        # hit after top-k.  Decay reorders, and an epoch restriction is
+        # stricter than the timestamp envelope, so those still over-fetch.
+        needs_overfetch = _epoch_ids is not None or self._decay_lambda > 0
         fetch_limit = limit * _EXACT_FILTER_OVERFETCH if needs_overfetch else limit
 
         base_filter: dict = {}
@@ -415,13 +432,10 @@ class LocalLociClient:
         # --- Raw data search (Hilbert pre-filter + timestamp Range) ---
         data_filter = dict(base_filter)
         skip_data = False
-        if spatial_bounds is not None:
-            hids, field = self._hilbert_cover(spatial_bounds, time_window_ms, overlap_factor)
-            if hids:
-                data_filter[field] = {"any": hids}
-                stats.hilbert_ids_in_filter = len(hids)
-            else:
-                skip_data = True  # no bucket overlaps the requested region
+        if spatial_bounds is not None and self._hilbert_cover_is_empty(
+            spatial_bounds, time_window_ms, overlap_factor
+        ):
+            skip_data = True  # no bucket overlaps the requested region
         if not skip_data and self._store.collection_exists(self._data_collection):
             stats.shards_searched += 1
             hits = self._store.search(
@@ -446,18 +460,27 @@ class LocalLociClient:
             all_results.extend(_hit_to_result(hit, summary=True) for hit in hits)
 
         if spatial_bounds is not None or time_window_ms is not None or min_confidence is not None:
+            # Parse the box once, not once per hit.
+            exact_bounds = (
+                spatial_bounds
+                if spatial_bounds is None or isinstance(spatial_bounds, SpatialBounds)
+                else SpatialBounds.from_dict(spatial_bounds)
+            )
             all_results = [
                 r
                 for r in all_results
                 if exact_payload_match(
                     r["payload"],
-                    spatial_bounds=spatial_bounds,
+                    spatial_bounds=exact_bounds,
                     time_window_ms=time_window_ms,
                     min_confidence=min_confidence,
                 )
             ]
         if _epoch_ids is not None:
-            all_results = [r for r in all_results if self._epoch_restriction_ok(r, _epoch_ids)]
+            allowed_coarse = self._allowed_coarse(_epoch_ids)
+            all_results = [
+                r for r in all_results if self._epoch_restriction_ok(r, _epoch_ids, allowed_coarse)
+            ]
 
         # Decay and re-rank
         now_ms = int(time.time() * 1000)
@@ -683,7 +706,41 @@ class LocalLociClient:
         )
         return hids, self._hilbert.payload_field(resolution)
 
-    def _epoch_restriction_ok(self, result: dict, epoch_ids: set[int]) -> bool:
+    def _hilbert_cover_is_empty(
+        self,
+        spatial_bounds: dict,
+        time_window_ms: tuple[int, int] | None,
+        overlap_factor: float,
+    ) -> bool:
+        """True when no Hilbert bucket overlaps the box, without enumerating ids."""
+        single_epoch = time_window_ms is not None and epoch_id(
+            time_window_ms[0], self._epoch_size_ms
+        ) == epoch_id(time_window_ms[1], self._epoch_size_ms)
+        if single_epoch:
+            assert time_window_ms is not None
+            ep = epoch_id(time_window_ms[0], self._epoch_size_ms)
+            window: tuple[int, int] | None = time_window_ms
+        else:
+            ep = 0
+            window = None
+        resolution = choose_query_resolution(
+            self._hilbert,
+            self._adaptive,
+            spatial_bounds,
+            window,
+            ep,
+            self._epoch_size_ms,
+            overlap_factor,
+        )
+        return self._hilbert.cover_is_empty(
+            bounds_for_epoch(spatial_bounds, window, ep, self._epoch_size_ms),
+            resolution=resolution,
+            overlap_factor=overlap_factor,
+        )
+
+    def _epoch_restriction_ok(
+        self, result: dict, epoch_ids: set[int], allowed_coarse: set[int] | None = None
+    ) -> bool:
         """Exact epoch-membership post-filter for an internal restriction.
 
         Raw points must lie in a requested epoch.  Summaries represent a
@@ -697,7 +754,15 @@ class LocalLociClient:
         policy = self._consolidation_policy
         if policy is None:
             return False
-        return coarse_id(ep, policy) in {coarse_id(e, policy) for e in epoch_ids}
+        if allowed_coarse is None:
+            allowed_coarse = {coarse_id(e, policy) for e in epoch_ids}
+        return coarse_id(ep, policy) in allowed_coarse
+
+    def _allowed_coarse(self, epoch_ids: set[int]) -> set[int] | None:
+        policy = self._consolidation_policy
+        if policy is None:
+            return None
+        return {coarse_id(e, policy) for e in epoch_ids}
 
     # ------------------------------------------------------------------
     # Maintenance (consolidation first, then retention)
@@ -729,41 +794,56 @@ class LocalLociClient:
         """
         return self._store.delete_points_in_time_range(self._data_collection, 0, cutoff_ms)
 
+    def _consolidation_throttled(self, cutoff_ms: int) -> bool:
+        return (
+            cutoff_ms <= self._consolidation_checked_cutoff
+            and self._min_inserted_since_check >= cutoff_ms
+        )
+
     def _maybe_consolidate(self, now_ms: int) -> None:
         """Fold raw epochs that left the raw window into the summary collection."""
         policy = self._consolidation_policy
         if policy is None:
             return
         cutoff_ms = fold_cutoff_ms(now_ms, self._epoch_size_ms, policy)
-        if cutoff_ms <= 0:
+        if cutoff_ms <= 0 or self._consolidation_throttled(cutoff_ms):
             return
-        stale_filter = {"timestamp_ms": {"lt": cutoff_ms}}
-        # Cheap staleness probe (limit-1) before the full scan.
-        if not self._store.scroll(self._data_collection, stale_filter, limit=1):
-            return
-        stale = self._scroll_all(collection=self._data_collection, payload_filter=stale_filter)
-        by_epoch: dict[int, list[dict]] = {}
-        for hit in stale:
-            ep = epoch_id(hit["payload"]["timestamp_ms"], self._epoch_size_ms)
-            by_epoch.setdefault(ep, []).append(hit)
-        for ep in sorted(by_epoch):
-            try:
-                self._consolidate_epoch(ep, by_epoch[ep], policy)
-            except Exception:
-                logger.warning("Consolidation failed for epoch %d", ep, exc_info=True)
+        with self._consolidation_lock:
+            if self._consolidation_throttled(cutoff_ms):
+                return
+            stale_filter = {"timestamp_ms": {"lt": cutoff_ms}}
+            # Cheap staleness probe (limit-1) before the full scan.
+            if not self._store.scroll(self._data_collection, stale_filter, limit=1):
+                self._consolidation_checked_cutoff = cutoff_ms
+                self._min_inserted_since_check = float("inf")
+                return
+            stale = self._scroll_all(collection=self._data_collection, payload_filter=stale_filter)
+            by_coarse: dict[int, list[dict]] = {}
+            for hit in stale:
+                ep = epoch_id(hit["payload"]["timestamp_ms"], self._epoch_size_ms)
+                by_coarse.setdefault(coarse_id(ep, policy), []).append(hit)
+            failed = False
+            for coarse in sorted(by_coarse):
+                try:
+                    self._consolidate_coarse(coarse, by_coarse[coarse], policy)
+                except Exception:
+                    failed = True
+                    logger.warning(
+                        "Consolidation failed for coarse group %d", coarse, exc_info=True
+                    )
+            if not failed:
+                self._consolidation_checked_cutoff = cutoff_ms
+                self._min_inserted_since_check = float("inf")
 
-    def _consolidate_epoch(
-        self, ep: int, raw_hits: list[dict], policy: ConsolidationPolicy
+    def _consolidate_coarse(
+        self, coarse: int, raw_hits: list[dict], policy: ConsolidationPolicy
     ) -> None:
-        """Fold one raw epoch into its coarse summary group.
+        """Fold every stale raw point of one coarse group into its summaries.
 
-        The coarse group's existing summaries (selected by timestamp Range
-        over its coarse time range) are combined with the epoch's raw
-        states and re-consolidated, keeping the group at
-        ``max_states_per_scene`` states per scene; the old summaries are
-        replaced and the epoch's raw points deleted.
+        New summaries are written before the old summary ids and the scanned
+        raw ids are deleted, so a failed upsert leaves the previous summaries
+        in place.  Only the ids read by this pass are deleted.
         """
-        coarse = coarse_id(ep, policy)
         t_min, t_max = coarse_time_range(coarse, policy, self._epoch_size_ms)
         existing = self._scroll_all(
             collection=self._summary_collection,
@@ -773,8 +853,10 @@ class LocalLociClient:
             _payload_to_state(hit["payload"], hit["id"], hit["vector"])
             for hit in [*existing, *raw_hits]
         ]
-        summaries = consolidate_states(combined, policy, seed=ep)
-        self._store.delete_points_in_time_range(self._summary_collection, t_min, t_max + 1)
+        seed = min(
+            epoch_id(hit["payload"]["timestamp_ms"], self._epoch_size_ms) for hit in raw_hits
+        )
+        summaries = consolidate_states(combined, policy, seed=seed)
         if summaries:
             self._ensure_summary_collection()
             points = [
@@ -786,10 +868,10 @@ class LocalLociClient:
                 for s in summaries
             ]
             self._store.upsert(self._summary_collection, points)
-        self._store.delete_points_in_time_range(
-            self._data_collection, ep * self._epoch_size_ms, (ep + 1) * self._epoch_size_ms
-        )
-        logger.info("Consolidated epoch %d into %s", ep, self._summary_collection)
+        if existing:
+            self._store.delete_points(self._summary_collection, [hit["id"] for hit in existing])
+        self._store.delete_points(self._data_collection, [hit["id"] for hit in raw_hits])
+        logger.info("Consolidated coarse group %d into %s", coarse, self._summary_collection)
 
     # ------------------------------------------------------------------
     # Helpers
@@ -815,23 +897,19 @@ class LocalLociClient:
     def _find_latest_predecessor(self, scene_id: str, before_ms: int) -> str | None:
         """Latest raw point in *scene_id* strictly before *before_ms*.
 
-        A single filtered scroll over the data collection — summaries are
-        naturally excluded by collection and never become predecessors.
+        The last point of the scene's ascending timestamp-ordered scroll
+        (ties go to the most recently inserted point), looked up without
+        materialising the scroll.  Only the data collection is consulted —
+        summaries are naturally excluded and never become predecessors.
         """
         if not scene_id:
             return None
-        results = self._scroll_all(
-            collection=self._data_collection,
-            payload_filter={
-                "scene_id": scene_id,
-                "timestamp_ms": {"lt": before_ms},
-            },
+        latest = self._store.latest_point_id(
+            self._data_collection,
+            {"scene_id": scene_id, "timestamp_ms": {"lt": before_ms}},
             order_by="timestamp_ms",
         )
-        if results:
-            # Scroll returns ascending order; last item is the latest predecessor
-            return str(results[-1]["id"])
-        return None
+        return None if latest is None else str(latest)
 
     def _scroll_all(
         self,
@@ -866,10 +944,10 @@ def _conjoin_filter(payload_filter: dict, key: str, condition: Any) -> None:
     conjunctively: ``any`` lists are intersected and overlapping bounds
     keep the tighter limit.
     """
-    existing = payload_filter.get(key)
-    if existing is None:
+    if key not in payload_filter:
         payload_filter[key] = condition
         return
+    existing = payload_filter[key]
     left = existing if isinstance(existing, dict) else {"any": [existing]}
     right = condition if isinstance(condition, dict) else {"any": [condition]}
     merged = {**left, **right}

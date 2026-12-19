@@ -188,7 +188,13 @@ combined in the same backend filter with exact coordinate, time and
 confidence range conditions so top-k is selected only among eligible points;
 an exact payload post-filter is the final geometric check, so there are no
 false negatives at box boundaries. With `adaptive=True`, dense regions are
-promoted to finer resolutions at query time.
+promoted to finer resolutions at query time. On Qdrant collections that have
+FLOAT indexes on `x`, `y`, `z` (every collection LOCI creates today), the
+indexed coordinate ranges are the filter and the curve pre-filter is left out:
+it selects the same points and measured 1.2 to 3 times slower at one million
+records. Collections without those indexes keep the curve pre-filter. The
+in-process backend still receives it and picks its candidate rows with its own
+Morton-ordered index over `x`, `y`, `z`.
 
 ```
          Naive Qdrant               LOCI
@@ -198,6 +204,10 @@ promoted to finer resolutions at query time.
     │ z_min ≤ z ≤ z_max│     │ + exact ranges   │
     └──────────────────┘     └──────────────────┘
 ```
+
+The diagram shows the curve pre-filter as it is sent to collections without
+coordinate indexes. On indexed Qdrant collections the request is the left-hand
+side: three indexed ranges, plus an exact search when the box is small.
 
 ### 2. Bounded storage that ages like memory
 
@@ -254,31 +264,81 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full design.
 
 ## Performance
 
-We publish what we measure, including where LOCI loses. All numbers below come straight from `benchmarks/results/retrieval_latest.json` (in-memory `LocalLociClient` backend, 128-dim vectors, 500 queries per scenario, seed 42, Apple Silicon / arm64, Python 3.14). Latency depends heavily on query type: **label-filtered retrieval (a `scene_id` keyword filter with no spatial or temporal bounds, the demo path) runs at ~78 µs p50 at N=100**, while spatial bounding-box queries are dominated by the exact geometric post-filter and take tens to hundreds of milliseconds at these dataset sizes.
+We publish what we measure, including where LOCI loses. A spatial box query over **1,000,000 records** returns in under 20 ms at p95 on one machine, on both backends, with results checked against brute force on every timed query.
 
-| N objects | Query type | P50 | P99 |
-|--:|:--|--:|--:|
-| 100 | Label-filtered (`scene_id` keyword, no spatial/temporal bounds) | 78 µs | 101 µs |
-| 100 | Vector-only ANN | 195 µs | 252 µs |
-| 100 | Spatial + temporal window | 40.0 ms | 43.6 ms |
-| 100 | Spatial bounding box | 97.5 ms | 108.0 ms |
-| 1,000 | Label-filtered | 479 µs | 524 µs |
-| 1,000 | Vector-only ANN | 1.67 ms | 1.92 ms |
-| 1,000 | Spatial + temporal window | 297 ms | 309 ms |
-| 1,000 | Spatial bounding box | 580 ms | 636 ms |
+All numbers below: Apple M5 Max (18 cores, 128 GB), Python 3.12, 200 timed queries after 20 warm-up, `limit=10`, decay off so results can be compared with brute force. "dim" is the vector size. Two datasets: **uniform** (random points in a 100 x 100 x 5 m site over 30 days) and **patrol** (four robots re-observing the same objects lap after lap). Qdrant is server 1.18.3 in Docker on the same machine (8 GB VM). Source: `benchmarks/results/spatial_scale_final.json`; the full report with before/after, memory and everything that did not work is [BENCHMARK_RESULTS.md](BENCHMARK_RESULTS.md).
 
-Adding a temporal window to a spatial query roughly halves its cost through indexed time-range filtering (40.0 ms vs 97.5 ms p50 at N=100), but the exact spatial post-filter dominates spatial query time in the pure-Python in-memory backend. Accelerating that path is the motivation for the optional native Rust primitives in `loci-core/`.
+**In-process (`LocalLociClient`), dim 128, p50 / p95 in ms.** Every query returned exactly the brute-force top-k.
 
-Insert throughput: **~60,000 to 67,000 states/s** (in-memory backend, 128-dim vectors).
+| Query | uniform 100k | patrol 100k | uniform 1M | patrol 1M |
+|:--|--:|--:|--:|--:|
+| Small box (2 m cube) | 0.21 / 0.27 | 0.28 / 0.33 | 0.38 / 0.45 | 0.46 / 0.60 |
+| Medium box (1% of the site) | 0.60 / 0.71 | 0.53 / 0.61 | 1.85 / 2.03 | 1.65 / 1.94 |
+| Wide box (10% of the site) | 1.59 / 1.80 | 1.46 / 1.65 | 7.01 / 7.45 | 6.87 / 7.34 |
+| Small box + 1 h window | 0.16 / 0.20 | 0.16 / 0.20 | 0.17 / 0.22 | 0.18 / 0.24 |
+| Label only (`scene_id` filter, no box) | 0.49 / 0.58 | 0.18 / 0.64 | 3.99 / 4.37 | 2.10 / 5.14 |
+| "What changed" pair (two queries, limit 500 each) | 0.59 / 0.70 | 0.60 / 0.78 | 1.32 / 1.54 | 1.44 / 1.88 |
+
+**Qdrant (`LociClient`), 1M records, p50 / p95 in ms (recall@10 against brute force).** Warm pass; see the notes below.
+
+| Query | uniform dim 128 | patrol dim 128 | uniform dim 512 | patrol dim 512 |
+|:--|--:|--:|--:|--:|
+| Small box | 2.80 / 4.18 (1.000) | 3.62 / 4.46 (1.000) | 5.73 / 6.56 (1.000) | 4.91 / 6.72 (1.000) |
+| Medium box | 4.38 / 5.88 (1.000) | 5.09 / 6.08 (1.000) | 8.36 / 9.78 (1.000) | 6.92 / 8.18 (1.000) |
+| Wide box | 8.55 / 9.62 (1.000) | 11.01 / 11.90 (1.000) | 18.27 / 19.65 (1.000) | 17.15 / 18.41 (1.000) |
+| Small box + 1 h window | 1.34 / 1.67 (1.000) | 1.44 / 1.57 (1.000) | 1.60 / 1.86 (1.000) | 1.60 / 1.80 (1.000) |
+| Label only | 4.48 / 5.47 (1.000) | 3.45 / 4.99 (0.995) | 6.31 / 7.51 (0.498) | 5.31 / 6.80 (0.982) |
+| "What changed" pair | 9.34 / 11.26 (1.000) | 8.65 / 11.61 (1.000) | 13.34 / 15.15 (1.000) | 13.97 / 19.70 (1.000) |
+
+At 100k records and dim 128 on Qdrant, p95 is 1.50 to 6.73 ms across the same six queries and both datasets, with recall 1.000.
+
+Insert rate: in-process `insert_batch` loads 1M records at 94,478 records/s (uniform) and 68,942 records/s (patrol), dim 128. Against Qdrant, `insert_batch` in chunks of 1,000 runs at about 11,000 records/s (10k and 100k records, dim 128, uniform data); data where most records link to a stored predecessor is slower.
+
+Memory, in-process: about 3.5 KB per record at 1M and dim 128 (3.64 GB in total), about 8.5 KB per record at dim 512 (8.63 GB).
+
+What these numbers do not say:
+
+- **The Qdrant numbers are a warm pass.** The four 1M collections do not fit together in the 8 GB Docker VM's page cache. On the first pass after switching collection, the "what changed" pair at dim 512 took 20.58 ms p95 (uniform) and 25.35 ms (patrol).
+- **Label-only search on Qdrant is approximate (HNSW).** Recall is 0.498 on uniform dim 512, the same as before this work. Box queries are searched exactly when the collection has `x` / `y` / `z` indexes and the box is estimated to hold at most 250,000 points and 64 million vector components (125,000 points at dim 512); larger boxes stay approximate.
+- **One machine, synthetic data, one query stream.** No concurrent load, no Raspberry Pi numbers yet, no cloud path. In-process latency was measured at dim 128 only.
+
+### Where LOCI is still slower than plain Qdrant
+
+A LOCI query on Qdrant is slower than a hand-written `query_points` call with the same float-range filter, in every scenario we measured: by 0.25 to 2.3 ms at p50 (1M records, dim 128 and 512, same machine).
+
+| Query, 1M records | LOCI p50 | Plain Qdrant, exact search, p50 | Gap |
+|:--|--:|--:|--:|
+| Small box, dim 128 | 2.51 to 2.64 ms | 1.60 to 1.68 ms | +0.9 to 1.0 ms |
+| Medium box, dim 128 | 4.31 to 4.42 ms | 2.97 to 3.37 ms | +1.0 to 1.3 ms |
+| Wide box, dim 128 | 8.29 to 10.62 ms | 7.53 to 9.52 ms | +0.8 to 1.1 ms |
+| Small box + 1 h window, dim 128 | 1.73 to 1.75 ms | 1.18 ms | +0.6 ms |
+| "What changed" pair, dim 128 | 7.57 to 8.00 ms | 6.06 to 6.38 ms | +1.5 to 1.6 ms |
+| Small box, dim 512 | 3.53 to 3.64 ms | 2.19 to 2.24 ms | +1.3 to 1.4 ms |
+| Medium box, dim 512 | 6.17 to 6.42 ms | 4.46 to 4.65 ms | +1.7 to 1.8 ms |
+| Wide box, dim 512 | 16.35 to 17.26 ms | 14.88 to 15.77 ms | +1.5 ms |
+| Small box + 1 h window, dim 512 | 1.88 ms | 1.35 to 1.41 ms | +0.5 ms |
+| "What changed" pair, dim 512 | 13.39 to 13.54 ms | 11.92 to 12.15 ms | +1.4 to 1.5 ms |
+| Label only, dim 128 and 512 | 3.71 to 11.49 ms | 3.22 to 9.17 ms (default search) | +0.25 to 2.3 ms |
+
+Ranges cover the uniform and patrol datasets. These come from a separate back-to-back comparison, so the LOCI column differs a little from the table above. Where the gap comes from:
+
+- **A probe for the summary collection on every query**: 0.46 to 0.79 ms at p50 while no summary collection exists.
+- **A 3x over-fetch**: LOCI asks for 30 points with vectors to return 10, which costs 0.4 to 1.1 ms.
+- **Client-side work**: 0.1 to 0.2 ms of Python for the exact post-filter and the conversion to `WorldState`.
+- **Exact search on wide boxes**: against plain Qdrant with default (approximate) search, the wide box is up to 8 ms slower at dim 512. In exchange recall@10 is 1.000 where the default search gave 0.45 to 0.93.
+
+What LOCI adds for that cost is in [Why LOCI](#why-loci); raw speed over a plain filtered search is not on the list.
 
 ```bash
-python benchmarks/benchmark_retrieval.py          # retrieval benchmark on your hardware
+python benchmarks/bench_spatial_scale.py --backend local --dataset uniform --sizes 1000000 --label mine   # in-process
+docker compose -f benchmarks/docker-compose.yml up -d                                        # Qdrant 1.18.3 on localhost:6333
+python benchmarks/bench_spatial_scale.py --backend qdrant --dataset patrol --sizes 1000000 --phase load --label mine
+python benchmarks/bench_spatial_scale.py --backend qdrant --dataset patrol --sizes 1000000 --phase query --label mine
 python benchmarks/world_model_harness.py --quick  # world-model proof harness
-python benchmarks/vs_naive_qdrant.py              # LOCI vs naive Qdrant (in-memory)
-QDRANT_URL=http://localhost:6333 python benchmarks/vs_naive_qdrant.py  # against a live server
+python benchmarks/vs_naive_qdrant.py              # older LOCI vs naive Qdrant comparison (in-memory)
 ```
 
-Results are written to `benchmarks/results/` and printed as markdown tables. See [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md) for the replication guide and [RFC-0001](docs/RFC-0001-memory-for-world-models.md) for where we think the real moat is.
+Results are written to `benchmarks/results/` (`spatial_scale_<label>.json`). Keep the `--label`: the default label is `baseline`, which would merge your run into the checked-in `spatial_scale_baseline.json`. Add `--dim 512` for the larger vector size, and run the Qdrant query phase twice if you want warm numbers. See [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md) for the method and [RFC-0001](docs/RFC-0001-memory-for-world-models.md) for where we think the real moat is.
 
 <details>
 <summary><b>How does LOCI compare to SpatCode and TANNS?</b></summary>
@@ -473,7 +533,7 @@ integration guides.
 ## FAQ
 
 **Isn't this just a vector database with a few payload filters?**
-You can build the first 20 % with payload filters, and we did. The rest is what the filters don't give you: a 4D Hilbert pre-filter that keeps the geometric range query exact, a novelty score calibrated against what the memory has already seen, consolidation that turns old episodes into summaries instead of deleting them, and trajectory and causal links between observations. The [comparison table](#why-loci) is the honest version of this answer.
+You can build the first 20 % with payload filters, and we did. The rest is what the filters don't give you: a 4D Hilbert address on every record with geometric range queries that are checked exactly, a novelty score calibrated against what the memory has already seen, consolidation that turns old episodes into summaries instead of deleting them, and trajectory and causal links between observations. The [comparison table](#why-loci) is the honest version of this answer.
 
 **Does my camera stream go to the cloud?**
 Not unless you publish the host. The demos run on your laptop or Pi; frames stay on the LAN. The pendant's optional online mode publishes only the board's endpoints through a Cloudflare Tunnel, behind a device token, and the board falls back to its card and on-device recogniser when that link is gone.

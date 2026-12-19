@@ -201,6 +201,12 @@ def _wire_store(mock, initial: dict[str, list[MagicMock]]) -> dict[str, list[Mag
         stored.setdefault(collection_name, []).extend(_record_from_struct(p) for p in points)
 
     def _delete(collection_name, points_selector=None, **kwargs):
+        if isinstance(points_selector, (list, tuple)):
+            ids = {str(point_id) for point_id in points_selector}
+            stored[collection_name] = [
+                p for p in stored.get(collection_name, []) if str(p.id) not in ids
+            ]
+            return True
         qfilter = getattr(points_selector, "filter", None)
         stored[collection_name] = [
             p for p in stored.get(collection_name, []) if not _filter_matches(p.payload, qfilter)
@@ -378,7 +384,7 @@ class TestSyncQueryFilters:
         searched = [c.kwargs["collection_name"] for c in mock_qdrant.query_points.call_args_list]
         assert searched == ["loci_data", "loci_summary"]
 
-    def test_hilbert_prefilter_on_data_only_time_filter_on_both(self, mock_qdrant):
+    def test_same_exact_filter_on_both_collections(self, mock_qdrant):
         client = self._client(mock_qdrant)
         bounds = {
             "x_min": 0.4,
@@ -400,12 +406,10 @@ class TestSyncQueryFilters:
         }
         data_keys = {condition.key for condition in filters["loci_data"].must}
         summary_keys = {condition.key for condition in filters["loci_summary"].must}
-        assert "timestamp_ms" in data_keys
-        assert any(key.startswith("hilbert_r") for key in data_keys)
-        # Summaries get the timestamp window plus the exact x/y/z Range
-        # conditions, but never a hilbert_r* condition.
+        # Both collections get the timestamp window plus the exact x/y/z
+        # Range conditions; the Hilbert cover is not sent to either.
+        assert data_keys == {"timestamp_ms", "x", "y", "z"}
         assert summary_keys == {"timestamp_ms", "x", "y", "z"}
-        assert not any(key.startswith("hilbert_r") for key in summary_keys)
 
     def test_exact_post_filter_applies_to_summary_hits(self, mock_qdrant):
         client = self._client(mock_qdrant)
@@ -673,7 +677,7 @@ class TestAsyncQueryFilters:
         assert searched == ["loci_data", "loci_summary"]
 
     @pytest.mark.asyncio
-    async def test_hilbert_prefilter_on_data_only_time_filter_on_both(self, mock_async_qdrant):
+    async def test_same_exact_filter_on_both_collections(self, mock_async_qdrant):
         client = self._client(mock_async_qdrant)
         bounds = {
             "x_min": 0.4,
@@ -695,12 +699,10 @@ class TestAsyncQueryFilters:
         }
         data_keys = {condition.key for condition in filters["loci_data"].must}
         summary_keys = {condition.key for condition in filters["loci_summary"].must}
-        assert "timestamp_ms" in data_keys
-        assert any(key.startswith("hilbert_r") for key in data_keys)
-        # Summaries get the timestamp window plus the exact x/y/z Range
-        # conditions, but never a hilbert_r* condition.
+        # Both collections get the timestamp window plus the exact x/y/z
+        # Range conditions; the Hilbert cover is not sent to either.
+        assert data_keys == {"timestamp_ms", "x", "y", "z"}
         assert summary_keys == {"timestamp_ms", "x", "y", "z"}
-        assert not any(key.startswith("hilbert_r") for key in summary_keys)
 
     @pytest.mark.asyncio
     async def test_epoch_restriction_widens_range_to_coarse_group(self, mock_async_qdrant):

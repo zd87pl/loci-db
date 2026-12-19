@@ -9,7 +9,9 @@ t-normalisation — never a collection.
 
 from __future__ import annotations
 
+import contextlib
 import logging
+import os
 import threading
 import time
 import uuid
@@ -23,7 +25,6 @@ from qdrant_client.models import (
     FieldCondition,
     Filter,
     FilterSelector,
-    MatchAny,
     MatchValue,
     PayloadSchemaType,
     PointStruct,
@@ -31,15 +32,18 @@ from qdrant_client.models import (
     VectorParams,
 )
 
+from loci import _insert_links as _links
+from loci import _query_plan as _plan
+from loci._qdrant_transport import build_for_child_process, qdrant_client_kwargs
 from loci.cloud_transport import CloudTransport, _cloud_filters
 from loci.payload_filters import extra_filter_to_conditions
 from loci.retrieval.predict import PredictRetrieveResult, PredictThenRetrieve
 from loci.retrieval.predict import predict_and_retrieve as _predict_and_retrieve
+from loci.retry import _is_transient, with_retry
 from loci.schema import ScoredWorldState, WorldState
 from loci.spatial.adaptive import AdaptiveResolution
 from loci.spatial.filtering import exact_payload_match, exact_payload_ranges
-from loci.spatial.hilbert import HilbertIndex
-from loci.spatial.query_plan import bounds_for_epoch, choose_query_resolution
+from loci.spatial.hilbert import HilbertIndex, SpatialBounds
 from loci.temporal.consolidation import (
     ConsolidationPolicy,
     coarse_id,
@@ -105,7 +109,7 @@ def _point_vector(point: Any) -> list[float]:
 
 
 _EXACT_FILTER_OVERFETCH = 3
-_SCROLL_PAGE_SIZE = 256
+_SCROLL_PAGE_SIZE = 1024
 # Payload fields that receive exact Range conditions before backend top-k
 # selection (FLOAT-indexed on both collections).
 _EXACT_RANGE_FIELDS = ("x", "y", "z", "confidence")
@@ -184,12 +188,19 @@ class LociClient:
             self._cloud: CloudTransport | None = CloudTransport(base_url, api_key)
             # _qdrant is unused in cloud mode; keep type as QdrantClient so the
             # local-mode code paths type-check without pervasive None checks.
-            self._qdrant: QdrantClient = cast(QdrantClient, None)
+            self._qdrant = cast(QdrantClient, None)
         else:
             if qdrant_url is None:
                 raise ValueError("qdrant_url is required unless base_url is provided")
             self._cloud = None
-            self._qdrant = QdrantClient(url=qdrant_url, api_key=api_key)
+            self._qdrant = QdrantClient(
+                url=qdrant_url, api_key=api_key, **qdrant_client_kwargs(qdrant_url)
+            )
+            # A forked child must not talk over the parent's kept-alive
+            # connections: it builds its own client on first use.
+            self._qdrant_rebuild = lambda: build_for_child_process(
+                QdrantClient, url=qdrant_url, api_key=api_key, **qdrant_client_kwargs(qdrant_url)
+            )
         self._epoch_size_ms = epoch_size_ms
         self._spatial_resolution = spatial_resolution
         self._vector_size = vector_size
@@ -203,13 +214,39 @@ class LociClient:
         # Per-collection readiness cache and create locks — exactly two real
         # collections, so exactly two locks (serialising the check-then-create).
         self._collection_ready: dict[str, bool] = {}
+        # Negative cache: a collection that was just missing is not probed
+        # again until this monotonic deadline.  Cleared when we create it.
+        self._collection_absent: dict[str, float] = {}
         self._collection_locks: dict[str, threading.Lock] = {
             self._data_collection: threading.Lock(),
             self._summary_collection: threading.Lock(),
         }
+        self._consolidation_lock = threading.Lock()
+        # Consolidation probe throttle: skip the staleness scroll while the
+        # cutoff has not advanced and nothing inserted since is already stale.
+        self._consolidation_checked_cutoff = 0
+        self._min_inserted_since_check = float("inf")
+        self._point_count_gen: dict[str, int] = {}
+        self._point_count_lock = threading.Lock()
+        self._qdrant_lock = threading.Lock()
+        self._qdrant_inherited_all: list[QdrantClient] = []
+        with contextlib.suppress(AttributeError, RuntimeError):
+            os.register_at_fork(after_in_child=self._replace_qdrant_lock)
         # Frontier of time this client has inserted; maintenance clocks off
         # max(wall clock, frontier) so future-dated streams still age out.
         self._newest_timestamp_ms = 0
+        # Point count per collection with its expiry (monotonic seconds); it
+        # feeds the exact-search estimate of box queries.
+        self._point_counts: dict[str, tuple[int | None, float]] = {}
+        # Per collection: which payload indexes a box query can use (see
+        # _query_plan.box_index_state), with the answer's expiry.
+        self._box_index: dict[str, tuple[str, float]] = {}
+        # The predecessor lookup asks Qdrant for the newest point of a scene
+        # (ordered scroll); switched off for good once the backend rejects it.
+        self._ordered_predecessor_lookup = _links.ORDERED_SCROLL_AVAILABLE
+        # insert_batch looks up the predecessors of all its scenes in one
+        # request (query API); switched off likewise.
+        self._batched_predecessor_lookup = _links.BATCHED_LOOKUP_AVAILABLE
         # Explicit resolutions win; otherwise spatial_resolution becomes the
         # coarsest (default) query resolution alongside the finer defaults.
         self._hilbert = HilbertIndex(
@@ -236,10 +273,49 @@ class LociClient:
         self._retention_policy = retention_policy
         self._cloud_policy_sent = False
 
+    # The Qdrant client, per process.  ``_qdrant_rebuild`` is set only for a
+    # client this object built itself; one assigned from outside is used as is.
+    _qdrant_rebuild: Callable[[], QdrantClient] | None = None
+    _qdrant_pid: int = -1
+
+    @property
+    def _qdrant(self) -> QdrantClient:
+        if self._qdrant_pid != os.getpid():
+            self._adopt_process()
+        return self._qdrant_here
+
+    @_qdrant.setter
+    def _qdrant(self, client: QdrantClient) -> None:
+        self._qdrant_here = client
+        self._qdrant_rebuild = None
+        self._qdrant_pid = os.getpid()
+
+    def _replace_qdrant_lock(self) -> None:
+        """Give a forked child a fresh lock so a parent thread cannot deadlock it."""
+        self._qdrant_lock = threading.Lock()
+
+    def _adopt_process(self) -> None:
+        """First use in a forked child: stop using the connections of the parent.
+
+        The inherited client shares its kept-alive sockets with the parent
+        (two processes on one socket read each other's answers), so the
+        child gets a client of its own.  The inherited one is kept, unused
+        and unclosed.  Concurrent first uses in the child share one rebuild.
+        """
+        with self._qdrant_lock:
+            if self._qdrant_pid == os.getpid():
+                return
+            rebuild = self._qdrant_rebuild
+            if rebuild is not None:
+                inherited = self._qdrant_here
+                self._qdrant_here = rebuild()
+                if inherited is not None:
+                    self._qdrant_inherited_all.append(inherited)
+                self._qdrant_inherited = inherited
+            self._qdrant_pid = os.getpid()
+
     def _retry(self, fn, *args, **kwargs):
         """Execute fn with retry logic."""
-        from loci.retry import with_retry
-
         wrapped = with_retry(self._max_retries, self._retry_backoff)(fn)
         return wrapped(*args, **kwargs)
 
@@ -268,6 +344,7 @@ class LociClient:
         concurrent external writer is treated as success (the race winner
         also creates the payload indexes).
         """
+        self._collection_absent.pop(name, None)
         if self._collection_ready.get(name):
             return
         with self._collection_locks[name]:
@@ -276,6 +353,7 @@ class LociClient:
             if not self._collection_exists(name):
                 self._create_collection(name, hilbert_indices=hilbert_indices)
             self._collection_ready[name] = True
+            self._collection_absent.pop(name, None)
 
     def _create_collection(self, name: str, *, hilbert_indices: bool) -> None:
         try:
@@ -322,6 +400,7 @@ class LociClient:
                 field_name=field,
                 field_schema=PayloadSchemaType.FLOAT,
             )
+        self._box_index[name] = (_plan.BOX_INDEXED, float("inf"))
 
     def _collection_exists(self, name: str) -> bool:
         """Probe Qdrant for a collection using the HTTP server's 404 contract.
@@ -333,12 +412,42 @@ class LociClient:
         once.
         """
         try:
-            self._retry(self._qdrant.get_collection, name)
+            info = self._retry(self._qdrant.get_collection, name)
         except Exception as exc:
             if _is_missing_collection_error(exc):
                 return False
             raise
+        self._note_payload_indexes(name, info)
         return True
+
+    def _note_payload_indexes(self, name: str, collection_info: object) -> str:
+        """Remember which payload indexes box queries on *name* can use."""
+        state = _plan.box_index_state(_plan.indexed_fields(collection_info))
+        # "Not indexed" is asked again after a while: the indexes can be
+        # added while this client runs.
+        indexed = state == _plan.BOX_INDEXED
+        expiry = float("inf") if indexed else time.monotonic() + _plan.LEGACY_INDEX_TTL_S
+        self._box_index[name] = (state, expiry)
+        return state
+
+    def _box_index_state(self, name: str) -> str:
+        """Which payload indexes a box query on *name* can use.
+
+        A collection without FLOAT indexes on x / y / z predates them; its
+        box queries keep the request they always had.  The answer comes
+        from the collection probe every client makes; it is fetched here
+        only when that probe did not happen (create race) or the answer has
+        expired.  A failed fetch never fails the query.
+        """
+        known = self._box_index.get(name)
+        if known is not None and time.monotonic() < known[1]:
+            return known[0]
+        try:
+            info = self._qdrant.get_collection(name)
+        except Exception:
+            logger.debug("Payload schema of %s unavailable", name, exc_info=True)
+            return known[0] if known is not None else _plan.BOX_INDEXED
+        return self._note_payload_indexes(name, info)
 
     def _searchable(self, name: str) -> bool:
         """True when a query/scan should touch *name*.
@@ -351,9 +460,15 @@ class LociClient:
         """
         if self._collection_ready.get(name):
             return True
+        absent_until = self._collection_absent.get(name)
+        if absent_until is not None and time.monotonic() < absent_until:
+            return False
         exists = self._collection_exists(name)
         if exists:
             self._collection_ready[name] = True
+            self._collection_absent.pop(name, None)
+        else:
+            self._collection_absent[name] = time.monotonic() + _plan.POINT_COUNT_TTL_S
         return exists
 
     def _validate_vector(self, vector: list[float]) -> None:
@@ -363,6 +478,8 @@ class LociClient:
     def close(self) -> None:
         """Close the underlying Qdrant connection (no-op in cloud mode)."""
         if self._cloud is None:
+            if self._qdrant_rebuild is not None and self._qdrant_pid != os.getpid():
+                return  # a forked child that never used the client has none to close
             self._qdrant.close()
 
     def __enter__(self) -> LociClient:
@@ -429,7 +546,9 @@ class LociClient:
             collection_name=self._data_collection,
             points=[PointStruct(id=point_id, vector=state.vector, payload=payload)],
         )
+        self._note_inserted(1)
         self._newest_timestamp_ms = max(self._newest_timestamp_ms, state.timestamp_ms)
+        self._note_insert_timestamp(state.timestamp_ms)
         self._maybe_purge()
         return point_id
 
@@ -460,6 +579,13 @@ class LociClient:
         # Sort by (scene_id, timestamp) to build correct causal chains
         indexed = sorted(enumerate(states), key=lambda it: (it[1].scene_id, it[1].timestamp_ms))
 
+        # The first state of each scene follows the latest predecessor already
+        # in the store (matching the sequential-insert behaviour); nothing is
+        # written before the upsert, so all scenes are looked up together.
+        stored_predecessors = self._find_latest_predecessors(
+            _links.first_per_scene([state for _, state in indexed])
+        )
+
         for orig_idx, state in indexed:
             point_id = str(uuid.uuid4())
             id_by_index[orig_idx] = point_id
@@ -473,32 +599,55 @@ class LociClient:
             payload = self._state_to_payload(state, hilbert_ids)
 
             # Causal link within the batch; the first state per scene links to
-            # the latest predecessor already in the store (matching the
-            # sequential-insert behaviour).
+            # the latest predecessor already in the store.
             if state.scene_id:
                 if state.scene_id in scene_chains:
                     prev_id: str | None = scene_chains[state.scene_id]
                 else:
-                    prev_id = self._find_latest_predecessor(state.scene_id, state.timestamp_ms)
+                    prev_id = stored_predecessors.get(state.scene_id)
                 if prev_id is not None:
                     payload["prev_state_id"] = prev_id
                 scene_chains[state.scene_id] = point_id
 
             points.append(PointStruct(id=point_id, vector=state.vector, payload=payload))
 
-        if points:
-            self._retry(self._qdrant.upsert, collection_name=self._data_collection, points=points)
+        # Links ride in the upsert only when the request, estimated from the
+        # actual payloads, stays under Qdrant's 32 MiB body limit.  A batch
+        # that does not fit is split into chunks; links that cross a chunk
+        # are patched afterwards, once every point exists.
+        stored_links: list[tuple[str, str]] = []
+        for chunk in _links.chunk_points_for_request(
+            points, extra_per_point=_links._FOLDED_LINK_BYTES
+        ):
+            folded: list = []
+            links = _links.fold_batch_links(chunk, undo=folded)
+            if folded and not _links.request_fits(chunk, extra_per_point=_links._FOLDED_LINK_BYTES):
+                links = _links.unfold_batch_links(chunk, folded)
+                folded = []
+            try:
+                self._retry(
+                    self._qdrant.upsert, collection_name=self._data_collection, points=chunk
+                )
+            except Exception as exc:
+                if not folded or not _links.is_request_too_large(exc):
+                    raise
+                # The folded links made the request a little larger and the
+                # server refused it for its size: send the points without
+                # them and patch every link afterwards.
+                links = _links.unfold_batch_links(chunk, folded)
+                self._retry(
+                    self._qdrant.upsert, collection_name=self._data_collection, points=chunk
+                )
+            stored_links.extend(links)
 
-        # Patch next_state_id for intra-batch links
-        for point in points:
-            prev_link_id = (point.payload or {}).get("prev_state_id")
-            if prev_link_id:
-                self._patch_next_link(str(prev_link_id), str(point.id))
+        self._patch_next_links(stored_links)
+        self._note_inserted(len(points))
 
         if states:
             self._newest_timestamp_ms = max(
                 self._newest_timestamp_ms, max(s.timestamp_ms for s in states)
             )
+            self._note_insert_timestamp(min(s.timestamp_ms for s in states))
         self._maybe_purge()
         return [id_by_index[i] for i in range(len(states))]
 
@@ -573,27 +722,19 @@ class LociClient:
 
         Runs ONE search over the ``loci_data`` collection with
         must-conditions [timestamp Range (when a window or epoch
-        restriction is given), Hilbert MatchAny (when spatial bounds are
-        given), exact x/y/z Range (when spatial bounds are given),
-        confidence Range (when ``min_confidence`` is given)], PLUS one
-        search over ``loci_summary`` (the same conditions minus the Hilbert
-        MatchAny — summaries carry no Hilbert payload), then merges both
+        restriction is given), exact x/y/z Range (when spatial bounds are
+        given), confidence Range (when ``min_confidence`` is given)], PLUS
+        one search over ``loci_summary`` with the same conditions, then merges both
         result sets before the exact post-check and decay re-rank.
 
         The exact ranges are part of the backend filter *before* top-k
-        selection: a Hilbert cover (or a plain vector search over
-        summaries) can contain more out-of-box or low-confidence points
-        than the overfetch budget, and post-filtering alone would then
-        drop every qualifying point.  Backend failures propagate after the
-        retry budget is exhausted; a collection deleted out from under
+        selection, so the backend only ever ranks points inside the box.
+        The Hilbert bucket cover is not part of the filter (every point in
+        the box is also in the cover, and the id list only slowed the
+        search down); a box expected to hold few points is searched exact
+        (see :mod:`loci._query_plan`).  Backend failures propagate after
+        the retry budget is exhausted; a collection deleted out from under
         this client yields no hits and resets its readiness cache.
-
-        Hilbert bucket selection: when the time window maps to a SINGLE
-        epoch, the cover uses that epoch's normalised t-bounds (full 4D
-        selectivity).  When the window spans multiple epochs, or there is
-        no window, the cover is computed with the full t range [0, 1] —
-        spatial-only selectivity — and the timestamp Range condition
-        carries the t-dimension instead.
 
         Scores follow the higher-is-better convention for every distance
         metric: raw Qdrant euclidean distances (smaller-is-better) are
@@ -646,27 +787,72 @@ class LociClient:
         )
         base_conditions.extend(extra_filter_to_conditions(_extra_payload_filter))
 
-        # --- Raw data search (Hilbert pre-filter + timestamp/exact Ranges) ---
-        data_conditions = list(base_conditions)
-        skip_data = False
+        exact_spatial = None
         if spatial_bounds is not None:
-            hids, field = self._hilbert_cover(spatial_bounds, time_window_ms, overlap_factor)
-            if hids:
-                data_conditions.append(FieldCondition(key=field, match=MatchAny(any=hids)))
-            else:
-                skip_data = True  # no bucket overlaps the requested region
+            exact_spatial = (
+                spatial_bounds
+                if isinstance(spatial_bounds, SpatialBounds)
+                else SpatialBounds.from_dict(spatial_bounds)
+            )
 
-        search_jobs: list[tuple[str, list[FieldCondition], bool]] = []
-        if not skip_data and self._searchable(self._data_collection):
-            search_jobs.append((self._data_collection, data_conditions, False))
-        # --- Summary search (no Hilbert condition) ---
-        if self._searchable(self._summary_collection):
-            search_jobs.append((self._summary_collection, base_conditions, True))
+        # Both collections are probed before either is searched.  An absent
+        # summary collection is remembered for a short while, not probed again
+        # on every query.  The data collection is probed first so a failed
+        # probe surfaces before the summary probe.
+        search_data = self._searchable(self._data_collection)
+        search_summary = self._searchable(self._summary_collection)
 
         all_results: list[dict] = []
-        for name, conditions, summary in search_jobs:
+        if search_data:
+            data_conditions = base_conditions
+            exact_bounds = spatial_bounds
+            skip_data = False
+            if spatial_bounds is not None:
+                if self._box_index_state(self._data_collection) == _plan.BOX_HILBERT:
+                    # No FLOAT indexes on x / y / z: the Hilbert bucket list is
+                    # the indexed spatial condition, as it always was there.
+                    prefilter = _plan.hilbert_prefilter(
+                        self._hilbert,
+                        self._adaptive,
+                        spatial_bounds,
+                        time_window_ms,
+                        self._epoch_size_ms,
+                        overlap_factor,
+                    )
+                    if prefilter is None:
+                        skip_data = True
+                    else:
+                        data_conditions = [*base_conditions, prefilter]
+                        exact_bounds = None
+                else:
+                    # The raw search is skipped when no Hilbert bucket overlaps the box.
+                    skip_data = _plan.hilbert_cover_is_empty(
+                        self._hilbert,
+                        self._adaptive,
+                        spatial_bounds,
+                        time_window_ms,
+                        self._epoch_size_ms,
+                        overlap_factor,
+                    )
+            if not skip_data:
+                all_results = self._search_collection(
+                    self._data_collection,
+                    vector,
+                    data_conditions,
+                    fetch_limit,
+                    summary=False,
+                    spatial_bounds=exact_bounds,
+                )
+        if search_summary:
             all_results.extend(
-                self._search_collection(name, vector, conditions, fetch_limit, summary=summary)
+                self._search_collection(
+                    self._summary_collection,
+                    vector,
+                    base_conditions,
+                    fetch_limit,
+                    summary=True,
+                    spatial_bounds=spatial_bounds,
+                )
             )
 
         if spatial_bounds is not None or time_window_ms is not None or min_confidence is not None:
@@ -675,13 +861,16 @@ class LociClient:
                 for r in all_results
                 if exact_payload_match(
                     r["payload"],
-                    spatial_bounds=spatial_bounds,
+                    spatial_bounds=exact_spatial,
                     time_window_ms=time_window_ms,
                     min_confidence=min_confidence,
                 )
             ]
         if _epoch_ids is not None:
-            all_results = [r for r in all_results if self._epoch_restriction_ok(r, _epoch_ids)]
+            allowed_coarse = self._allowed_coarse(_epoch_ids)
+            all_results = [
+                r for r in all_results if self._epoch_restriction_ok(r, _epoch_ids, allowed_coarse)
+            ]
 
         now_ms = int(time.time() * 1000)
         apply_decay(
@@ -828,6 +1017,10 @@ class LociClient:
         if not anchor.scene_id:
             return [anchor]
 
+        bounded = self._trajectory_bounded(anchor, state_id, steps_back, steps_forward)
+        if bounded is not None:
+            return bounded
+
         try:
             points = self._scroll_all(
                 collection=self._data_collection,
@@ -861,6 +1054,102 @@ class LociClient:
         start = max(0, anchor_idx - steps_back)
         end = min(len(all_states), anchor_idx + steps_forward + 1)
         return all_states[start:end]
+
+    def _ordered_scene_points(
+        self, scene_id: str, timestamp_range: Range, *, descending: bool, limit: int
+    ) -> list:
+        """One ordered scroll of a scene.  Raises when the backend cannot order."""
+        result = self._retry(
+            self._qdrant.scroll,
+            collection_name=self._data_collection,
+            scroll_filter=Filter(
+                must=[
+                    FieldCondition(key="scene_id", match=MatchValue(value=scene_id)),
+                    FieldCondition(key="timestamp_ms", range=timestamp_range),
+                ]
+            ),
+            limit=limit,
+            order_by=_links.timestamp_order(descending=descending),
+            with_payload=True,
+            with_vectors=True,
+        )
+        return _links.scroll_points(result)
+
+    def _timestamp_unique(self, scene_id: str, timestamp_ms: int) -> bool:
+        """True when at most one raw point of *scene_id* has *timestamp_ms*."""
+        result = self._retry(
+            self._qdrant.scroll,
+            collection_name=self._data_collection,
+            scroll_filter=_links.tied_predecessor_filter(scene_id, timestamp_ms),
+            limit=2,
+            with_payload=False,
+            with_vectors=False,
+        )
+        return len(_links.scroll_points(result)) <= 1
+
+    def _trajectory_bounded(
+        self, anchor: WorldState, state_id: str, steps_back: int, steps_forward: int
+    ) -> list[WorldState] | None:
+        """Trajectory window from two ordered scrolls, or None to use the full scan.
+
+        The bounded window matches the full scan only when the timestamps at
+        the window edges are unique.  A tie, a missing anchor, or a backend
+        without ``order_by`` returns None and the caller scans the scene.
+        """
+        if not _links.ORDERED_SCROLL_AVAILABLE or steps_back < 0 or steps_forward < 0:
+            return None
+        back_limit = steps_back + 1
+        try:
+            back = self._ordered_scene_points(
+                anchor.scene_id,
+                Range(lte=anchor.timestamp_ms),
+                descending=True,
+                limit=back_limit,
+            )
+            forward = (
+                self._ordered_scene_points(
+                    anchor.scene_id,
+                    Range(gt=anchor.timestamp_ms),
+                    descending=False,
+                    limit=steps_forward,
+                )
+                if steps_forward
+                else []
+            )
+            target = _normalize_id(state_id)
+            if not any(_normalize_id(point.id) == target for point in back):
+                return None
+            if len(back) == back_limit:
+                edge = min(_point_timestamp(point) for point in back)
+                if not self._timestamp_unique(anchor.scene_id, edge):
+                    return None
+            if steps_forward and len(forward) == steps_forward:
+                edge = max(_point_timestamp(point) for point in forward)
+                if not self._timestamp_unique(anchor.scene_id, edge):
+                    return None
+        except Exception:
+            logger.debug("Bounded trajectory scroll unavailable", exc_info=True)
+            return None
+        # A backend that ignores the range can repeat the anchor on both
+        # sides; keep one copy and drop points the range should have excluded.
+        seen: set[str] = set()
+        states = []
+        for point in back:
+            if _point_timestamp(point) > anchor.timestamp_ms:
+                continue
+            key = _normalize_id(point.id)
+            if key not in seen:
+                seen.add(key)
+                states.append(self._payload_to_state(point.payload, point.id, _point_vector(point)))
+        for point in forward:
+            if _point_timestamp(point) <= anchor.timestamp_ms:
+                continue
+            key = _normalize_id(point.id)
+            if key not in seen:
+                seen.add(key)
+                states.append(self._payload_to_state(point.payload, point.id, _point_vector(point)))
+        states.sort(key=lambda state: state.timestamp_ms)
+        return states
 
     def get_causal_context(
         self,
@@ -949,44 +1238,9 @@ class LociClient:
             hi = e_hi if hi is None else min(hi, e_hi)
         return lo, hi
 
-    def _hilbert_cover(
-        self,
-        spatial_bounds: dict,
-        time_window_ms: tuple[int, int] | None,
-        overlap_factor: float,
-    ) -> tuple[list[int], str]:
-        """Hilbert bucket cover and payload field for a spatial query.
-
-        Single-epoch windows use that epoch's normalised t-bounds; anything
-        else covers the full t range [0, 1] (see :meth:`query_scored`).
-        """
-        single_epoch = time_window_ms is not None and epoch_id(
-            time_window_ms[0], self._epoch_size_ms
-        ) == epoch_id(time_window_ms[1], self._epoch_size_ms)
-        if single_epoch:
-            assert time_window_ms is not None
-            ep = epoch_id(time_window_ms[0], self._epoch_size_ms)
-            window: tuple[int, int] | None = time_window_ms
-        else:
-            ep = 0
-            window = None  # bounds_for_epoch then yields t in [0, 1]
-        resolution = choose_query_resolution(
-            self._hilbert,
-            self._adaptive,
-            spatial_bounds,
-            window,
-            ep,
-            self._epoch_size_ms,
-            overlap_factor,
-        )
-        hids = self._hilbert.query_buckets(
-            bounds_for_epoch(spatial_bounds, window, ep, self._epoch_size_ms),
-            resolution=resolution,
-            overlap_factor=overlap_factor,
-        )
-        return hids, self._hilbert.payload_field(resolution)
-
-    def _epoch_restriction_ok(self, result: dict, epoch_ids: set[int]) -> bool:
+    def _epoch_restriction_ok(
+        self, result: dict, epoch_ids: set[int], allowed_coarse: set[int] | None = None
+    ) -> bool:
         """Exact epoch-membership post-filter for an internal restriction.
 
         Raw points must lie in a requested epoch.  Summaries represent a
@@ -1000,7 +1254,16 @@ class LociClient:
         policy = self._consolidation_policy
         if policy is None:
             return False
-        return coarse_id(ep, policy) in {coarse_id(e, policy) for e in epoch_ids}
+        if allowed_coarse is None:
+            allowed_coarse = {coarse_id(e, policy) for e in epoch_ids}
+        return coarse_id(ep, policy) in allowed_coarse
+
+    def _allowed_coarse(self, epoch_ids: set[int]) -> set[int] | None:
+        """Coarse groups that a summary may belong to for this epoch restriction."""
+        policy = self._consolidation_policy
+        if policy is None:
+            return None
+        return {coarse_id(e, policy) for e in epoch_ids}
 
     def _search_collection(
         self,
@@ -1010,8 +1273,14 @@ class LociClient:
         limit: int,
         *,
         summary: bool,
+        spatial_bounds: dict | None = None,
     ) -> list[dict]:
         """Run one vector search and return hit dicts.
+
+        A box (*spatial_bounds*) expected to hold few of the collection's
+        points is searched exact when x / y / z are indexed there;
+        everything else (also a box query that carries the Hilbert bucket
+        list, which passes no bounds here) runs with the backend's defaults.
 
         Backend failures propagate once the retry budget is exhausted so a
         broken backend never masquerades as an empty or partial result.
@@ -1021,6 +1290,13 @@ class LociClient:
         the next query re-probes.
         """
         query_filter = Filter(must=list(conditions)) if conditions else None
+        extra: dict[str, Any] = {}
+        if (
+            spatial_bounds is not None
+            and self._box_index_state(name) == _plan.BOX_INDEXED
+            and _plan.use_exact_search(spatial_bounds, self._points_count(name), self._vector_size)
+        ):
+            extra["search_params"] = _plan.EXACT_SEARCH
         try:
             resp = self._retry(
                 self._qdrant.query_points,
@@ -1029,14 +1305,76 @@ class LociClient:
                 query_filter=query_filter,
                 limit=limit,
                 with_vectors=True,
+                **extra,
             )
         except Exception as exc:
             if _is_missing_collection_error(exc):
                 logger.debug("Collection %s vanished during search; treating as empty", name)
                 self._collection_ready.pop(name, None)
+                self._collection_absent[name] = time.monotonic() + _plan.POINT_COUNT_TTL_S
+                self._box_index.pop(name, None)
+                self._invalidate_point_count(name)
                 return []
             raise
         return [self._hit_to_result(hit, summary=summary) for hit in resp.points]
+
+    def _points_count(self, name: str) -> int | None:
+        """Approximate point count of *name*, reused for a short while.
+
+        None when the backend cannot say (the search then runs with its
+        defaults); a failure here never fails the query.
+        """
+        now = time.monotonic()
+        with self._point_count_lock:
+            cached = self._point_counts.get(name)
+            if cached is not None and now < cached[1]:
+                return cached[0]
+            generation = self._point_count_gen.get(name, 0)
+        try:
+            answer = self._qdrant.count(collection_name=name, exact=False)
+        except Exception:
+            logger.debug("Point count of %s unavailable; searching with defaults", name)
+            # Not asked again for a moment, so a backend that cannot count
+            # does not cost every box query a failed request.
+            with self._point_count_lock:
+                if self._point_count_gen.get(name, 0) == generation:
+                    self._point_counts[name] = (None, now + _plan.POINT_COUNT_RETRY_S)
+            return None
+        count = _plan.as_point_count(getattr(answer, "count", None))
+        ttl = _plan.POINT_COUNT_TTL_S if count is not None else _plan.POINT_COUNT_RETRY_S
+        with self._point_count_lock:
+            # A write that landed while count() was in flight makes this
+            # answer stale; keep whatever the write recorded instead.
+            if self._point_count_gen.get(name, 0) != generation:
+                cached = self._point_counts.get(name)
+                return cached[0] if cached is not None else count
+            self._point_counts[name] = (count, now + ttl)
+            return count
+
+    def _note_inserted(self, added: int) -> None:
+        """Add this client's own inserts to the cached point count of the data collection.
+
+        The count feeds the exact-search estimate and is asked for only
+        every so often; without this a client that loads many points would
+        keep planning with the count from before its load.
+        """
+        name = self._data_collection
+        with self._point_count_lock:
+            self._point_count_gen[name] = self._point_count_gen.get(name, 0) + 1
+            cached = self._point_counts.get(name)
+            if cached is not None and cached[0] is not None:
+                self._point_counts[name] = (cached[0] + added, cached[1])
+
+    def _invalidate_point_count(self, name: str) -> None:
+        """Drop a cached count after a delete or a summary rewrite."""
+        with self._point_count_lock:
+            self._point_count_gen[name] = self._point_count_gen.get(name, 0) + 1
+            self._point_counts.pop(name, None)
+
+    def _note_insert_timestamp(self, timestamp_ms: int) -> None:
+        """Remember that a point this old was written since the last consolidation check."""
+        if timestamp_ms < self._min_inserted_since_check:
+            self._min_inserted_since_check = timestamp_ms
 
     def _hit_to_result(self, hit: Any, *, summary: bool) -> dict:
         score = float(hit.score)
@@ -1101,6 +1439,23 @@ class LociClient:
                 )
             ),
         )
+        self._invalidate_point_count(collection)
+
+    def _delete_point_ids(self, collection: str, ids: list[Any]) -> None:
+        """Delete the named points.  A missing id is not an error."""
+        if not ids:
+            return
+        for start in range(0, len(ids), 256):
+            chunk = [str(point_id) for point_id in ids[start : start + 256]]
+            self._retry(self._qdrant.delete, collection_name=collection, points_selector=chunk)
+        self._invalidate_point_count(collection)
+
+    def _consolidation_throttled(self, cutoff_ms: int) -> bool:
+        """True when a fresh staleness probe cannot find anything new."""
+        return (
+            cutoff_ms <= self._consolidation_checked_cutoff
+            and self._min_inserted_since_check >= cutoff_ms
+        )
 
     def _maybe_consolidate(self, now_ms: int) -> None:
         """Fold raw epochs that left the raw window into the summary collection."""
@@ -1108,49 +1463,63 @@ class LociClient:
         if policy is None:
             return
         cutoff_ms = fold_cutoff_ms(now_ms, self._epoch_size_ms, policy)
-        if cutoff_ms <= 0:
+        if cutoff_ms <= 0 or self._consolidation_throttled(cutoff_ms):
             return
-        stale_filter = Filter(must=[FieldCondition(key="timestamp_ms", range=Range(lt=cutoff_ms))])
-        try:
-            # Cheap staleness probe (limit-1) before the full scan.
-            hits = self._qdrant.scroll(
-                collection_name=self._data_collection,
-                scroll_filter=stale_filter,
-                limit=1,
-            )
-            probe = hits[0] if isinstance(hits, tuple) else hits
-            if not probe:
+        with self._consolidation_lock:
+            if self._consolidation_throttled(cutoff_ms):
                 return
-            stale = self._scroll_all(
-                collection=self._data_collection,
-                scroll_filter=stale_filter,
-                with_vectors=True,
+            stale_filter = Filter(
+                must=[FieldCondition(key="timestamp_ms", range=Range(lt=cutoff_ms))]
             )
-        except Exception:
-            logger.warning("Consolidation scan failed on %s", self._data_collection, exc_info=True)
-            return
-        by_epoch: dict[int, list[Any]] = {}
-        for pt in stale:
-            ep = epoch_id(_point_timestamp(pt), self._epoch_size_ms)
-            by_epoch.setdefault(ep, []).append(pt)
-        for ep in sorted(by_epoch):
             try:
-                self._consolidate_epoch(ep, by_epoch[ep], policy)
+                # Cheap staleness probe (limit-1) before the full scan.
+                hits = self._qdrant.scroll(
+                    collection_name=self._data_collection,
+                    scroll_filter=stale_filter,
+                    limit=1,
+                )
+                probe = hits[0] if isinstance(hits, tuple) else hits
+                if not probe:
+                    self._consolidation_checked_cutoff = cutoff_ms
+                    self._min_inserted_since_check = float("inf")
+                    return
+                stale = self._scroll_all(
+                    collection=self._data_collection,
+                    scroll_filter=stale_filter,
+                    with_vectors=True,
+                )
             except Exception:
-                logger.warning("Consolidation failed for epoch %d", ep, exc_info=True)
+                logger.warning(
+                    "Consolidation scan failed on %s", self._data_collection, exc_info=True
+                )
+                return
+            by_coarse: dict[int, list[Any]] = {}
+            for pt in stale:
+                ep = epoch_id(_point_timestamp(pt), self._epoch_size_ms)
+                by_coarse.setdefault(coarse_id(ep, policy), []).append(pt)
+            failed = False
+            for coarse in sorted(by_coarse):
+                try:
+                    self._consolidate_coarse(coarse, by_coarse[coarse], policy)
+                except Exception:
+                    failed = True
+                    logger.warning(
+                        "Consolidation failed for coarse group %d", coarse, exc_info=True
+                    )
+            if not failed:
+                self._consolidation_checked_cutoff = cutoff_ms
+                self._min_inserted_since_check = float("inf")
 
-    def _consolidate_epoch(
-        self, ep: int, raw_points: list[Any], policy: ConsolidationPolicy
+    def _consolidate_coarse(
+        self, coarse: int, raw_points: list[Any], policy: ConsolidationPolicy
     ) -> None:
-        """Fold one raw epoch into its coarse summary group.
+        """Fold every stale raw point of one coarse group into its summaries.
 
-        The coarse group's existing summaries (selected by timestamp Range
-        over its coarse time range) are combined with the epoch's raw
-        states and re-consolidated, keeping the group at
-        ``max_states_per_scene`` states per scene; the old summaries are
-        replaced (delete Range + upsert) and the epoch's raw points deleted.
+        New summaries are written before the old summary ids and the scanned
+        raw ids are deleted, so a failed upsert leaves the previous summaries
+        in place.  Only the ids read by this pass are deleted: a point that
+        arrives after the scan stays raw and is folded on the next pass.
         """
-        coarse = coarse_id(ep, policy)
         t_min, t_max = coarse_time_range(coarse, policy, self._epoch_size_ms)
         summary_exists = self._searchable(self._summary_collection)
         existing: list[Any] = []
@@ -1166,9 +1535,8 @@ class LociClient:
             self._payload_to_state(pt.payload, pt.id, _point_vector(pt))
             for pt in [*existing, *raw_points]
         ]
-        summaries = consolidate_states(combined, policy, seed=ep)
-        if summary_exists:
-            self._delete_time_range(self._summary_collection, t_min, t_max + 1)
+        seed = min(epoch_id(_point_timestamp(pt), self._epoch_size_ms) for pt in raw_points)
+        summaries = consolidate_states(combined, policy, seed=seed)
         if summaries:
             self._ensure_summary_collection()
             # Summaries carry no Hilbert payload; spatial queries reach them
@@ -1184,10 +1552,11 @@ class LociClient:
             self._retry(
                 self._qdrant.upsert, collection_name=self._summary_collection, points=points
             )
-        self._delete_time_range(
-            self._data_collection, ep * self._epoch_size_ms, (ep + 1) * self._epoch_size_ms
-        )
-        logger.info("Consolidated epoch %d into %s", ep, self._summary_collection)
+            self._invalidate_point_count(self._summary_collection)
+        if existing:
+            self._delete_point_ids(self._summary_collection, [pt.id for pt in existing])
+        self._delete_point_ids(self._data_collection, [pt.id for pt in raw_points])
+        logger.info("Consolidated coarse group %d into %s", coarse, self._summary_collection)
 
     # ------------------------------------------------------------------
     # Helpers
@@ -1257,22 +1626,42 @@ class LociClient:
     def _find_latest_predecessor(self, scene_id: str, before_ms: int) -> str | None:
         """Latest raw point in *scene_id* strictly before *before_ms*.
 
-        A single filtered scroll over the data collection — summaries are
-        naturally excluded by collection and never become predecessors.
-        Scrolls unordered (server-side ordering breaks pagination) and
-        picks the max-timestamp point client-side.
+        Looks in the data collection only: summaries are naturally excluded
+        by collection and never become predecessors.  Asks Qdrant for the
+        newest matching point (ordered scroll over the ``timestamp_ms``
+        index); when the backend cannot do that, scans the whole scene
+        unordered and picks the max-timestamp point client-side.  Both give
+        the same point, also when several share the newest timestamp.
         """
         if not scene_id:
             return None
+        if self._ordered_predecessor_lookup:
+            try:
+                return self._find_latest_predecessor_ordered(scene_id, before_ms)
+            except Exception as exc:
+                logger.debug(
+                    "Ordered predecessor lookup failed in %s", self._data_collection, exc_info=True
+                )
+                if _is_transient(exc):
+                    # Retries are used up.  Links are best-effort: do not
+                    # follow a transient failure with a full scene scan.
+                    return None
+                if _links.lookup_unsupported(exc):
+                    # No timestamp_ms range index, or a Qdrant without
+                    # order_by: scan instead, now and from here on.
+                    self._ordered_predecessor_lookup = False
+                    logger.warning(
+                        "Ordered predecessor lookup is not supported by %s (%s); "
+                        "inserts scan the scene instead from now on",
+                        self._data_collection,
+                        exc,
+                    )
+                # Any other failure says nothing about what the backend can
+                # do: scan for this one lookup only.
         try:
             points = self._scroll_all(
                 collection=self._data_collection,
-                scroll_filter=Filter(
-                    must=[
-                        FieldCondition(key="scene_id", match=MatchValue(value=scene_id)),
-                        FieldCondition(key="timestamp_ms", range=Range(lt=before_ms)),
-                    ]
-                ),
+                scroll_filter=_links.predecessor_filter(scene_id, before_ms),
             )
         except Exception:
             logger.debug("Failed to find predecessor in %s", self._data_collection, exc_info=True)
@@ -1280,6 +1669,107 @@ class LociClient:
         if points:
             return str(max(points, key=_point_timestamp).id)
         return None
+
+    def _find_latest_predecessor_ordered(self, scene_id: str, before_ms: int) -> str | None:
+        """One ordered scroll for the newest predecessor (raises when unsupported)."""
+        result = self._retry(
+            self._qdrant.scroll,
+            collection_name=self._data_collection,
+            scroll_filter=_links.predecessor_filter(scene_id, before_ms),
+            limit=_links.ORDERED_PREDECESSOR_LIMIT,
+            order_by=_links.latest_first(),
+            with_payload=["timestamp_ms"],
+            with_vectors=False,
+        )
+        point_id, tied_at = _links.unique_latest(_links.scroll_points(result))
+        if tied_at is None:
+            return point_id
+        # Several points share the newest timestamp: take the first of them
+        # in plain scroll order, as the full scan does.
+        tied = self._scroll_all(
+            collection=self._data_collection,
+            scroll_filter=_links.tied_predecessor_filter(scene_id, tied_at),
+        )
+        return str(tied[0].id) if tied else None
+
+    def _find_latest_predecessors(self, firsts: list[tuple[str, int]]) -> dict[str, str | None]:
+        """Latest stored predecessor for each ``(scene_id, before_ms)`` pair.
+
+        The same answers as one :meth:`_find_latest_predecessor` call per
+        scene; several scenes are asked for in one batched request when the
+        backend has the query API.  A batched request that fails costs only
+        its own scenes the shortcut: they are looked up one by one, each
+        with its own retry budget, and answers from other requests are kept.
+        """
+        found: dict[str, str | None] = {}
+        one_by_one: list[tuple[str, int]] = []
+        for start in range(0, len(firsts), _links.PREDECESSOR_LOOKUP_CHUNK):
+            chunk = firsts[start : start + _links.PREDECESSOR_LOOKUP_CHUNK]
+            if len(firsts) < 2 or not self._batched_predecessor_lookup:
+                one_by_one.extend(chunk)
+                continue
+            try:
+                found.update(self._find_latest_predecessors_batched(chunk))
+            except Exception as exc:
+                logger.debug(
+                    "Batched predecessor lookup failed in %s", self._data_collection, exc_info=True
+                )
+                if _is_transient(exc):
+                    # Retries are used up.  Cascading into one lookup per
+                    # scene would multiply the outage; links are best-effort.
+                    for scene_id, _before_ms in chunk:
+                        found[scene_id] = None
+                    continue
+                if _links.lookup_unsupported(exc, route_may_be_missing=True):
+                    # No query API or no timestamp_ms range index: one
+                    # lookup per scene, now and from here on.
+                    self._batched_predecessor_lookup = False
+                    logger.warning(
+                        "Batched predecessor lookup is not supported by %s (%s); "
+                        "insert_batch looks scenes up one by one from now on",
+                        self._data_collection,
+                        exc,
+                    )
+                one_by_one.extend(chunk)
+        for scene_id, before_ms in one_by_one:
+            found[scene_id] = self._find_latest_predecessor(scene_id, before_ms)
+        return found
+
+    def _find_latest_predecessors_batched(
+        self, chunk: list[tuple[str, int]]
+    ) -> dict[str, str | None]:
+        """Newest-first queries for up to one request's worth of scenes (raises on failure)."""
+        responses = list(
+            self._retry(
+                self._qdrant.query_batch_points,
+                collection_name=self._data_collection,
+                requests=_links.predecessor_queries(chunk),
+            )
+        )
+        if len(responses) != len(chunk):
+            raise _links.UnusableAnswer(
+                "batched predecessor lookup returned a wrong number of answers"
+            )
+        resolved = [_links.unique_latest(list(response.points)) for response in responses]
+        found: dict[str, str | None] = {}
+        for (scene_id, before_ms), (point_id, tied_at) in zip(chunk, resolved, strict=True):
+            if tied_at is not None:
+                # Several points share the newest timestamp: take the first
+                # of them in plain scroll order, as the scan does.  A failure
+                # here concerns this scene alone.
+                try:
+                    tied = self._scroll_all(
+                        collection=self._data_collection,
+                        scroll_filter=_links.tied_predecessor_filter(scene_id, tied_at),
+                    )
+                    point_id = str(tied[0].id) if tied else None
+                except Exception:
+                    logger.debug(
+                        "Tie-break scroll failed in %s", self._data_collection, exc_info=True
+                    )
+                    point_id = self._find_latest_predecessor(scene_id, before_ms)
+            found[scene_id] = point_id
+        return found
 
     def _patch_next_link(self, prev_id: str, next_id: str) -> None:
         """Update the predecessor's next_state_id payload field (best effort)."""
@@ -1293,14 +1783,59 @@ class LociClient:
         except Exception:
             logger.debug("Failed to patch next link %s→%s", prev_id, next_id, exc_info=True)
 
+    def _patch_next_links(self, links: list[tuple[str, str]]) -> None:
+        """Set ``next_state_id`` on stored predecessors (best effort).
+
+        *links* are ``(predecessor_id, next_id)`` pairs with distinct
+        predecessors.  One link goes out as a plain ``set_payload``; more
+        are sent together with ``batch_update_points``.  A failed batched
+        request never costs the other links theirs: when it named a point
+        that does not exist it is split in two and sent again (so one bad
+        id costs a handful of requests), after any other failure its links
+        are patched one by one.
+        """
+        if len(links) == 1:
+            self._patch_next_link(*links[0])
+            return
+        pending = [
+            links[start : start + _links.LINK_PATCH_CHUNK]
+            for start in range(0, len(links), _links.LINK_PATCH_CHUNK)
+        ]
+        pending.reverse()
+        while pending:
+            chunk = pending.pop()
+            if len(chunk) == 1:
+                self._patch_next_link(*chunk[0])
+                continue
+            try:
+                self._retry(
+                    self._qdrant.batch_update_points,
+                    collection_name=self._data_collection,
+                    update_operations=_links.next_link_operations(chunk),
+                )
+            except Exception as exc:
+                logger.debug(
+                    "Batched next-link patch failed in %s", self._data_collection, exc_info=True
+                )
+                if _links.is_missing_point_error(exc):
+                    half = len(chunk) // 2
+                    pending.append(chunk[half:])
+                    pending.append(chunk[:half])
+                    continue
+                for prev_id, next_id in chunk:
+                    self._patch_next_link(prev_id, next_id)
+
     def _scroll_all(
         self,
         *,
         collection: str,
         scroll_filter: Filter | None = None,
         with_vectors: bool = False,
+        retries: bool = True,
     ) -> list:
         """Return the full scroll result for a collection.
+
+        With ``retries=False`` every page gets a single attempt.
 
         Scrolls unordered: Qdrant returns ``next_page_offset=None`` whenever
         ``order_by`` is set (and rejects ``offset`` + ``order_by``), which
@@ -1310,14 +1845,17 @@ class LociClient:
         offset: object | None = None
         all_points: list = []
         while True:
-            hits = self._retry(
-                self._qdrant.scroll,
-                collection_name=collection,
-                scroll_filter=scroll_filter,
-                limit=_SCROLL_PAGE_SIZE,
-                with_vectors=with_vectors,
-                offset=offset,
-            )
+            page: dict[str, Any] = {
+                "collection_name": collection,
+                "scroll_filter": scroll_filter,
+                "limit": _SCROLL_PAGE_SIZE,
+                "with_vectors": with_vectors,
+                "offset": offset,
+            }
+            if retries:
+                hits = self._retry(self._qdrant.scroll, **page)
+            else:
+                hits = self._qdrant.scroll(**page)
             points, next_offset = hits if isinstance(hits, tuple) else (hits, None)
             all_points.extend(points)
             if not points or next_offset is None:

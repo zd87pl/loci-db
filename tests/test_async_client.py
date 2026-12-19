@@ -216,6 +216,8 @@ async def test_find_latest_predecessor_paginates_scroll_results(async_client, mo
         (page_2, None),
     ]
 
+    # The full scan is the fallback when the backend has no ordered scroll.
+    async_client._ordered_predecessor_lookup = False
     predecessor = await async_client._find_latest_predecessor("scene_a", 20_000)
 
     assert predecessor == "p299"
@@ -237,6 +239,8 @@ async def test_find_latest_predecessor_unordered_pages(async_client, mock_async_
     points = [_point("a", 100), _point("latest", 900), _point("b", 500)]
     mock_async_qdrant.scroll.side_effect = [(points, None)]
 
+    # The full scan is the fallback when the backend has no ordered scroll.
+    async_client._ordered_predecessor_lookup = False
     predecessor = await async_client._find_latest_predecessor("scene_a", 20_000)
 
     assert predecessor == "latest"
@@ -423,7 +427,7 @@ async def test_query_applies_exact_post_filter(async_client, mock_async_qdrant):
 
 
 @pytest.mark.asyncio
-async def test_adaptive_query_uses_finer_hilbert_field(mock_async_qdrant):
+async def test_adaptive_query_filters_on_exact_ranges_only(mock_async_qdrant):
     from loci.spatial.adaptive import AdaptiveResolution
 
     async_client = AsyncLociClient(
@@ -458,9 +462,11 @@ async def test_adaptive_query_uses_finer_hilbert_field(mock_async_qdrant):
         limit=5,
     )
 
+    # The Hilbert cover is no longer sent (at any resolution): the exact
+    # Range conditions select the same points.
     filt = mock_async_qdrant.query_points.call_args.kwargs["query_filter"]
     keys = {condition.key for condition in filt.must}
-    assert "hilbert_r8" in keys
+    assert keys == {"timestamp_ms", "x", "y", "z"}
 
 
 # ---------------------------------------------------------------------------
@@ -529,7 +535,7 @@ async def test_reader_client_sees_collections_created_by_another_writer(
 async def test_missing_summary_collection_reprobed_until_it_appears(
     async_client, mock_async_qdrant
 ):
-    """A 404 is never cached — the summary can appear later (another writer)."""
+    """A 404 is cached briefly; once that cache expires the summary is probed again."""
     await async_client.insert(_make_state())  # data ready; summary probe 404s
     await async_client.query(vector=[1.0, 2.0, 3.0, 4.0])
     searched = {c.kwargs["collection_name"] for c in mock_async_qdrant.query_points.call_args_list}
@@ -537,6 +543,7 @@ async def test_missing_summary_collection_reprobed_until_it_appears(
 
     mock_async_qdrant.get_collection = AsyncMock(return_value=MagicMock())
     mock_async_qdrant.query_points.reset_mock()
+    async_client._collection_absent.clear()
     await async_client.query(vector=[1.0, 2.0, 3.0, 4.0])
     searched = {c.kwargs["collection_name"] for c in mock_async_qdrant.query_points.call_args_list}
     assert searched == {"loci_data", "loci_summary"}
@@ -761,8 +768,14 @@ async def test_insert_batch_patches_next_link_in_data_collection(async_client, m
 
     await async_client.insert_batch(states)
 
-    call_kwargs = mock_async_qdrant.set_payload.call_args.kwargs
+    # The link between two states of one batch rides in the upsert itself
+    # (data collection), not in a set_payload request per link.
+    call_kwargs = mock_async_qdrant.upsert.call_args.kwargs
     assert call_kwargs["collection_name"] == "loci_data"
+    first, second = sorted(call_kwargs["points"], key=lambda p: p.payload["timestamp_ms"])
+    assert first.payload["next_state_id"] == second.id
+    assert second.payload["prev_state_id"] == first.id
+    mock_async_qdrant.set_payload.assert_not_called()
 
 
 # ---------------------------------------------------------------------------

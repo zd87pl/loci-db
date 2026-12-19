@@ -1,0 +1,102 @@
+{
+  "key": {
+    "generator_version": 2,
+    "dataset": "uniform",
+    "n": 100000,
+    "dim": 128,
+    "seed": 42,
+    "site_m": [
+      100.0,
+      100.0,
+      5.0
+    ],
+    "t_end_ms": 1790000000000,
+    "span_ms": 2592000000,
+    "epoch_size_ms": 5000
+  },
+  "collection": "bench_uniform_100000_128_loci_data",
+  "dataset_info": {
+    "scenes": 10
+  },
+  "index_state": "ready",
+  "load": {
+    "insert_chunk": 1000,
+    "records_inserted": 100000,
+    "insert_s": 224.83258212264627,
+    "load_wall_s": 867.4207637920044,
+    "throttle_s": 642.1341290846467,
+    "insert_rate": 444.7753926761823,
+    "library_warnings": 17,
+    "host_suspended_s": 0.0,
+    "timing_valid": false,
+    "dnf": false,
+    "dnf_reason": null,
+    "reused": false,
+    "rebuild_reason": "collection missing",
+    "container_before": {
+      "mem_usage": "980.8MiB / 7.748GiB",
+      "mem_perc": "12.36%"
+    },
+    "chains_expected": 10,
+    "points_without_prev": 10,
+    "points_without_next": 15,
+    "links_complete": false,
+    "index": {
+      "ready": true,
+      "index_wait_ended_by": "settled",
+      "index_wait_s": 0.0031800270080566406,
+      "index_dwell_s": 3.03952693939209,
+      "hnsw_built": false,
+      "hnsw_expected": false,
+      "indexed_fraction": 0.0,
+      "fully_indexed": false,
+      "points_count": 100000,
+      "indexed_vectors_count": 0,
+      "segments_count": 8,
+      "below_indexing_threshold": true,
+      "indexing_threshold_kb": 10000,
+      "vectors_kb_per_segment_estimate": 6250.0,
+      "threshold_basis": "per segment; segment size estimated as total / segments_count",
+      "update_queue_length": 0,
+      "status": "green",
+      "optimizer_status": "ok",
+      "host_suspended_s": 0.0
+    },
+    "index_wait_s": 0.0031800270080566406,
+    "build_time_s": 224.83576214965433,
+    "post_load_settle_s": 35.0,
+    "container_after": {
+      "mem_usage": "1.127GiB / 7.748GiB",
+      "mem_perc": "14.55%",
+      "collection_disk_kb": 178964
+    }
+  },
+  "loaded_by": {
+    "loci_commit": "59f0468772d7a84fefa7a316d5f786854c9b6ed5",
+    "loci_dirty": false,
+    "date": "2026-12-05T14:41:37+00:00"
+  },
+  "provenance": {
+    "loci_commit": "59f0468772d7a84fefa7a316d5f786854c9b6ed5",
+    "loci_dirty": false,
+    "loci_checkout": {
+      "root": "/Users/0x7d0/.cache/loci-bench/baseline-wt",
+      "commit": "59f0468772d7a84fefa7a316d5f786854c9b6ed5",
+      "dirty": false,
+      "dirty_scope": "tracked and untracked files under loci/ and loci-core/"
+    },
+    "loci_file": "/Users/0x7d0/.cache/loci-bench/baseline-wt/loci/__init__.py",
+    "loci_version": "0.4.0",
+    "loci_core": {
+      "importable": true,
+      "file": "/Users/0x7d0/git/loci-db/.venv-perf/lib/python3.12/site-packages/loci_core/__init__.py",
+      "dist_version": "0.3.0",
+      "note": "built extension; its source commit is not known to the benchmark",
+      "binary": "loci_core.cpython-312-darwin.so",
+      "binary_sha256": "defc7133e51a13f714f16c15b0c17db05886d4923a9a32a2884f0d1d1fe223fe",
+      "binary_mtime": "2026-12-05T02:27:13+00:00"
+    }
+  },
+  "qdrant_version": "1.18.3",
+  "date": "2026-12-05T14:41:37+00:00"
+}

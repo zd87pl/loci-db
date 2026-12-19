@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import threading
 from dataclasses import dataclass
 
 import numpy as np
@@ -34,6 +35,71 @@ except ImportError:
 # supports orders where 4 * order <= 64.  Higher orders fall back to the
 # pure-Python big-int implementation.
 _RUST_MAX_ORDER_4D = 16
+
+
+# The (x, y, z, t) -> distance table of an order is a pure function of the
+# order, so every HilbertIndex shares one copy.
+_LUT_CACHE: dict[int, np.ndarray] = {}
+_LUT_LOCK = threading.Lock()
+
+# Cells encoded per numpy pass by the vectorised bucket cover.
+_COVER_CHUNK_CELLS = 1 << 20
+
+
+def _hilbert_distances_4d(cells: np.ndarray, order: int) -> np.ndarray:
+    """Hilbert distances of integer grid cells, vectorised (``order <= 16``).
+
+    *cells* is a ``(4, n)`` uint64 array of (x, y, z, t) grid coordinates in
+    ``[0, 2**order)``.  Skilling's transform followed by bit interleaving,
+    bit-for-bit identical to ``HilbertCurve(order, 4).distance_from_point``.
+    """
+    x = [cells[i].copy() for i in range(4)]
+    top = 1 << (order - 1)
+    q = top
+    while q > 1:
+        low_bits = np.uint64(q - 1)
+        bit = np.uint64(q)
+        for i in range(4):
+            set_bit = (x[i] & bit) != 0
+            swap = np.where(set_bit, np.uint64(0), (x[0] ^ x[i]) & low_bits)
+            x[0] ^= np.where(set_bit, low_bits, swap)
+            x[i] ^= swap
+        q >>= 1
+    for i in range(1, 4):
+        x[i] ^= x[i - 1]
+    fold = np.zeros_like(x[0])
+    q = top
+    while q > 1:
+        fold ^= np.where((x[3] & np.uint64(q)) != 0, np.uint64(q - 1), np.uint64(0))
+        q >>= 1
+    distance = np.zeros_like(x[0])
+    for i in range(4):
+        x[i] ^= fold
+    for b in range(order - 1, -1, -1):
+        for i in range(4):
+            distance = (distance << np.uint64(1)) | ((x[i] >> np.uint64(b)) & np.uint64(1))
+    return np.asarray(distance)
+
+
+def _cover_ids_4d(ranges: tuple[tuple[int, int], ...], order: int) -> list[int]:
+    """Sorted Hilbert ids of every cell in the inclusive index *ranges*."""
+    (x_lo, x_hi), (y_lo, y_hi), (z_lo, z_hi), (t_lo, t_hi) = ranges
+    if x_hi < x_lo or y_hi < y_lo or z_hi < z_lo or t_hi < t_lo:
+        return []
+    ys = np.arange(y_lo, y_hi + 1, dtype=np.uint64)
+    zs = np.arange(z_lo, z_hi + 1, dtype=np.uint64)
+    ts = np.arange(t_lo, t_hi + 1, dtype=np.uint64)
+    slab = len(ys) * len(zs) * len(ts)
+    step = max(1, _COVER_CHUNK_CELLS // slab)
+    parts = []
+    for start in range(x_lo, x_hi + 1, step):
+        xs = np.arange(start, min(start + step, x_hi + 1), dtype=np.uint64)
+        grid = np.meshgrid(xs, ys, zs, ts, indexing="ij")
+        cells = np.stack([axis.ravel() for axis in grid])
+        parts.append(_hilbert_distances_4d(cells, order))
+    # The curve is a bijection: distinct cells have distinct ids.
+    ids: list[int] = np.sort(np.concatenate(parts)).tolist()
+    return ids
 
 
 def _make_curve(resolution_order: int) -> HilbertCurve:
@@ -118,8 +184,8 @@ class HilbertIndex:
     def __init__(self, resolutions: list[int] | None = None) -> None:
         self.resolutions = resolutions or [4, 8, 12]
         self._curves: dict[int, HilbertCurve] = {r: _make_curve(r) for r in self.resolutions}
-        # LUTs are built lazily on first query_buckets() call — building the
-        # 16^4-entry table takes ~350ms, which should not be paid at client
+        # LUTs are looked up lazily on first query_buckets() call (shared
+        # module-level cache keyed by order), so nothing is paid at client
         # construction or insert time.
         self._luts: dict[int, np.ndarray] = {}
 
@@ -135,21 +201,21 @@ class HilbertIndex:
             and resolution in self.resolutions
             and (1 << resolution) <= self._LUT_MAX_SIDE
         ):
-            lut = self._build_lut(resolution)
+            with _LUT_LOCK:
+                lut = _LUT_CACHE.get(resolution)
+                if lut is None:
+                    lut = _LUT_CACHE[resolution] = self._build_lut(resolution)
             self._luts[resolution] = lut
         return lut
 
     def _build_lut(self, resolution: int) -> np.ndarray:
         """Precompute the full (x, y, z, t) → hilbert_distance LUT for *resolution*."""
-        curve = self._curves[resolution]
         side = 1 << resolution
-        lut = np.empty((side, side, side, side), dtype=np.uint32)
-        for ix in range(side):
-            for iy in range(side):
-                for iz in range(side):
-                    for it in range(side):
-                        lut[ix, iy, iz, it] = curve.distance_from_point([ix, iy, iz, it])
-        return lut
+        axis = np.arange(side, dtype=np.uint64)
+        grid = np.meshgrid(axis, axis, axis, axis, indexing="ij")
+        cells = np.stack([g.ravel() for g in grid])
+        lut = _hilbert_distances_4d(cells, resolution).astype(np.uint32)
+        return lut.reshape(side, side, side, side)
 
     def encode(
         self,
@@ -204,19 +270,27 @@ class HilbertIndex:
                 iz_lo : iz_hi + 1,
                 it_lo : it_hi + 1,
             ]
-            return [int(x) for x in np.unique(sub)]
+            # The curve is a bijection, so the cells' ids are already unique.
+            ids: list[int] = np.sort(sub, axis=None).tolist()
+            return ids
 
-        # Fallback for resolutions without a precomputed LUT
-        ids: set[int] = set()
+        if res <= _RUST_MAX_ORDER_4D:
+            # No LUT at this resolution: encode the covered cells in numpy
+            # (same index ranges, same curve, so the same ids as the
+            # per-cell loop below).
+            return _cover_ids_4d(ranges, res)
+
+        # Orders beyond 64-bit ids: per-cell big-int encoding.
+        big_ids: set[int] = set()
         for ix, iy, iz, it in itertools.product(
             range(ix_lo, ix_hi + 1),
             range(iy_lo, iy_hi + 1),
             range(iz_lo, iz_hi + 1),
             range(it_lo, it_hi + 1),
         ):
-            ids.add(curve.distance_from_point([ix, iy, iz, it]))
+            big_ids.add(curve.distance_from_point([ix, iy, iz, it]))
 
-        return sorted(ids)
+        return sorted(big_ids)
 
     def estimated_bucket_count(
         self,
@@ -230,6 +304,16 @@ class HilbertIndex:
         for lo, hi in ranges:
             total *= hi - lo + 1
         return total
+
+    def cover_is_empty(
+        self,
+        bounds: SpatialBounds | dict,
+        resolution: int | None = None,
+        overlap_factor: float = 1.2,
+    ) -> bool:
+        """True when query_buckets() would return no ids, without enumerating them."""
+        _, _, ranges = self._expanded_index_ranges(bounds, resolution, overlap_factor)
+        return any(hi < lo for lo, hi in ranges)
 
     def payload_field(self, resolution: int | None = None) -> str:
         """Return the payload field name for the given resolution."""
@@ -250,6 +334,23 @@ class HilbertIndex:
             self._curves[res] = _make_curve(res)
         curve = self._curves[res]
         side = (1 << res) - 1
+
+        # NaN compares false to every bound, and ``max``/``min`` then keep
+        # the finite side, which would expand a NaN box to the whole cube.
+        # An empty range makes cover_is_empty true and query_buckets return [].
+        coords = (
+            bounds.x_min,
+            bounds.x_max,
+            bounds.y_min,
+            bounds.y_max,
+            bounds.z_min,
+            bounds.z_max,
+            bounds.t_min,
+            bounds.t_max,
+        )
+        if not all(math.isfinite(value) for value in coords):
+            empty = ((1, 0), (1, 0), (1, 0), (1, 0))
+            return res, curve, empty
 
         min_pad = 1.0 / max(side, 1)
 

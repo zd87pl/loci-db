@@ -31,6 +31,7 @@ import contextlib
 import math
 import os
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -126,6 +127,7 @@ def load_config() -> ServerConfig:
 
 _client: LociClient | LocalLociClient | None = None
 _config: ServerConfig | None = None
+_client_lock = threading.Lock()
 
 
 def _make_client(config: ServerConfig) -> LociClient | LocalLociClient:
@@ -145,7 +147,9 @@ def get_config() -> ServerConfig:
     """Return the active configuration, loading it from the environment once."""
     global _config
     if _config is None:
-        _config = load_config()
+        with _client_lock:
+            if _config is None:
+                _config = load_config()
     return _config
 
 
@@ -153,7 +157,10 @@ def get_client() -> LociClient | LocalLociClient:
     """Return the lazily constructed Loci client for the configured mode."""
     global _client
     if _client is None:
-        _client = _make_client(get_config())
+        config = get_config()
+        with _client_lock:
+            if _client is None:
+                _client = _make_client(config)
     return _client
 
 
@@ -163,13 +170,15 @@ def reset_client() -> None:
     Test hook: call between tests after changing ``LOCI_*`` env vars.
     """
     global _client, _config
-    if _client is not None:
-        close = getattr(_client, "close", None)
+    with _client_lock:
+        client = _client
+        _client = None
+        _config = None
+    if client is not None:
+        close = getattr(client, "close", None)
         if callable(close):
             with contextlib.suppress(Exception):
                 close()
-    _client = None
-    _config = None
 
 
 # ---------------------------------------------------------------------------

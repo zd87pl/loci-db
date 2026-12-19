@@ -6,7 +6,10 @@ Score formula::
 
 For the euclidean metric the raw score is a negative distance, so the
 similarity fed to the decay is ``1 / (1 + distance)`` (see
-:func:`apply_decay`).
+:func:`apply_decay`).  Cosine and dot scores can be negative; multiplying
+those by a decay factor below 1 would pull an older hit *toward* zero and
+rank it above a newer one, so a negative score is divided by the factor
+instead and becomes more negative as it ages.
 
 ``lambda_`` is expressed per millisecond. Because that unit is easy to
 misjudge (1e-4/ms is a ~6.9 second half-life), prefer deriving it from a
@@ -94,8 +97,17 @@ def apply_decay(
     """
     for r in results:
         age = max(0.0, now_ms - r["timestamp_ms"])
-        # Euclidean: score == -distance, so 1 / (1 - score) == 1 / (1 + distance).
-        similarity = 1.0 / (1.0 - r["score"]) if distance == "euclidean" else r["score"]
-        r["decayed_score"] = decay_score(similarity, age, lambda_)
+        score = r["score"]
+        if distance == "euclidean":
+            # Euclidean: score == -distance, so 1 / (1 - score) == 1 / (1 + distance).
+            r["decayed_score"] = decay_score(1.0 / (1.0 - score), age, lambda_)
+        elif score < 0.0:
+            # A negative cosine/dot score is already a poor match.  Dividing
+            # by the decay factor (which is at most 1) makes an older hit
+            # more negative, so age never improves its rank.
+            factor = math.exp(max(-lambda_ * age, _MIN_EXPONENT))
+            r["decayed_score"] = score / factor
+        else:
+            r["decayed_score"] = decay_score(score, age, lambda_)
     results.sort(key=lambda r: (r["decayed_score"], r["score"]), reverse=True)
     return results

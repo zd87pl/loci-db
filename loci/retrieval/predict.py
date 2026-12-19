@@ -147,7 +147,10 @@ def _cosine(a: Any, b: Any) -> float:
 
 
 def _clamped_cosine(a: Any, b: Any) -> float:
-    return max(0.0, min(1.0, _cosine(a, b)))
+    similarity = _cosine(a, b)
+    if not math.isfinite(similarity):
+        return 0.0
+    return max(0.0, min(1.0, similarity))
 
 
 def _validate_predicted_vector(predicted: Any, expected_len: int) -> None:

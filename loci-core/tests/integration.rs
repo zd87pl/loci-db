@@ -126,26 +126,26 @@ fn test_batch_matches_single_4d() {
 
 #[test]
 fn test_epochs_single() {
-    let epochs = temporal::epochs_for_window(5_000, 9_999, 5_000);
+    let epochs = temporal::epochs_for_window(5_000, 9_999, 5_000).unwrap();
     assert_eq!(epochs, vec![1]);
 }
 
 #[test]
 fn test_epochs_boundary() {
     // Window spans an epoch boundary
-    let epochs = temporal::epochs_for_window(4_999, 5_000, 5_000);
+    let epochs = temporal::epochs_for_window(4_999, 5_000, 5_000).unwrap();
     assert_eq!(epochs, vec![0, 1]);
 }
 
 #[test]
 fn test_epochs_multiple() {
-    let epochs = temporal::epochs_for_window(0, 15_000, 5_000);
+    let epochs = temporal::epochs_for_window(0, 15_000, 5_000).unwrap();
     assert_eq!(epochs, vec![0, 1, 2, 3]);
 }
 
 #[test]
 fn test_epochs_exact_boundary() {
-    let epochs = temporal::epochs_for_window(5_000, 10_000, 5_000);
+    let epochs = temporal::epochs_for_window(5_000, 10_000, 5_000).unwrap();
     assert_eq!(epochs, vec![1, 2]);
 }
 
@@ -269,7 +269,10 @@ fn test_negative_timestamp_clamps_like_python_clients() {
     // The Python clients clamp negative timestamps to 0 before epoch
     // computation; the Rust backend must return identical results.
     assert_eq!(temporal::compute_epoch(-42, 5_000), 0);
-    assert_eq!(temporal::epochs_for_window(-9_000, 4_999, 5_000), vec![0]);
+    assert_eq!(
+        temporal::epochs_for_window(-9_000, 4_999, 5_000).unwrap(),
+        vec![0]
+    );
     assert_eq!(temporal::normalise_in_epoch(-42, 0, 5_000), 0.0);
 }
 

@@ -664,7 +664,12 @@ export class SpaceObject extends DurableObject<Env> {
       top.push(...scored.sort(bySimilarity).slice(0, spec.limit * OVERFETCH));
     }
     const lambda = spec.halfLifeMs > 0 ? Math.LN2 / spec.halfLifeMs : 0;
-    for (const c of top) c.score = c.similarity * Math.exp(Math.max(-lambda * Math.max(0, nowMs - c.t), MIN_DECAY_EXPONENT));
+    for (const c of top) {
+      const factor = Math.exp(Math.max(-lambda * Math.max(0, nowMs - c.t), MIN_DECAY_EXPONENT));
+      // A negative cosine must not move toward zero with age: that would rank
+      // an older anti-correlated hit above a newer one.
+      c.score = c.similarity < 0 ? c.similarity / factor : c.similarity * factor;
+    }
     top.sort((a, b) => b.score - a.score || bySimilarity(a, b));
     return {
       hits: top.slice(0, spec.limit).map((c) => hit(c.table, this.sql.exec(`SELECT * FROM ${c.table} WHERE id = ?`, c.id).one(), c.similarity, c.score)),

@@ -112,8 +112,42 @@ The library is the source of truth for the `(x, y, z, t)` address. LOCUS reimple
 No server, no Docker, no GPU:
 
 ```bash
-pip install loci-stdb
+pip install git+https://github.com/zd87pl/loci-db
+loci demo
 ```
+
+PyPI still serves `loci-stdb` 0.3.0, which has no `loci` command, so install from GitHub for now. Once 0.4.0 is published, `pip install loci-stdb` works too.
+
+```text
+LOCI 60-second local demo (in-memory, zero external services)
+
+Scene: room (16-d deterministic embeddings, cosine distance)
+  Baseline pass  (t=0s):   6 observations indexed
+  Follow-up pass (t=+10s): 7 observations indexed
+
+4D spatial query — desk zone x:[0.0, 0.5] y:[0.0, 0.5] z:[0.0, 1.0]
+  t=0s   (0.06 ms): desk_chair, laptop, mug
+  t=+10s (0.04 ms): desk_chair, laptop, red_toolbox
+
+Predict-then-retrieve novelty (vs t=0s baseline, radius=0.25)
+  desk_chair   @(0.18, 0.20, 0.40)  novelty=0.00  familiar
+  red_toolbox  @(0.30, 0.35, 0.45)  novelty=1.00  NEW
+  mug          @(0.74, 0.62, 0.45)  novelty=1.00  MOVED (was @(0.22, 0.30, 0.45))
+
+Temporal diff (t=0s -> t=+10s)
+  UNCHANGED (5): backpack, box, desk_chair, laptop, plant
+  MOVED     (1): mug (0.22, 0.30, 0.45) -> (0.74, 0.62, 0.45)
+  ADDED     (1): red_toolbox (0.30, 0.35, 0.45)
+
+Done in 1.07 ms.
+
+Next steps:
+  1. Embed in Python: from loci import LocalLociClient, WorldState
+  2. Connect agents:  loci-mcp
+  3. Scale out:       swap LocalLociClient for LociClient (Qdrant)
+```
+
+Timings vary slightly by machine; pass `loci demo --json` for structured JSON output.
 
 ```python
 import time
@@ -166,6 +200,7 @@ make test      # C unit tests + Python end-to-end against the simulator
 
 | | What it shows | Run it |
 |:--|:--|:--|
+| **60-second terminal demo** | 4D spatial-temporal recall, predict-then-retrieve novelty, and temporal diff in ~1 ms with zero extra deps. | `loci demo` (or `loci demo --json`) |
 | **Warehouse robot** (the GIF above) | A simulated robot patrols, builds memory, then answers place-and-time and similarity questions. Five guided steps, in-process, no keys. | `pip install -e . fastapi "uvicorn[standard]"` then `uvicorn demo.app.main:app` and open `http://localhost:8000` |
 | **Room assistant** ([`demo_spatial/`](demo_spatial/)) | Your phone's camera watches a room; you ask out loud where things are. Local Whisper for speech in, local or edge TTS for speech out; a VLM is optional. | `demo_spatial/run_demo.sh` and open the HTTPS URL it prints on your phone |
 | **Handheld** ([design](docs/HANDHELD_DEMO_DESIGN.md)) | Raspberry Pi 5 + OAK-D Lite: stereo depth gives objects metric positions, AprilTags anchor rooms, answers say *"on the kitchen table"*. | `deploy/handheld/` |

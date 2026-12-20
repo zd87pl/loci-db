@@ -5,6 +5,13 @@ from typing import TYPE_CHECKING, Any
 from loci.local_client import LocalLociClient, QueryStats
 from loci.retrieval.predict import PredictRetrieveResult, PredictThenRetrieve
 from loci.schema import ScoredWorldState, WorldState
+from loci.sdk import (
+    DEFAULT_NOVELTY_THRESHOLD,
+    DEFAULT_RADIUS,
+    Loci,
+    NoveltyResult,
+    is_novel,
+)
 from loci.spatial.adaptive import DensityStats
 from loci.spatial.hilbert import HilbertIndex, SpatialBounds
 from loci.temporal.consolidation import ConsolidationPolicy
@@ -16,16 +23,21 @@ if TYPE_CHECKING:
 __all__ = [
     "AsyncLociClient",
     "ConsolidationPolicy",
+    "DEFAULT_NOVELTY_THRESHOLD",
+    "DEFAULT_RADIUS",
     "DensityStats",
     "HilbertIndex",
+    "Loci",
     "LociClient",
     "LocalLociClient",
+    "NoveltyResult",
     "PredictRetrieveResult",
     "PredictThenRetrieve",
     "QueryStats",
     "ScoredWorldState",
     "SpatialBounds",
     "WorldState",
+    "is_novel",
 ]
 __version__ = "0.4.0"
 

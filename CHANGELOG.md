@@ -6,6 +6,16 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Ergonomic Python SDK** (`from loci import Loci`): `observe` / `novelty` /
+  `recall` on an in-process memory with room-eval defaults (Hilbert order 8,
+  radius 0.08, novelty threshold helper). Existing `LocalLociClient` /
+  `LociClient` APIs are unchanged.
+- **60-second quickstart** (`examples/quickstart_60s.py`) and drop-in dry-run
+  hooks for ROS 2, NVIDIA Isaac Lab, and LeRobot / PyTorch.
+
 ## [0.4.0] — 2026-12-19
 
 ### Changed — BREAKING

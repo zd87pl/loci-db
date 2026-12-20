@@ -785,6 +785,7 @@ The [method of loci](https://en.wikipedia.org/wiki/Method_of_loci) is the 2,500-
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): system design
+- [docs/hilbert-merkle-sync.md](docs/hilbert-merkle-sync.md): bandwidth-minimal Hilbert-Range Merkle Sync for multi-robot and edge-to-Wherebase fleets
 - [firmware/locus-fw/README.md](firmware/locus-fw/README.md) and [firmware/locus-fw/RESULTS.md](firmware/locus-fw/RESULTS.md): LOCUS firmware, flash steps, on-device measurements
 - [docs/ESP32_THIN_CLIENT_DEMO.md](docs/ESP32_THIN_CLIENT_DEMO.md): the pendant thin client, protocol and measurements
 - [firmware/esp32-p4-client/README.md](firmware/esp32-p4-client/README.md): board facts, flashing, online mode, troubleshooting

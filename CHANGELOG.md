@@ -6,6 +6,15 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Online two-tier spatial anchor memory** (`loci.temporal.anchors`): deterministic, thread-safe, zero-wall-clock `AnchorMemory` and `AnchorPolicy` (exported from `loci` and `loci.temporal`, alongside `AnchorStats`, `ConsolidationReport`, `NoveltyResult`, `ObservationResult`, and `SpatialAnchor`). Pairs a bounded working ring buffer with persistence-gated `SpatialAnchor`s (`min_hits` and `min_persist_ms`), Ebbinghaus decay/forgetting (reusing `lambda_from_half_life` and `decay_score` with `strength_ms` checkpointing), score-before-promote novelty detection, `consolidate()` / `compact()` maintenance, and opt-in `match_neighbor_cells` 1-ring 27-cell matching (defaults to `False` for strict `(scene_id, cell_id)` keying).
+- **Optional `LocalLociClient(anchor_policy=...)` hook**: attaches an `AnchorMemory` to `LocalLociClient` (`anchor_memory` property, `consolidate_anchors()`, `anchor_novelty()`, and `observe()` calls in `insert()` and `insert_batch()`). Default `anchor_policy=None` has zero behavior change; Qdrant clients are untouched.
+- **Example, benchmark, and docs**: runnable lifecycle demo in [`examples/memory_consolidation.py`](examples/memory_consolidation.py), deterministic noisy-room benchmark in [`benchmarks/memory_consolidation_benchmark.py`](benchmarks/memory_consolidation_benchmark.py) with checked-in results in [`benchmarks/results/memory_consolidation_latest.json`](benchmarks/results/memory_consolidation_latest.json), and guide in [`docs/MEMORY_CONSOLIDATION.md`](docs/MEMORY_CONSOLIDATION.md).
+
+---
+
 ## [0.4.0] — 2026-12-19
 
 ### Changed — BREAKING

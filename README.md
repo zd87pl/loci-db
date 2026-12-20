@@ -415,7 +415,7 @@ side: three indexed ranges, plus an exact search when the box is small.
 
 ### 2. Bounded storage that ages like memory
 
-All raw states live in one **`loci_data`** collection and consolidated summaries in one **`loci_summary`** collection, so the collection count stays fixed however long you ingest. Epochs (default 5 s) are **logical**: the unit of consolidation and of Hilbert t-normalisation. Time-windowed queries use an indexed `timestamp_ms` range filter. With a `ConsolidationPolicy`, old episodes fold into per-scene summaries instead of being deleted: recent memory stays sharp, old memory becomes gist, and storage stays bounded.
+All raw states live in one **`loci_data`** collection and consolidated summaries in one **`loci_summary`** collection, so the collection count stays fixed however long you ingest. Epochs (default 5 s) are **logical**: the unit of consolidation and of Hilbert t-normalisation. Time-windowed queries use an indexed `timestamp_ms` range filter. With a `ConsolidationPolicy`, old episodes fold into per-scene summaries instead of being deleted: recent memory stays sharp, old memory becomes gist, and storage stays bounded. For online, per-observation consolidation before epoch boundaries, see [`AnchorMemory`](docs/MEMORY_CONSOLIDATION.md) — a two-tier working ring buffer plus persistence-gated spatial anchors with Ebbinghaus decay (walkthrough in [`examples/memory_consolidation.py`](examples/memory_consolidation.py)), available standalone or via `LocalLociClient(anchor_policy=...)`.
 
 ### 3. Predict-then-retrieve with novelty detection
 
@@ -793,6 +793,7 @@ The [method of loci](https://en.wikipedia.org/wiki/Method_of_loci) is the 2,500-
 - [docs/HANDHELD_DEMO_DESIGN.md](docs/HANDHELD_DEMO_DESIGN.md): the Pi 5 + OAK-D Lite handheld
 - [docs/MCP_SERVER.md](docs/MCP_SERVER.md): MCP server reference
 - [docs/WORLD_MODEL_INTEGRATION.md](docs/WORLD_MODEL_INTEGRATION.md): world-model integration guides
+- [docs/MEMORY_CONSOLIDATION.md](docs/MEMORY_CONSOLIDATION.md): two-tier spatial anchor memory, Ebbinghaus decay, and noisy-room benchmark
 - [docs/NOVELTY.md](docs/NOVELTY.md): novelty claims vs prior art
 - [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md): benchmark replication guide
 - [docs/IMPLEMENTATION_READINESS.md](docs/IMPLEMENTATION_READINESS.md): pilot scope, evidence and delivery gates

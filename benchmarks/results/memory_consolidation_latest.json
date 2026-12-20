@@ -1,0 +1,2243 @@
+{
+  "config": {
+    "seed": 42,
+    "held_out_seeds": [
+      101,
+      202,
+      303
+    ],
+    "vector_dim": 64,
+    "scene_id": "noisy_living_room",
+    "step_ms": 500,
+    "warmup_seconds": 60,
+    "steady_seconds": 600,
+    "forget_phase_hours": 18,
+    "num_landmarks": 8,
+    "num_bursts": 25,
+    "num_glitches": 40,
+    "num_inplace_moves": 4,
+    "num_relocated_moves": 4,
+    "embedding_noise_sigma": 0.055,
+    "event_noise_sigma": 0.03,
+    "pose_jitter_sigma": 0.008,
+    "policy": {
+      "ring_capacity": 256,
+      "ring_window_ms": 30000,
+      "min_hits": 3,
+      "min_persist_ms": 2000,
+      "spatial_order": 4,
+      "merge_similarity": 0.85,
+      "novelty_threshold": 0.35,
+      "base_half_life_ms": 3600000.0,
+      "stability_growth": 0.5,
+      "max_half_life_ms": 86400000.0,
+      "reinforce_boost": 0.35,
+      "forget_threshold": 0.1,
+      "max_anchors": null,
+      "max_anchors_per_cell": null,
+      "weight_novelty_by_strength": false,
+      "auto_consolidate": true,
+      "match_neighbor_cells": false
+    },
+    "platform": "arm64",
+    "python": "3.14.7"
+  },
+  "storage": {
+    "raw_observations": 11379,
+    "raw_baseline_latest_per_cell_records": 62,
+    "anchor_count": 17,
+    "buffer_count": 0,
+    "total_retained_records": 17,
+    "peak_anchor_count": 59,
+    "peak_buffer_count": 51,
+    "peak_total_retained_records": 83,
+    "compression_ratio_total": 669.35,
+    "compression_ratio_peak": 137.1,
+    "compression_ratio_anchors_only": 669.35,
+    "raw_estimated_bytes": 3641280,
+    "total_estimated_bytes": 11424,
+    "byte_compression_ratio": 318.74,
+    "byte_model": {
+      "raw_record_bytes": 320,
+      "anchor_record_bytes": 672,
+      "buffer_record_bytes": 624
+    },
+    "merged_hits": 10977,
+    "total_reinforced": 10852,
+    "total_promoted": 59,
+    "total_merged": 0,
+    "forgotten_anchors": 42,
+    "evicted_buffer_entries": 343
+  },
+  "novelty": {
+    "burst_and_glitch_obs": 93,
+    "exit_afterimage_obs": 65,
+    "transient_total_obs": 158,
+    "static_obs": 9509,
+    "num_bursts_scheduled": 25,
+    "num_glitches_scheduled": 40,
+    "raw_baseline_burst_fp_count": 80,
+    "raw_baseline_burst_fp_rate": 0.8602,
+    "raw_baseline_exit_afterimage_fp_count": 28,
+    "raw_baseline_exit_afterimage_fp_rate": 0.4308,
+    "raw_baseline_transient_total_fp_count": 108,
+    "raw_baseline_transient_total_fp_rate": 0.6835,
+    "raw_baseline_static_fp_count": 66,
+    "raw_baseline_static_fp_rate": 0.0069,
+    "anchor_instant_burst_fp_count": 93,
+    "anchor_instant_burst_fp_rate": 1.0,
+    "anchor_instant_exit_afterimage_fp_count": 1,
+    "anchor_instant_exit_afterimage_fp_rate": 0.0154,
+    "anchor_instant_transient_total_fp_count": 94,
+    "anchor_instant_transient_total_fp_rate": 0.5949,
+    "anchor_instant_static_fp_count": 166,
+    "anchor_instant_static_fp_rate": 0.0175,
+    "anchor_persistent_burst_fp_count": 0,
+    "anchor_persistent_burst_fp_rate": 0.0,
+    "anchor_persistent_exit_afterimage_fp_count": 1,
+    "anchor_persistent_exit_afterimage_fp_rate": 0.0154,
+    "anchor_persistent_transient_total_fp_count": 1,
+    "anchor_persistent_transient_total_fp_rate": 0.0063,
+    "anchor_persistent_static_fp_count": 14,
+    "anchor_persistent_static_fp_rate": 0.0015,
+    "transient_suppression_rate": 0.9907,
+    "transient_suppression_vs_instant_rate": 0.9894,
+    "transient_promoted_count": 0,
+    "transient_promoted_obs": 0,
+    "transient_matching_live_anchors": 0
+  },
+  "persistent_move_recall": {
+    "total_moves": 8,
+    "detected_moves": 8,
+    "promoted_moves": 8,
+    "recall": 1.0,
+    "mean_detection_latency_ms": 3250.0,
+    "max_detection_latency_ms": 6500,
+    "mean_instant_detection_latency_ms": 0.0
+  },
+  "ebbinghaus_forgetting": {
+    "abandoned_landmarks": 2,
+    "forgotten_abandoned": 2,
+    "retained_reinforced": 6,
+    "expected_reinforced": 6,
+    "forget_phase_hours": 18,
+    "mean_reinforced_effective_half_life_hours": 4.21
+  },
+  "jitter_diagnostics": {
+    "landmarks_total": 8,
+    "landmarks_near_boundary": 8,
+    "expected_object_states": 16,
+    "excess_promoted_anchors": 43,
+    "landmark_eval_obs": 9539,
+    "boundary_flip_obs": 4050,
+    "boundary_flip_rate": 0.4246,
+    "all_tracked_eval_obs": 11286,
+    "all_tracked_boundary_flip_obs": 4825,
+    "all_tracked_boundary_flip_rate": 0.4275,
+    "jitter_instant_fp_count": 238,
+    "jitter_persistent_fp_count": 25,
+    "jitter_promoted_anchors": 43
+  },
+  "held_out_seeds": {
+    "runs": [
+      {
+        "seed": 101,
+        "storage": {
+          "raw_observations": 11383,
+          "raw_baseline_latest_per_cell_records": 56,
+          "anchor_count": 11,
+          "buffer_count": 1,
+          "total_retained_records": 12,
+          "peak_anchor_count": 43,
+          "peak_buffer_count": 33,
+          "peak_total_retained_records": 56,
+          "compression_ratio_total": 948.58,
+          "compression_ratio_peak": 203.27,
+          "compression_ratio_anchors_only": 1034.82,
+          "raw_estimated_bytes": 3642560,
+          "total_estimated_bytes": 8016,
+          "byte_compression_ratio": 454.41,
+          "byte_model": {
+            "raw_record_bytes": 320,
+            "anchor_record_bytes": 672,
+            "buffer_record_bytes": 624
+          },
+          "merged_hits": 11111,
+          "total_reinforced": 11005,
+          "total_promoted": 43,
+          "total_merged": 0,
+          "forgotten_anchors": 32,
+          "evicted_buffer_entries": 228
+        },
+        "novelty": {
+          "burst_and_glitch_obs": 83,
+          "exit_afterimage_obs": 65,
+          "transient_total_obs": 148,
+          "static_obs": 9523,
+          "num_bursts_scheduled": 25,
+          "num_glitches_scheduled": 40,
+          "raw_baseline_burst_fp_count": 69,
+          "raw_baseline_burst_fp_rate": 0.8313,
+          "raw_baseline_exit_afterimage_fp_count": 50,
+          "raw_baseline_exit_afterimage_fp_rate": 0.7692,
+          "raw_baseline_transient_total_fp_count": 119,
+          "raw_baseline_transient_total_fp_rate": 0.8041,
+          "raw_baseline_static_fp_count": 40,
+          "raw_baseline_static_fp_rate": 0.0042,
+          "anchor_instant_burst_fp_count": 83,
+          "anchor_instant_burst_fp_rate": 1.0,
+          "anchor_instant_exit_afterimage_fp_count": 0,
+          "anchor_instant_exit_afterimage_fp_rate": 0.0,
+          "anchor_instant_transient_total_fp_count": 83,
+          "anchor_instant_transient_total_fp_rate": 0.5608,
+          "anchor_instant_static_fp_count": 93,
+          "anchor_instant_static_fp_rate": 0.0098,
+          "anchor_persistent_burst_fp_count": 0,
+          "anchor_persistent_burst_fp_rate": 0.0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_exit_afterimage_fp_rate": 0.0,
+          "anchor_persistent_transient_total_fp_count": 0,
+          "anchor_persistent_transient_total_fp_rate": 0.0,
+          "anchor_persistent_static_fp_count": 9,
+          "anchor_persistent_static_fp_rate": 0.0009,
+          "transient_suppression_rate": 1.0,
+          "transient_suppression_vs_instant_rate": 1.0,
+          "transient_promoted_count": 0,
+          "transient_promoted_obs": 0,
+          "transient_matching_live_anchors": 0
+        },
+        "persistent_move_recall": {
+          "total_moves": 8,
+          "detected_moves": 8,
+          "promoted_moves": 8,
+          "recall": 1.0,
+          "mean_detection_latency_ms": 2625.0,
+          "max_detection_latency_ms": 3500,
+          "mean_instant_detection_latency_ms": 0.0
+        },
+        "ebbinghaus_forgetting": {
+          "abandoned_landmarks": 2,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "expected_reinforced": 6,
+          "forget_phase_hours": 18,
+          "mean_reinforced_effective_half_life_hours": 4.39
+        },
+        "jitter_diagnostics": {
+          "landmarks_total": 8,
+          "landmarks_near_boundary": 6,
+          "expected_object_states": 16,
+          "excess_promoted_anchors": 27,
+          "landmark_eval_obs": 9549,
+          "boundary_flip_obs": 1962,
+          "boundary_flip_rate": 0.2055,
+          "all_tracked_eval_obs": 11300,
+          "all_tracked_boundary_flip_obs": 2311,
+          "all_tracked_boundary_flip_rate": 0.2045,
+          "jitter_instant_fp_count": 139,
+          "jitter_persistent_fp_count": 18,
+          "jitter_promoted_anchors": 27
+        }
+      },
+      {
+        "seed": 202,
+        "storage": {
+          "raw_observations": 11383,
+          "raw_baseline_latest_per_cell_records": 53,
+          "anchor_count": 12,
+          "buffer_count": 0,
+          "total_retained_records": 12,
+          "peak_anchor_count": 40,
+          "peak_buffer_count": 40,
+          "peak_total_retained_records": 62,
+          "compression_ratio_total": 948.58,
+          "compression_ratio_peak": 183.6,
+          "compression_ratio_anchors_only": 948.58,
+          "raw_estimated_bytes": 3642560,
+          "total_estimated_bytes": 8064,
+          "byte_compression_ratio": 451.71,
+          "byte_model": {
+            "raw_record_bytes": 320,
+            "anchor_record_bytes": 672,
+            "buffer_record_bytes": 624
+          },
+          "merged_hits": 11029,
+          "total_reinforced": 10930,
+          "total_promoted": 40,
+          "total_merged": 0,
+          "forgotten_anchors": 28,
+          "evicted_buffer_entries": 314
+        },
+        "novelty": {
+          "burst_and_glitch_obs": 90,
+          "exit_afterimage_obs": 65,
+          "transient_total_obs": 155,
+          "static_obs": 9516,
+          "num_bursts_scheduled": 25,
+          "num_glitches_scheduled": 40,
+          "raw_baseline_burst_fp_count": 71,
+          "raw_baseline_burst_fp_rate": 0.7889,
+          "raw_baseline_exit_afterimage_fp_count": 45,
+          "raw_baseline_exit_afterimage_fp_rate": 0.6923,
+          "raw_baseline_transient_total_fp_count": 116,
+          "raw_baseline_transient_total_fp_rate": 0.7484,
+          "raw_baseline_static_fp_count": 49,
+          "raw_baseline_static_fp_rate": 0.0051,
+          "anchor_instant_burst_fp_count": 90,
+          "anchor_instant_burst_fp_rate": 1.0,
+          "anchor_instant_exit_afterimage_fp_count": 0,
+          "anchor_instant_exit_afterimage_fp_rate": 0.0,
+          "anchor_instant_transient_total_fp_count": 90,
+          "anchor_instant_transient_total_fp_rate": 0.5806,
+          "anchor_instant_static_fp_count": 165,
+          "anchor_instant_static_fp_rate": 0.0173,
+          "anchor_persistent_burst_fp_count": 0,
+          "anchor_persistent_burst_fp_rate": 0.0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_exit_afterimage_fp_rate": 0.0,
+          "anchor_persistent_transient_total_fp_count": 0,
+          "anchor_persistent_transient_total_fp_rate": 0.0,
+          "anchor_persistent_static_fp_count": 8,
+          "anchor_persistent_static_fp_rate": 0.0008,
+          "transient_suppression_rate": 1.0,
+          "transient_suppression_vs_instant_rate": 1.0,
+          "transient_promoted_count": 0,
+          "transient_promoted_obs": 0,
+          "transient_matching_live_anchors": 0
+        },
+        "persistent_move_recall": {
+          "total_moves": 8,
+          "detected_moves": 8,
+          "promoted_moves": 8,
+          "recall": 1.0,
+          "mean_detection_latency_ms": 2750.0,
+          "max_detection_latency_ms": 3500,
+          "mean_instant_detection_latency_ms": 0.0
+        },
+        "ebbinghaus_forgetting": {
+          "abandoned_landmarks": 2,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "expected_reinforced": 6,
+          "forget_phase_hours": 18,
+          "mean_reinforced_effective_half_life_hours": 4.4
+        },
+        "jitter_diagnostics": {
+          "landmarks_total": 8,
+          "landmarks_near_boundary": 6,
+          "expected_object_states": 16,
+          "excess_promoted_anchors": 24,
+          "landmark_eval_obs": 9542,
+          "boundary_flip_obs": 1809,
+          "boundary_flip_rate": 0.1896,
+          "all_tracked_eval_obs": 11293,
+          "all_tracked_boundary_flip_obs": 1983,
+          "all_tracked_boundary_flip_rate": 0.1756,
+          "jitter_instant_fp_count": 231,
+          "jitter_persistent_fp_count": 18,
+          "jitter_promoted_anchors": 24
+        }
+      },
+      {
+        "seed": 303,
+        "storage": {
+          "raw_observations": 11394,
+          "raw_baseline_latest_per_cell_records": 58,
+          "anchor_count": 15,
+          "buffer_count": 0,
+          "total_retained_records": 15,
+          "peak_anchor_count": 56,
+          "peak_buffer_count": 36,
+          "peak_total_retained_records": 81,
+          "compression_ratio_total": 759.6,
+          "compression_ratio_peak": 140.67,
+          "compression_ratio_anchors_only": 759.6,
+          "raw_estimated_bytes": 3646080,
+          "total_estimated_bytes": 10080,
+          "byte_compression_ratio": 361.71,
+          "byte_model": {
+            "raw_record_bytes": 320,
+            "anchor_record_bytes": 672,
+            "buffer_record_bytes": 624
+          },
+          "merged_hits": 11039,
+          "total_reinforced": 10917,
+          "total_promoted": 56,
+          "total_merged": 0,
+          "forgotten_anchors": 41,
+          "evicted_buffer_entries": 299
+        },
+        "novelty": {
+          "burst_and_glitch_obs": 89,
+          "exit_afterimage_obs": 65,
+          "transient_total_obs": 154,
+          "static_obs": 9528,
+          "num_bursts_scheduled": 25,
+          "num_glitches_scheduled": 40,
+          "raw_baseline_burst_fp_count": 75,
+          "raw_baseline_burst_fp_rate": 0.8427,
+          "raw_baseline_exit_afterimage_fp_count": 47,
+          "raw_baseline_exit_afterimage_fp_rate": 0.7231,
+          "raw_baseline_transient_total_fp_count": 122,
+          "raw_baseline_transient_total_fp_rate": 0.7922,
+          "raw_baseline_static_fp_count": 47,
+          "raw_baseline_static_fp_rate": 0.0049,
+          "anchor_instant_burst_fp_count": 89,
+          "anchor_instant_burst_fp_rate": 1.0,
+          "anchor_instant_exit_afterimage_fp_count": 0,
+          "anchor_instant_exit_afterimage_fp_rate": 0.0,
+          "anchor_instant_transient_total_fp_count": 89,
+          "anchor_instant_transient_total_fp_rate": 0.5779,
+          "anchor_instant_static_fp_count": 142,
+          "anchor_instant_static_fp_rate": 0.0149,
+          "anchor_persistent_burst_fp_count": 0,
+          "anchor_persistent_burst_fp_rate": 0.0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_exit_afterimage_fp_rate": 0.0,
+          "anchor_persistent_transient_total_fp_count": 0,
+          "anchor_persistent_transient_total_fp_rate": 0.0,
+          "anchor_persistent_static_fp_count": 16,
+          "anchor_persistent_static_fp_rate": 0.0017,
+          "transient_suppression_rate": 1.0,
+          "transient_suppression_vs_instant_rate": 1.0,
+          "transient_promoted_count": 0,
+          "transient_promoted_obs": 0,
+          "transient_matching_live_anchors": 0
+        },
+        "persistent_move_recall": {
+          "total_moves": 8,
+          "detected_moves": 8,
+          "promoted_moves": 8,
+          "recall": 1.0,
+          "mean_detection_latency_ms": 3875.0,
+          "max_detection_latency_ms": 7500,
+          "mean_instant_detection_latency_ms": 0.0
+        },
+        "ebbinghaus_forgetting": {
+          "abandoned_landmarks": 2,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "expected_reinforced": 6,
+          "forget_phase_hours": 18,
+          "mean_reinforced_effective_half_life_hours": 4.34
+        },
+        "jitter_diagnostics": {
+          "landmarks_total": 8,
+          "landmarks_near_boundary": 8,
+          "expected_object_states": 16,
+          "excess_promoted_anchors": 40,
+          "landmark_eval_obs": 9543,
+          "boundary_flip_obs": 2516,
+          "boundary_flip_rate": 0.2636,
+          "all_tracked_eval_obs": 11305,
+          "all_tracked_boundary_flip_obs": 3287,
+          "all_tracked_boundary_flip_rate": 0.2908,
+          "jitter_instant_fp_count": 200,
+          "jitter_persistent_fp_count": 28,
+          "jitter_promoted_anchors": 40
+        }
+      }
+    ],
+    "aggregate": {
+      "compression_ratio_total": {
+        "min": 759.6,
+        "mean": 885.5867,
+        "max": 948.58
+      },
+      "compression_ratio_peak": {
+        "min": 140.67,
+        "mean": 175.8467,
+        "max": 203.27
+      },
+      "byte_compression_ratio": {
+        "min": 361.71,
+        "mean": 422.61,
+        "max": 454.41
+      },
+      "transient_suppression_rate": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "transient_promoted_count": {
+        "min": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "raw_baseline_exit_afterimage_fp_rate": {
+        "min": 0.6923,
+        "mean": 0.7282,
+        "max": 0.7692
+      },
+      "anchor_instant_exit_afterimage_fp_rate": {
+        "min": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "anchor_persistent_exit_afterimage_fp_rate": {
+        "min": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "anchor_persistent_static_fp_rate": {
+        "min": 0.0008,
+        "mean": 0.0011,
+        "max": 0.0017
+      },
+      "persistent_move_recall": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "mean_detection_latency_ms": {
+        "min": 2625.0,
+        "mean": 3083.3333,
+        "max": 3875.0
+      },
+      "max_detection_latency_ms": {
+        "min": 3500.0,
+        "mean": 4833.3333,
+        "max": 7500.0
+      },
+      "forgotten_abandoned": {
+        "min": 2.0,
+        "mean": 2.0,
+        "max": 2.0
+      },
+      "retained_reinforced": {
+        "min": 6.0,
+        "mean": 6.0,
+        "max": 6.0
+      },
+      "boundary_flip_rate": {
+        "min": 0.1896,
+        "mean": 0.2196,
+        "max": 0.2636
+      },
+      "jitter_persistent_fp_count": {
+        "min": 18.0,
+        "mean": 21.3333,
+        "max": 28.0
+      },
+      "jitter_promoted_anchors": {
+        "min": 24.0,
+        "mean": 30.3333,
+        "max": 40.0
+      },
+      "excess_promoted_anchors": {
+        "min": 24.0,
+        "mean": 30.3333,
+        "max": 40.0
+      }
+    }
+  },
+  "neighbor_matching": {
+    "policy": {
+      "ring_capacity": 256,
+      "ring_window_ms": 30000,
+      "min_hits": 3,
+      "min_persist_ms": 2000,
+      "spatial_order": 4,
+      "merge_similarity": 0.85,
+      "novelty_threshold": 0.35,
+      "base_half_life_ms": 3600000.0,
+      "stability_growth": 0.5,
+      "max_half_life_ms": 86400000.0,
+      "reinforce_boost": 0.35,
+      "forget_threshold": 0.1,
+      "max_anchors": null,
+      "max_anchors_per_cell": null,
+      "weight_novelty_by_strength": false,
+      "auto_consolidate": true,
+      "match_neighbor_cells": true
+    },
+    "train_seed": {
+      "seed": 42,
+      "storage": {
+        "raw_observations": 11379,
+        "raw_baseline_latest_per_cell_records": 62,
+        "anchor_count": 6,
+        "buffer_count": 0,
+        "total_retained_records": 6,
+        "peak_anchor_count": 16,
+        "peak_buffer_count": 32,
+        "peak_total_retained_records": 32,
+        "compression_ratio_total": 1896.5,
+        "compression_ratio_peak": 355.59,
+        "compression_ratio_anchors_only": 1896.5,
+        "raw_estimated_bytes": 3641280,
+        "total_estimated_bytes": 4032,
+        "byte_compression_ratio": 903.1,
+        "byte_model": {
+          "raw_record_bytes": 320,
+          "anchor_record_bytes": 672,
+          "buffer_record_bytes": 624
+        },
+        "merged_hits": 11234,
+        "total_reinforced": 11183,
+        "total_promoted": 16,
+        "total_merged": 0,
+        "forgotten_anchors": 10,
+        "evicted_buffer_entries": 129
+      },
+      "novelty": {
+        "burst_and_glitch_obs": 93,
+        "exit_afterimage_obs": 65,
+        "transient_total_obs": 158,
+        "static_obs": 9509,
+        "num_bursts_scheduled": 25,
+        "num_glitches_scheduled": 40,
+        "raw_baseline_burst_fp_count": 80,
+        "raw_baseline_burst_fp_rate": 0.8602,
+        "raw_baseline_exit_afterimage_fp_count": 28,
+        "raw_baseline_exit_afterimage_fp_rate": 0.4308,
+        "raw_baseline_transient_total_fp_count": 108,
+        "raw_baseline_transient_total_fp_rate": 0.6835,
+        "raw_baseline_static_fp_count": 66,
+        "raw_baseline_static_fp_rate": 0.0069,
+        "anchor_instant_burst_fp_count": 93,
+        "anchor_instant_burst_fp_rate": 1.0,
+        "anchor_instant_exit_afterimage_fp_count": 0,
+        "anchor_instant_exit_afterimage_fp_rate": 0.0,
+        "anchor_instant_transient_total_fp_count": 93,
+        "anchor_instant_transient_total_fp_rate": 0.5886,
+        "anchor_instant_static_fp_count": 0,
+        "anchor_instant_static_fp_rate": 0.0,
+        "anchor_persistent_burst_fp_count": 0,
+        "anchor_persistent_burst_fp_rate": 0.0,
+        "anchor_persistent_exit_afterimage_fp_count": 0,
+        "anchor_persistent_exit_afterimage_fp_rate": 0.0,
+        "anchor_persistent_transient_total_fp_count": 0,
+        "anchor_persistent_transient_total_fp_rate": 0.0,
+        "anchor_persistent_static_fp_count": 0,
+        "anchor_persistent_static_fp_rate": 0.0,
+        "transient_suppression_rate": 1.0,
+        "transient_suppression_vs_instant_rate": 1.0,
+        "transient_promoted_count": 0,
+        "transient_promoted_obs": 0,
+        "transient_matching_live_anchors": 0
+      },
+      "persistent_move_recall": {
+        "total_moves": 8,
+        "detected_moves": 8,
+        "promoted_moves": 8,
+        "recall": 1.0,
+        "mean_detection_latency_ms": 2375.0,
+        "max_detection_latency_ms": 3000,
+        "mean_instant_detection_latency_ms": 0.0
+      },
+      "ebbinghaus_forgetting": {
+        "abandoned_landmarks": 2,
+        "forgotten_abandoned": 2,
+        "retained_reinforced": 6,
+        "expected_reinforced": 6,
+        "forget_phase_hours": 18,
+        "mean_reinforced_effective_half_life_hours": 4.51
+      },
+      "jitter_diagnostics": {
+        "landmarks_total": 8,
+        "landmarks_near_boundary": 8,
+        "expected_object_states": 16,
+        "excess_promoted_anchors": 0,
+        "landmark_eval_obs": 9539,
+        "boundary_flip_obs": 4050,
+        "boundary_flip_rate": 0.4246,
+        "all_tracked_eval_obs": 11286,
+        "all_tracked_boundary_flip_obs": 4825,
+        "all_tracked_boundary_flip_rate": 0.4275,
+        "jitter_instant_fp_count": 22,
+        "jitter_persistent_fp_count": 5,
+        "jitter_promoted_anchors": 9
+      }
+    },
+    "held_out_seeds": {
+      "runs": [
+        {
+          "seed": 101,
+          "storage": {
+            "raw_observations": 11383,
+            "raw_baseline_latest_per_cell_records": 56,
+            "anchor_count": 6,
+            "buffer_count": 0,
+            "total_retained_records": 6,
+            "peak_anchor_count": 16,
+            "peak_buffer_count": 32,
+            "peak_total_retained_records": 32,
+            "compression_ratio_total": 1897.17,
+            "compression_ratio_peak": 355.72,
+            "compression_ratio_anchors_only": 1897.17,
+            "raw_estimated_bytes": 3642560,
+            "total_estimated_bytes": 4032,
+            "byte_compression_ratio": 903.41,
+            "byte_model": {
+              "raw_record_bytes": 320,
+              "anchor_record_bytes": 672,
+              "buffer_record_bytes": 624
+            },
+            "merged_hits": 11271,
+            "total_reinforced": 11212,
+            "total_promoted": 16,
+            "total_merged": 0,
+            "forgotten_anchors": 10,
+            "evicted_buffer_entries": 96
+          },
+          "novelty": {
+            "burst_and_glitch_obs": 83,
+            "exit_afterimage_obs": 65,
+            "transient_total_obs": 148,
+            "static_obs": 9523,
+            "num_bursts_scheduled": 25,
+            "num_glitches_scheduled": 40,
+            "raw_baseline_burst_fp_count": 69,
+            "raw_baseline_burst_fp_rate": 0.8313,
+            "raw_baseline_exit_afterimage_fp_count": 50,
+            "raw_baseline_exit_afterimage_fp_rate": 0.7692,
+            "raw_baseline_transient_total_fp_count": 119,
+            "raw_baseline_transient_total_fp_rate": 0.8041,
+            "raw_baseline_static_fp_count": 40,
+            "raw_baseline_static_fp_rate": 0.0042,
+            "anchor_instant_burst_fp_count": 83,
+            "anchor_instant_burst_fp_rate": 1.0,
+            "anchor_instant_exit_afterimage_fp_count": 0,
+            "anchor_instant_exit_afterimage_fp_rate": 0.0,
+            "anchor_instant_transient_total_fp_count": 83,
+            "anchor_instant_transient_total_fp_rate": 0.5608,
+            "anchor_instant_static_fp_count": 0,
+            "anchor_instant_static_fp_rate": 0.0,
+            "anchor_persistent_burst_fp_count": 0,
+            "anchor_persistent_burst_fp_rate": 0.0,
+            "anchor_persistent_exit_afterimage_fp_count": 0,
+            "anchor_persistent_exit_afterimage_fp_rate": 0.0,
+            "anchor_persistent_transient_total_fp_count": 0,
+            "anchor_persistent_transient_total_fp_rate": 0.0,
+            "anchor_persistent_static_fp_count": 0,
+            "anchor_persistent_static_fp_rate": 0.0,
+            "transient_suppression_rate": 1.0,
+            "transient_suppression_vs_instant_rate": 1.0,
+            "transient_promoted_count": 0,
+            "transient_promoted_obs": 0,
+            "transient_matching_live_anchors": 0
+          },
+          "persistent_move_recall": {
+            "total_moves": 8,
+            "detected_moves": 8,
+            "promoted_moves": 8,
+            "recall": 1.0,
+            "mean_detection_latency_ms": 2125.0,
+            "max_detection_latency_ms": 2500,
+            "mean_instant_detection_latency_ms": 0.0
+          },
+          "ebbinghaus_forgetting": {
+            "abandoned_landmarks": 2,
+            "forgotten_abandoned": 2,
+            "retained_reinforced": 6,
+            "expected_reinforced": 6,
+            "forget_phase_hours": 18,
+            "mean_reinforced_effective_half_life_hours": 4.51
+          },
+          "jitter_diagnostics": {
+            "landmarks_total": 8,
+            "landmarks_near_boundary": 6,
+            "expected_object_states": 16,
+            "excess_promoted_anchors": 0,
+            "landmark_eval_obs": 9549,
+            "boundary_flip_obs": 1962,
+            "boundary_flip_rate": 0.2055,
+            "all_tracked_eval_obs": 11300,
+            "all_tracked_boundary_flip_obs": 2311,
+            "all_tracked_boundary_flip_rate": 0.2045,
+            "jitter_instant_fp_count": 12,
+            "jitter_persistent_fp_count": 0,
+            "jitter_promoted_anchors": 5
+          }
+        },
+        {
+          "seed": 202,
+          "storage": {
+            "raw_observations": 11383,
+            "raw_baseline_latest_per_cell_records": 53,
+            "anchor_count": 6,
+            "buffer_count": 0,
+            "total_retained_records": 6,
+            "peak_anchor_count": 16,
+            "peak_buffer_count": 33,
+            "peak_total_retained_records": 33,
+            "compression_ratio_total": 1897.17,
+            "compression_ratio_peak": 344.94,
+            "compression_ratio_anchors_only": 1897.17,
+            "raw_estimated_bytes": 3642560,
+            "total_estimated_bytes": 4032,
+            "byte_compression_ratio": 903.41,
+            "byte_model": {
+              "raw_record_bytes": 320,
+              "anchor_record_bytes": 672,
+              "buffer_record_bytes": 624
+            },
+            "merged_hits": 11260,
+            "total_reinforced": 11203,
+            "total_promoted": 16,
+            "total_merged": 0,
+            "forgotten_anchors": 10,
+            "evicted_buffer_entries": 107
+          },
+          "novelty": {
+            "burst_and_glitch_obs": 90,
+            "exit_afterimage_obs": 65,
+            "transient_total_obs": 155,
+            "static_obs": 9516,
+            "num_bursts_scheduled": 25,
+            "num_glitches_scheduled": 40,
+            "raw_baseline_burst_fp_count": 71,
+            "raw_baseline_burst_fp_rate": 0.7889,
+            "raw_baseline_exit_afterimage_fp_count": 45,
+            "raw_baseline_exit_afterimage_fp_rate": 0.6923,
+            "raw_baseline_transient_total_fp_count": 116,
+            "raw_baseline_transient_total_fp_rate": 0.7484,
+            "raw_baseline_static_fp_count": 49,
+            "raw_baseline_static_fp_rate": 0.0051,
+            "anchor_instant_burst_fp_count": 90,
+            "anchor_instant_burst_fp_rate": 1.0,
+            "anchor_instant_exit_afterimage_fp_count": 0,
+            "anchor_instant_exit_afterimage_fp_rate": 0.0,
+            "anchor_instant_transient_total_fp_count": 90,
+            "anchor_instant_transient_total_fp_rate": 0.5806,
+            "anchor_instant_static_fp_count": 0,
+            "anchor_instant_static_fp_rate": 0.0,
+            "anchor_persistent_burst_fp_count": 0,
+            "anchor_persistent_burst_fp_rate": 0.0,
+            "anchor_persistent_exit_afterimage_fp_count": 0,
+            "anchor_persistent_exit_afterimage_fp_rate": 0.0,
+            "anchor_persistent_transient_total_fp_count": 0,
+            "anchor_persistent_transient_total_fp_rate": 0.0,
+            "anchor_persistent_static_fp_count": 0,
+            "anchor_persistent_static_fp_rate": 0.0,
+            "transient_suppression_rate": 1.0,
+            "transient_suppression_vs_instant_rate": 1.0,
+            "transient_promoted_count": 0,
+            "transient_promoted_obs": 0,
+            "transient_matching_live_anchors": 0
+          },
+          "persistent_move_recall": {
+            "total_moves": 8,
+            "detected_moves": 8,
+            "promoted_moves": 8,
+            "recall": 1.0,
+            "mean_detection_latency_ms": 2312.5,
+            "max_detection_latency_ms": 3500,
+            "mean_instant_detection_latency_ms": 0.0
+          },
+          "ebbinghaus_forgetting": {
+            "abandoned_landmarks": 2,
+            "forgotten_abandoned": 2,
+            "retained_reinforced": 6,
+            "expected_reinforced": 6,
+            "forget_phase_hours": 18,
+            "mean_reinforced_effective_half_life_hours": 4.51
+          },
+          "jitter_diagnostics": {
+            "landmarks_total": 8,
+            "landmarks_near_boundary": 6,
+            "expected_object_states": 16,
+            "excess_promoted_anchors": 0,
+            "landmark_eval_obs": 9542,
+            "boundary_flip_obs": 1809,
+            "boundary_flip_rate": 0.1896,
+            "all_tracked_eval_obs": 11293,
+            "all_tracked_boundary_flip_obs": 1983,
+            "all_tracked_boundary_flip_rate": 0.1756,
+            "jitter_instant_fp_count": 6,
+            "jitter_persistent_fp_count": 1,
+            "jitter_promoted_anchors": 3
+          }
+        },
+        {
+          "seed": 303,
+          "storage": {
+            "raw_observations": 11394,
+            "raw_baseline_latest_per_cell_records": 58,
+            "anchor_count": 6,
+            "buffer_count": 0,
+            "total_retained_records": 6,
+            "peak_anchor_count": 16,
+            "peak_buffer_count": 34,
+            "peak_total_retained_records": 34,
+            "compression_ratio_total": 1899.0,
+            "compression_ratio_peak": 335.12,
+            "compression_ratio_anchors_only": 1899.0,
+            "raw_estimated_bytes": 3646080,
+            "total_estimated_bytes": 4032,
+            "byte_compression_ratio": 904.29,
+            "byte_model": {
+              "raw_record_bytes": 320,
+              "anchor_record_bytes": 672,
+              "buffer_record_bytes": 624
+            },
+            "merged_hits": 11263,
+            "total_reinforced": 11211,
+            "total_promoted": 16,
+            "total_merged": 0,
+            "forgotten_anchors": 10,
+            "evicted_buffer_entries": 115
+          },
+          "novelty": {
+            "burst_and_glitch_obs": 89,
+            "exit_afterimage_obs": 65,
+            "transient_total_obs": 154,
+            "static_obs": 9528,
+            "num_bursts_scheduled": 25,
+            "num_glitches_scheduled": 40,
+            "raw_baseline_burst_fp_count": 75,
+            "raw_baseline_burst_fp_rate": 0.8427,
+            "raw_baseline_exit_afterimage_fp_count": 47,
+            "raw_baseline_exit_afterimage_fp_rate": 0.7231,
+            "raw_baseline_transient_total_fp_count": 122,
+            "raw_baseline_transient_total_fp_rate": 0.7922,
+            "raw_baseline_static_fp_count": 47,
+            "raw_baseline_static_fp_rate": 0.0049,
+            "anchor_instant_burst_fp_count": 89,
+            "anchor_instant_burst_fp_rate": 1.0,
+            "anchor_instant_exit_afterimage_fp_count": 0,
+            "anchor_instant_exit_afterimage_fp_rate": 0.0,
+            "anchor_instant_transient_total_fp_count": 89,
+            "anchor_instant_transient_total_fp_rate": 0.5779,
+            "anchor_instant_static_fp_count": 0,
+            "anchor_instant_static_fp_rate": 0.0,
+            "anchor_persistent_burst_fp_count": 0,
+            "anchor_persistent_burst_fp_rate": 0.0,
+            "anchor_persistent_exit_afterimage_fp_count": 0,
+            "anchor_persistent_exit_afterimage_fp_rate": 0.0,
+            "anchor_persistent_transient_total_fp_count": 0,
+            "anchor_persistent_transient_total_fp_rate": 0.0,
+            "anchor_persistent_static_fp_count": 0,
+            "anchor_persistent_static_fp_rate": 0.0,
+            "transient_suppression_rate": 1.0,
+            "transient_suppression_vs_instant_rate": 1.0,
+            "transient_promoted_count": 0,
+            "transient_promoted_obs": 0,
+            "transient_matching_live_anchors": 0
+          },
+          "persistent_move_recall": {
+            "total_moves": 8,
+            "detected_moves": 8,
+            "promoted_moves": 8,
+            "recall": 1.0,
+            "mean_detection_latency_ms": 2375.0,
+            "max_detection_latency_ms": 3500,
+            "mean_instant_detection_latency_ms": 0.0
+          },
+          "ebbinghaus_forgetting": {
+            "abandoned_landmarks": 2,
+            "forgotten_abandoned": 2,
+            "retained_reinforced": 6,
+            "expected_reinforced": 6,
+            "forget_phase_hours": 18,
+            "mean_reinforced_effective_half_life_hours": 4.51
+          },
+          "jitter_diagnostics": {
+            "landmarks_total": 8,
+            "landmarks_near_boundary": 8,
+            "expected_object_states": 16,
+            "excess_promoted_anchors": 0,
+            "landmark_eval_obs": 9543,
+            "boundary_flip_obs": 2516,
+            "boundary_flip_rate": 0.2636,
+            "all_tracked_eval_obs": 11305,
+            "all_tracked_boundary_flip_obs": 3287,
+            "all_tracked_boundary_flip_rate": 0.2908,
+            "jitter_instant_fp_count": 13,
+            "jitter_persistent_fp_count": 4,
+            "jitter_promoted_anchors": 10
+          }
+        }
+      ],
+      "aggregate": {
+        "compression_ratio_total": {
+          "min": 1897.17,
+          "mean": 1897.78,
+          "max": 1899.0
+        },
+        "compression_ratio_peak": {
+          "min": 335.12,
+          "mean": 345.26,
+          "max": 355.72
+        },
+        "byte_compression_ratio": {
+          "min": 903.41,
+          "mean": 903.7033,
+          "max": 904.29
+        },
+        "transient_suppression_rate": {
+          "min": 1.0,
+          "mean": 1.0,
+          "max": 1.0
+        },
+        "transient_promoted_count": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "raw_baseline_exit_afterimage_fp_rate": {
+          "min": 0.6923,
+          "mean": 0.7282,
+          "max": 0.7692
+        },
+        "anchor_instant_exit_afterimage_fp_rate": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "anchor_persistent_exit_afterimage_fp_rate": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "anchor_persistent_static_fp_rate": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "persistent_move_recall": {
+          "min": 1.0,
+          "mean": 1.0,
+          "max": 1.0
+        },
+        "mean_detection_latency_ms": {
+          "min": 2125.0,
+          "mean": 2270.8333,
+          "max": 2375.0
+        },
+        "max_detection_latency_ms": {
+          "min": 2500.0,
+          "mean": 3166.6667,
+          "max": 3500.0
+        },
+        "forgotten_abandoned": {
+          "min": 2.0,
+          "mean": 2.0,
+          "max": 2.0
+        },
+        "retained_reinforced": {
+          "min": 6.0,
+          "mean": 6.0,
+          "max": 6.0
+        },
+        "boundary_flip_rate": {
+          "min": 0.1896,
+          "mean": 0.2196,
+          "max": 0.2636
+        },
+        "jitter_persistent_fp_count": {
+          "min": 0.0,
+          "mean": 1.6667,
+          "max": 4.0
+        },
+        "jitter_promoted_anchors": {
+          "min": 3.0,
+          "mean": 6.0,
+          "max": 10.0
+        },
+        "excess_promoted_anchors": {
+          "min": 0.0,
+          "mean": 0.0,
+          "max": 0.0
+        }
+      }
+    }
+  },
+  "tuning": {
+    "applied": true,
+    "method": "agent-build-loop read-only ratchet (one isolated change per attempt)",
+    "train_seed": 42,
+    "held_out_seeds": [
+      101,
+      202,
+      303
+    ],
+    "hard_gates": [
+      "persistent_move_recall == 1.0",
+      "transient_promoted_count == 0"
+    ],
+    "objective_order": [
+      "maximize transient_suppression_rate",
+      "maximize compression_ratio_peak",
+      "minimize mean_detection_latency_ms"
+    ],
+    "results_tsv_path": "scratch/sweep_memory_consolidation/results.tsv",
+    "total_attempts": 25,
+    "baseline_policy": {
+      "ring_capacity": 256,
+      "ring_window_ms": 30000,
+      "min_hits": 3,
+      "min_persist_ms": 2000,
+      "spatial_order": 4,
+      "merge_similarity": 0.85,
+      "novelty_threshold": 0.35,
+      "base_half_life_ms": 3600000.0,
+      "stability_growth": 0.5,
+      "max_half_life_ms": 86400000.0,
+      "reinforce_boost": 0.35,
+      "forget_threshold": 0.1,
+      "max_anchors": null,
+      "max_anchors_per_cell": null,
+      "weight_novelty_by_strength": false,
+      "auto_consolidate": true
+    },
+    "baseline_train_seed_42": {
+      "compression_ratio_total": 669.35,
+      "compression_ratio_peak": 137.1,
+      "byte_compression_ratio": 318.74,
+      "total_promoted": 59,
+      "peak_total_retained_records": 83,
+      "transient_suppression_rate": 0.9907,
+      "transient_promoted_count": 0,
+      "anchor_persistent_exit_afterimage_fp_count": 1,
+      "anchor_persistent_static_fp_count": 14,
+      "persistent_move_recall": 1.0,
+      "mean_detection_latency_ms": 3250.0,
+      "max_detection_latency_ms": 6500,
+      "forgotten_abandoned": 2,
+      "retained_reinforced": 6,
+      "jitter_promoted_anchors": 43
+    },
+    "baseline_held_out_aggregate": {
+      "compression_ratio_total": {
+        "min": 759.6,
+        "mean": 885.5867,
+        "max": 948.58
+      },
+      "compression_ratio_peak": {
+        "min": 140.67,
+        "mean": 175.8467,
+        "max": 203.27
+      },
+      "byte_compression_ratio": {
+        "min": 361.71,
+        "mean": 422.61,
+        "max": 454.41
+      },
+      "transient_suppression_rate": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "transient_promoted_count": {
+        "min": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "raw_baseline_exit_afterimage_fp_rate": {
+        "min": 0.6923,
+        "mean": 0.7282,
+        "max": 0.7692
+      },
+      "anchor_instant_exit_afterimage_fp_rate": {
+        "min": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "anchor_persistent_exit_afterimage_fp_rate": {
+        "min": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "anchor_persistent_static_fp_rate": {
+        "min": 0.0008,
+        "mean": 0.0011,
+        "max": 0.0017
+      },
+      "persistent_move_recall": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "mean_detection_latency_ms": {
+        "min": 2625.0,
+        "mean": 3083.3333,
+        "max": 3875.0
+      },
+      "max_detection_latency_ms": {
+        "min": 3500.0,
+        "mean": 4833.3333,
+        "max": 7500.0
+      },
+      "forgotten_abandoned": {
+        "min": 2.0,
+        "mean": 2.0,
+        "max": 2.0
+      },
+      "retained_reinforced": {
+        "min": 6.0,
+        "mean": 6.0,
+        "max": 6.0
+      },
+      "boundary_flip_rate": {
+        "min": 0.1896,
+        "mean": 0.2196,
+        "max": 0.2636
+      },
+      "jitter_persistent_fp_count": {
+        "min": 18.0,
+        "mean": 21.3333,
+        "max": 28.0
+      },
+      "jitter_promoted_anchors": {
+        "min": 24.0,
+        "mean": 30.3333,
+        "max": 40.0
+      }
+    },
+    "best_non_spatial_policy": {
+      "ring_capacity": 256,
+      "ring_window_ms": 30000,
+      "min_hits": 2,
+      "min_persist_ms": 1500,
+      "spatial_order": 4,
+      "merge_similarity": 0.85,
+      "novelty_threshold": 0.35,
+      "base_half_life_ms": 3600000.0,
+      "stability_growth": 0.5,
+      "max_half_life_ms": 86400000.0,
+      "reinforce_boost": 0.35,
+      "forget_threshold": 0.1,
+      "max_anchors": null,
+      "max_anchors_per_cell": null,
+      "weight_novelty_by_strength": false,
+      "auto_consolidate": true
+    },
+    "best_non_spatial_changes": {
+      "min_hits": 2,
+      "min_persist_ms": 1500
+    },
+    "best_non_spatial_train_seed_42": {
+      "compression_ratio_total": 669.35,
+      "compression_ratio_peak": 132.31,
+      "byte_compression_ratio": 318.74,
+      "total_promoted": 70,
+      "peak_total_retained_records": 86,
+      "transient_suppression_rate": 1.0,
+      "transient_promoted_count": 0,
+      "anchor_persistent_exit_afterimage_fp_count": 0,
+      "anchor_persistent_static_fp_count": 19,
+      "persistent_move_recall": 1.0,
+      "mean_detection_latency_ms": 2500.0,
+      "max_detection_latency_ms": 5000,
+      "forgotten_abandoned": 2,
+      "retained_reinforced": 6,
+      "jitter_promoted_anchors": 54
+    },
+    "best_non_spatial_held_out_aggregate": {
+      "compression_ratio_total": {
+        "min": 759.6,
+        "mean": 885.5867,
+        "max": 948.58
+      },
+      "compression_ratio_peak": {
+        "min": 142.43,
+        "mean": 168.0533,
+        "max": 186.61
+      },
+      "byte_compression_ratio": {
+        "min": 361.71,
+        "mean": 422.61,
+        "max": 454.41
+      },
+      "transient_suppression_rate": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "transient_promoted_count": {
+        "min": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "raw_baseline_exit_afterimage_fp_rate": {
+        "min": 0.6923,
+        "mean": 0.7282,
+        "max": 0.7692
+      },
+      "anchor_instant_exit_afterimage_fp_rate": {
+        "min": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "anchor_persistent_exit_afterimage_fp_rate": {
+        "min": 0.0,
+        "mean": 0.0,
+        "max": 0.0
+      },
+      "anchor_persistent_static_fp_rate": {
+        "min": 0.0012,
+        "mean": 0.0014,
+        "max": 0.0017
+      },
+      "persistent_move_recall": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "mean_detection_latency_ms": {
+        "min": 1812.5,
+        "mean": 2229.1667,
+        "max": 2625.0
+      },
+      "max_detection_latency_ms": {
+        "min": 3000.0,
+        "mean": 3333.3333,
+        "max": 3500.0
+      },
+      "forgotten_abandoned": {
+        "min": 2.0,
+        "mean": 2.0,
+        "max": 2.0
+      },
+      "retained_reinforced": {
+        "min": 6.0,
+        "mean": 6.0,
+        "max": 6.0
+      },
+      "boundary_flip_rate": {
+        "min": 0.1896,
+        "mean": 0.2196,
+        "max": 0.2636
+      },
+      "jitter_persistent_fp_count": {
+        "min": 23.0,
+        "mean": 24.6667,
+        "max": 28.0
+      },
+      "jitter_promoted_anchors": {
+        "min": 32.0,
+        "mean": 37.3333,
+        "max": 45.0
+      }
+    },
+    "spatial_order_probes": [
+      {
+        "spatial_order": 3,
+        "train_seed_42": {
+          "compression_ratio_total": 1422.38,
+          "compression_ratio_peak": 258.61,
+          "byte_compression_ratio": 677.32,
+          "total_promoted": 28,
+          "peak_total_retained_records": 44,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 2,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 3000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 12
+        },
+        "held_out_aggregate": {
+          "compression_ratio_total": {
+            "min": 1138.3,
+            "mean": 1328.4767,
+            "max": 1424.25
+          },
+          "compression_ratio_peak": {
+            "min": 252.96,
+            "mean": 281.0567,
+            "max": 325.23
+          },
+          "byte_compression_ratio": {
+            "min": 542.05,
+            "mean": 632.6067,
+            "max": 678.21
+          },
+          "transient_suppression_rate": {
+            "min": 1.0,
+            "mean": 1.0,
+            "max": 1.0
+          },
+          "transient_promoted_count": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "raw_baseline_exit_afterimage_fp_rate": {
+            "min": 0.8,
+            "mean": 0.8615,
+            "max": 0.9077
+          },
+          "anchor_instant_exit_afterimage_fp_rate": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "anchor_persistent_exit_afterimage_fp_rate": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "anchor_persistent_static_fp_rate": {
+            "min": 0.0002,
+            "mean": 0.0003,
+            "max": 0.0004
+          },
+          "persistent_move_recall": {
+            "min": 1.0,
+            "mean": 1.0,
+            "max": 1.0
+          },
+          "mean_detection_latency_ms": {
+            "min": 2312.5,
+            "mean": 2375.0,
+            "max": 2437.5
+          },
+          "max_detection_latency_ms": {
+            "min": 3500.0,
+            "mean": 3500.0,
+            "max": 3500.0
+          },
+          "forgotten_abandoned": {
+            "min": 2.0,
+            "mean": 2.0,
+            "max": 2.0
+          },
+          "retained_reinforced": {
+            "min": 6.0,
+            "mean": 6.0,
+            "max": 6.0
+          },
+          "boundary_flip_rate": {
+            "min": 0.0907,
+            "mean": 0.1169,
+            "max": 0.1587
+          },
+          "jitter_persistent_fp_count": {
+            "min": 4.0,
+            "mean": 6.3333,
+            "max": 9.0
+          },
+          "jitter_promoted_anchors": {
+            "min": 7.0,
+            "mean": 9.0,
+            "max": 10.0
+          }
+        }
+      },
+      {
+        "spatial_order": 2,
+        "train_seed_42": {
+          "compression_ratio_total": 1627.86,
+          "compression_ratio_peak": 299.87,
+          "byte_compression_ratio": 775.17,
+          "total_promoted": 20,
+          "peak_total_retained_records": 38,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 0,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2437.5,
+          "max_detection_latency_ms": 3500,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 4
+        },
+        "held_out_aggregate": {
+          "compression_ratio_total": {
+            "min": 1627.71,
+            "mean": 1717.7933,
+            "max": 1897.67
+          },
+          "compression_ratio_peak": {
+            "min": 271.29,
+            "mean": 313.9767,
+            "max": 345.33
+          },
+          "byte_compression_ratio": {
+            "min": 775.1,
+            "mean": 817.9967,
+            "max": 903.65
+          },
+          "transient_suppression_rate": {
+            "min": 1.0,
+            "mean": 1.0,
+            "max": 1.0
+          },
+          "transient_promoted_count": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "raw_baseline_exit_afterimage_fp_rate": {
+            "min": 0.9077,
+            "mean": 0.9436,
+            "max": 0.9692
+          },
+          "anchor_instant_exit_afterimage_fp_rate": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "anchor_persistent_exit_afterimage_fp_rate": {
+            "min": 0.0,
+            "mean": 0.0,
+            "max": 0.0
+          },
+          "anchor_persistent_static_fp_rate": {
+            "min": 0.0002,
+            "mean": 0.0002,
+            "max": 0.0002
+          },
+          "persistent_move_recall": {
+            "min": 1.0,
+            "mean": 1.0,
+            "max": 1.0
+          },
+          "mean_detection_latency_ms": {
+            "min": 2125.0,
+            "mean": 2270.8333,
+            "max": 2500.0
+          },
+          "max_detection_latency_ms": {
+            "min": 2500.0,
+            "mean": 2833.3333,
+            "max": 3500.0
+          },
+          "forgotten_abandoned": {
+            "min": 2.0,
+            "mean": 2.0,
+            "max": 2.0
+          },
+          "retained_reinforced": {
+            "min": 6.0,
+            "mean": 6.0,
+            "max": 6.0
+          },
+          "boundary_flip_rate": {
+            "min": 0.0263,
+            "mean": 0.0364,
+            "max": 0.0432
+          },
+          "jitter_persistent_fp_count": {
+            "min": 1.0,
+            "mean": 3.0,
+            "max": 4.0
+          },
+          "jitter_promoted_anchors": {
+            "min": 4.0,
+            "mean": 4.6667,
+            "max": 6.0
+          }
+        }
+      }
+    ],
+    "attempts": [
+      {
+        "attempt_id": "a0",
+        "verdict": "baseline",
+        "hypothesis": "Baseline analytical AnchorPolicy defaults.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {},
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 137.1,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 59,
+          "peak_total_retained_records": 83,
+          "transient_suppression_rate": 0.9907,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 1,
+          "anchor_persistent_static_fp_count": 14,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 3250.0,
+          "max_detection_latency_ms": 6500,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 43
+        }
+      },
+      {
+        "attempt_id": "a1",
+        "verdict": "keep",
+        "hypothesis": "Single change from current best: min_hits=2.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 69,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 19,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2812.5,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 53
+        }
+      },
+      {
+        "attempt_id": "a2",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: min_hits=4.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 4
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 129.31,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 54,
+          "peak_total_retained_records": 88,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 14,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 4125.0,
+          "max_detection_latency_ms": 8000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 38
+        }
+      },
+      {
+        "attempt_id": "a3",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: min_hits=5.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 5
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 125.04,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 49,
+          "peak_total_retained_records": 91,
+          "transient_suppression_rate": 0.9907,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 1,
+          "anchor_persistent_static_fp_count": 10,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 5125.0,
+          "max_detection_latency_ms": 12000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 33
+        }
+      },
+      {
+        "attempt_id": "a4",
+        "verdict": "keep",
+        "hypothesis": "Single change from current best: min_persist_ms=1500.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 70,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 19,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 54
+        }
+      },
+      {
+        "attempt_id": "a5",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: min_persist_ms=2500.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 2500
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 69,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 20,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 3125.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 53
+        }
+      },
+      {
+        "attempt_id": "a6",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: min_persist_ms=3000.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 3000
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 69,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 20,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 3687.5,
+          "max_detection_latency_ms": 6500,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 53
+        }
+      },
+      {
+        "attempt_id": "a7",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: min_persist_ms=4000.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 4000
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 69,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 21,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 4750.0,
+          "max_detection_latency_ms": 7000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 53
+        }
+      },
+      {
+        "attempt_id": "a8",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: ring_window_ms=5000.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "ring_window_ms": 5000,
+          "min_hits": 2,
+          "min_persist_ms": 1500
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 167.34,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 59,
+          "peak_total_retained_records": 68,
+          "transient_suppression_rate": 0.9907,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 1,
+          "anchor_persistent_static_fp_count": 13,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 43
+        }
+      },
+      {
+        "attempt_id": "a9",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: ring_window_ms=10000.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "ring_window_ms": 10000,
+          "min_hits": 2,
+          "min_persist_ms": 1500
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 149.72,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 64,
+          "peak_total_retained_records": 76,
+          "transient_suppression_rate": 0.9907,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 1,
+          "anchor_persistent_static_fp_count": 14,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 48
+        }
+      },
+      {
+        "attempt_id": "a10",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: ring_window_ms=15000.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "ring_window_ms": 15000,
+          "min_hits": 2,
+          "min_persist_ms": 1500
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 144.04,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 67,
+          "peak_total_retained_records": 79,
+          "transient_suppression_rate": 0.9907,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 1,
+          "anchor_persistent_static_fp_count": 17,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 51
+        }
+      },
+      {
+        "attempt_id": "a11",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: ring_window_ms=60000.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "ring_window_ms": 60000,
+          "min_hits": 2,
+          "min_persist_ms": 1500
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 118.53,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 74,
+          "peak_total_retained_records": 96,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 23,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 58
+        }
+      },
+      {
+        "attempt_id": "a12",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: merge_similarity=0.75.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500,
+          "merge_similarity": 0.75
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 129.31,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 72,
+          "peak_total_retained_records": 88,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 18,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2062.5,
+          "max_detection_latency_ms": 3000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 56
+        }
+      },
+      {
+        "attempt_id": "a13",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: merge_similarity=0.80.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500,
+          "merge_similarity": 0.8
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 130.79,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 71,
+          "peak_total_retained_records": 87,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 17,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2062.5,
+          "max_detection_latency_ms": 3000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 55
+        }
+      },
+      {
+        "attempt_id": "a14",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: merge_similarity=0.90.",
+        "gates_passed": false,
+        "gate_note": "gate_fail:recall=0.875",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500,
+          "merge_similarity": 0.9
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 41.83,
+          "byte_compression_ratio": 320.08,
+          "total_promoted": 65,
+          "peak_total_retained_records": 272,
+          "transient_suppression_rate": 0.9907,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 1,
+          "anchor_persistent_static_fp_count": 18,
+          "persistent_move_recall": 0.875,
+          "mean_detection_latency_ms": 10000.0,
+          "max_detection_latency_ms": 15500,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 42
+        }
+      },
+      {
+        "attempt_id": "a15",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: novelty_threshold=0.25.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500,
+          "novelty_threshold": 0.25
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 70,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 19,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 54
+        }
+      },
+      {
+        "attempt_id": "a16",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: novelty_threshold=0.45.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500,
+          "novelty_threshold": 0.45
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 70,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 19,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 54
+        }
+      },
+      {
+        "attempt_id": "a17",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: novelty_threshold=0.50.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500,
+          "novelty_threshold": 0.5
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 669.35,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 318.74,
+          "total_promoted": 70,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 19,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 54
+        }
+      },
+      {
+        "attempt_id": "a18",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: base_half_life_ms=1800000.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500,
+          "base_half_life_ms": 1800000.0
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 758.6,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 362.97,
+          "total_promoted": 70,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 19,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 54
+        }
+      },
+      {
+        "attempt_id": "a19",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: base_half_life_ms=7200000.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500,
+          "base_half_life_ms": 7200000.0
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 223.12,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 106.25,
+          "total_promoted": 70,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 19,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 0,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 54
+        }
+      },
+      {
+        "attempt_id": "a20",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: stability_growth=0.0.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500,
+          "stability_growth": 0.0
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 948.25,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 454.25,
+          "total_promoted": 70,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 19,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 54
+        }
+      },
+      {
+        "attempt_id": "a21",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: stability_growth=0.25.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500,
+          "stability_growth": 0.25
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 711.19,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 338.66,
+          "total_promoted": 70,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 19,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 54
+        }
+      },
+      {
+        "attempt_id": "a22",
+        "verdict": "discard",
+        "hypothesis": "Single change from current best: stability_growth=1.0.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "min_hits": 2,
+          "min_persist_ms": 1500,
+          "stability_growth": 1.0
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 277.54,
+          "compression_ratio_peak": 132.31,
+          "byte_compression_ratio": 132.16,
+          "total_promoted": 70,
+          "peak_total_retained_records": 86,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 19,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 5000,
+          "forgotten_abandoned": 0,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 54
+        }
+      },
+      {
+        "attempt_id": "a23",
+        "verdict": "discard",
+        "hypothesis": "Diagnostic spatial_order probe (coarser grid): spatial_order=3.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "spatial_order": 3
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 1422.38,
+          "compression_ratio_peak": 258.61,
+          "byte_compression_ratio": 677.32,
+          "total_promoted": 28,
+          "peak_total_retained_records": 44,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 2,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2500.0,
+          "max_detection_latency_ms": 3000,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 12
+        }
+      },
+      {
+        "attempt_id": "a24",
+        "verdict": "discard",
+        "hypothesis": "Diagnostic spatial_order probe (coarser grid): spatial_order=2.",
+        "gates_passed": true,
+        "gate_note": "ok",
+        "changes": {
+          "spatial_order": 2
+        },
+        "train_seed_42": {
+          "compression_ratio_total": 1627.86,
+          "compression_ratio_peak": 299.87,
+          "byte_compression_ratio": 775.17,
+          "total_promoted": 20,
+          "peak_total_retained_records": 38,
+          "transient_suppression_rate": 1.0,
+          "transient_promoted_count": 0,
+          "anchor_persistent_exit_afterimage_fp_count": 0,
+          "anchor_persistent_static_fp_count": 0,
+          "persistent_move_recall": 1.0,
+          "mean_detection_latency_ms": 2437.5,
+          "max_detection_latency_ms": 3500,
+          "forgotten_abandoned": 2,
+          "retained_reinforced": 6,
+          "jitter_promoted_anchors": 4
+        }
+      }
+    ],
+    "recommended_default_change": false,
+    "recommendation": "Keep analytical AnchorPolicy defaults (min_hits=3, min_persist_ms=2000, spatial_order=4). The train-seed-42 winner (min_hits=2, min_persist_ms=1500) overfit a single boundary-jitter exit FP on seed 42 and degraded held-out peak compression (168.05x vs 175.85x), jitter persistent FPs (24.67 vs 21.33), and jitter-promoted anchors (37.33 vs 30.33). Recommend optional match_neighbor_cells=False (1-ring 27-cell check) to eliminate Hilbert cell-boundary splitting."
+  }
+}

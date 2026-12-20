@@ -7,6 +7,7 @@ from loci.retrieval.predict import PredictRetrieveResult, PredictThenRetrieve
 from loci.schema import ScoredWorldState, WorldState
 from loci.spatial.adaptive import DensityStats
 from loci.spatial.hilbert import HilbertIndex, SpatialBounds
+from loci.temporal.anchors import AnchorMemory, AnchorPolicy
 from loci.temporal.consolidation import ConsolidationPolicy
 
 if TYPE_CHECKING:
@@ -14,6 +15,8 @@ if TYPE_CHECKING:
     from loci.client import LociClient
 
 __all__ = [
+    "AnchorMemory",
+    "AnchorPolicy",
     "AsyncLociClient",
     "ConsolidationPolicy",
     "DensityStats",

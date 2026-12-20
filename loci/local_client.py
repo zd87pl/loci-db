@@ -35,6 +35,12 @@ from loci.spatial.adaptive import AdaptiveResolution
 from loci.spatial.filtering import exact_payload_match, exact_payload_ranges
 from loci.spatial.hilbert import HilbertIndex, SpatialBounds
 from loci.spatial.query_plan import bounds_for_epoch, choose_query_resolution
+from loci.temporal.anchors import (
+    AnchorMemory,
+    AnchorPolicy,
+    ConsolidationReport,
+    NoveltyResult,
+)
 from loci.temporal.consolidation import (
     ConsolidationPolicy,
     coarse_id,
@@ -102,6 +108,12 @@ class LocalLociClient:
             retention.  Note: a retention policy tighter than the raw
             window (fewer than ``raw_window_epochs + 1`` epochs retained)
             purges raw points before consolidation can fold them.
+        anchor_policy: Optional policy enabling an online two-tier
+            :class:`~loci.temporal.anchors.AnchorMemory` alongside the raw
+            store.  When configured, ``insert()`` and ``insert_batch()``
+            observe inserted states (in ascending ``timestamp_ms`` order for
+            batches); raw store, retention, and epoch-consolidation behaviour
+            are unchanged.
     """
 
     def __init__(
@@ -116,6 +128,7 @@ class LocalLociClient:
         retention_policy: RetentionPolicy | None = None,
         consolidation_policy: ConsolidationPolicy | None = None,
         collection_prefix: str = "",
+        anchor_policy: AnchorPolicy | None = None,
     ) -> None:
         if epoch_size_ms <= 0:
             raise ValueError(f"epoch_size_ms must be positive, got {epoch_size_ms}")
@@ -162,6 +175,13 @@ class LocalLociClient:
         self._consolidation_lock = threading.Lock()
         self._consolidation_checked_cutoff = 0
         self._min_inserted_since_check = float("inf")
+        self._anchor_policy = anchor_policy
+        self._anchors = AnchorMemory(anchor_policy) if anchor_policy is not None else None
+
+    @property
+    def anchor_memory(self) -> AnchorMemory | None:
+        """Return the online spatial anchor memory, or None if not configured."""
+        return self._anchors
 
     @property
     def density_stats(self):
@@ -241,6 +261,8 @@ class LocalLociClient:
         if state.timestamp_ms < self._min_inserted_since_check:
             self._min_inserted_since_check = state.timestamp_ms
         self._maybe_purge()
+        if self._anchors is not None:
+            self._anchors.observe(state)
         return point_id
 
     def insert_batch(self, states: list[WorldState]) -> list[str]:
@@ -308,7 +330,30 @@ class LocalLociClient:
             if oldest < self._min_inserted_since_check:
                 self._min_inserted_since_check = oldest
         self._maybe_purge()
+        if self._anchors is not None:
+            for state in sorted(states, key=lambda s: s.timestamp_ms):
+                self._anchors.observe(state)
         return [id_by_index[i] for i in range(len(states))]
+
+    def consolidate_anchors(self, *, now_ms: int | None = None) -> ConsolidationReport:
+        """Run a full two-tier consolidation cycle on :attr:`anchor_memory`.
+
+        Raises:
+            ValueError: If ``anchor_policy`` is not configured on this client.
+        """
+        if self._anchors is None:
+            raise ValueError("anchor_policy is not configured on this LocalLociClient")
+        return self._anchors.consolidate(now_ms=now_ms)
+
+    def anchor_novelty(self, state: WorldState, *, now_ms: int | None = None) -> NoveltyResult:
+        """Score *state* for novelty against live anchors without mutating state.
+
+        Raises:
+            ValueError: If ``anchor_policy`` is not configured on this client.
+        """
+        if self._anchors is None:
+            raise ValueError("anchor_policy is not configured on this LocalLociClient")
+        return self._anchors.novelty(state, now_ms=now_ms)
 
     # ------------------------------------------------------------------
     # Read

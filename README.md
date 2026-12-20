@@ -1,3 +1,33 @@
+# LOCI (loci-stdb) — 4D spatial memory for robots & physical AI
+
+LOCI (loci-stdb) gives robots and physical AI a 4D `(x, y, z, t)` memory of *what* they saw, *where* and *when*, so "where is the mug?" becomes a recall instead of a re-scan of every room. Open source (Apache-2.0) with a Rust core and Python library; repo `loci-db`, PyPI `loci-stdb` (the `loci` package on PyPI is unrelated).
+
+```bash
+pip install loci-stdb && loci demo
+```
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/unitree_g1_loci_demo.gif" alt="Unitree G1 humanoid split-screen, 'Where is the mug?': on the left the VLM-Only humanoid keeps re-scanning rooms while its VLM call counter climbs; on the right LOCI + VLM recalls the mug from glowing cyan memory nodes, walks straight to the desk, and finishes with 2 VLM calls vs. 33" width="100%">
+  <br>
+  <sub><b>Unitree G1 humanoid, "Where is the mug?"</b> (<a href="examples/humanoid_mug_demo/">examples/humanoid_mug_demo/</a>). Left: VLM-Only keeps re-scanning rooms. Right: LOCI + VLM recalls where the mug was and walks straight to the desk. <b>2 vs. 33</b> VLM calls (93.94% fewer) on this run; 12/12 recall across all 12 trials. <a href="#how-to-read-these-numbers">How to read these numbers</a>.</sub>
+</p>
+
+### LOCI (loci-stdb) vs. Qdrant, pgvector, and sqlite-vec
+
+| | Qdrant / pgvector / sqlite-vec | **LOCI (loci-stdb)** |
+|:--|:--|:--|
+| Core job | Nearest-neighbour similarity search over vectors | 4D spatial-temporal memory on top of vector search |
+| `(x, y, z, t)` address | Metadata filters you wire up yourself | First-class, Hilbert-bucketed 4D index |
+| Space + time + similarity | Separate filter and search steps | One `query(...)` call |
+| "Is this new?" | Not built in | Calibrated novelty score in `[0, 1]` |
+| Trajectories, memory that ages | Not built in | `get_trajectory(...)`, episodic &rarr; summary consolidation |
+| Infra to try it | Server, Postgres extension, or SQLite extension | None: in-process, or Qdrant for persistence |
+
+LOCI uses Qdrant as its persistent backend, so it complements these stores rather than replacing them. Details: [Why not Qdrant, pgvector, or sqlite-vec?](#why-not-qdrant-pgvector-or-sqlite-vec)
+
+**Links:** [wherebase.io](https://wherebase.io) · Essays by Zygmunt Dyras: [Memory in Layers: How LOCUS and LOCI Give a Robot Reflexes, Recall and a Long Memory](https://zygmuntdyras.com/memory-in-layers-locus-loci/) · [Renaissance v2: Building Is Almost Free. Distribution and Judgment Are Not.](https://zygmuntdyras.com/renaissance-v2-building-distribution-judgment/)
+
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/assets/loci-banner.png" alt="LOCI: spatial memory for Physical AI" width="100%">
 </p>
@@ -20,7 +50,7 @@
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
+  <a href="#install">Quick start</a> ·
   <a href="#why-not-qdrant-pgvector-or-sqlite-vec">Comparison</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#locus-hardware-co-processor-esp32-p4--esp32-s3">LOCUS</a> ·
@@ -32,7 +62,7 @@
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-## Quick start
+## Install
 
 No server, no Docker, no GPU:
 
@@ -74,14 +104,6 @@ Next steps:
 
 Timings vary slightly by machine; pass `loci demo --json` for structured JSON output. The Python API is shown in [Use it from Python](#use-it-from-python).
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/unitree_g1_loci_demo.png" alt="Unitree G1 humanoid in a sunlit loft: VLM-Only on the left still searching, LOCI + VLM on the right standing at the desk where it recalled the mug, with glowing cyan LOCI memory nodes" width="100%">
-  <br>
-  <sub><b>Unitree G1 humanoid, "Where is the mug?"</b> (<a href="examples/humanoid_mug_demo/">examples/humanoid_mug_demo/</a>, Blender 5.3.1 PBR). Left: the VLM-Only humanoid is still searching rooms. Right: LOCI + VLM recalled where the mug was and walked straight to the desk; the cyan nodes and trails are LOCI memory. In this run (Kitchen Island &rarr; Home Office) LOCI + VLM used <b>2 vs. 33</b> VLM calls (93.94% fewer) and <b>6 vs. 33</b> navigation steps (81.82% fewer). Across the 12-trial all-pairs suite: <b>12/12</b> recall, 89.74% fewer VLM calls, and 0.086 ms median LOCI query latency (<code>loci-stdb</code> 0.4.0, real Rust Hilbert core). VLM latency and cost are modeled, and observation descriptors are deterministic, so the demo reproduces offline without API keys.</sub>
-</p>
-
----
-
 ## In one minute
 
 Physical AI fails when it forgets. A robot that cannot recall where it last saw the pallet, a drone that cannot tell what changed since yesterday, a person who cannot see where the keys went: each needs a memory of **what** was perceived, **where**, and **when**. Vector databases store the *what*. LOCI stores all three, indexes them together, and answers the questions embodied systems actually ask.
@@ -95,7 +117,7 @@ LOCI is four things that fit together:
 
 No cloud account is required to try the library, the demos, or the pendant. Camera frames never leave your LAN unless you choose to publish the host.
 
-## Why LOCI?
+## Why LOCI (loci-stdb)?
 
 | The question | The LOCI call |
 |:--|:--|
@@ -225,6 +247,12 @@ make test      # C unit tests + Python end-to-end against the simulator
 | **MuJoCo 4-room exploration and target search** ([`examples/mujoco_benchmark/`](examples/mujoco_benchmark/)) | A MuJoCo robot explores four rooms and searches for a target, with and without LOCI memory (MuJoCo 4.2.0). | 18.40% vs. 9.62% exploration coverage; 30.0% vs. 12.0% target-search success; 84.85% fewer VLM calls on repeat passes; 0.078 ms mean retrieval |
 
 <p align="center">
+  <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/unitree_g1_loci_demo.png" alt="Unitree G1 humanoid in a sunlit loft: VLM-Only on the left still searching, LOCI + VLM on the right standing at the desk where it recalled the mug, with glowing cyan LOCI memory nodes" width="100%">
+  <br>
+  <sub><b>Unitree G1 humanoid, "Where is the mug?"</b> (<a href="examples/humanoid_mug_demo/">examples/humanoid_mug_demo/</a>, Blender 5.3.1 PBR). Left: the VLM-Only humanoid is still searching rooms. Right: LOCI + VLM recalled where the mug was and walked straight to the desk; the cyan nodes and trails are LOCI memory. In this run (Kitchen Island &rarr; Home Office) LOCI + VLM used <b>2 vs. 33</b> VLM calls (93.94% fewer) and <b>6 vs. 33</b> navigation steps (81.82% fewer). Across the 12-trial all-pairs suite: <b>12/12</b> recall, 89.74% fewer VLM calls, and 0.086 ms median LOCI query latency (<code>loci-stdb</code> 0.4.0, real Rust Hilbert core). VLM latency and cost are modeled, and observation descriptors are deterministic, so the demo reproduces offline without API keys.</sub>
+</p>
+
+<p align="center">
 <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/walking_fitness_convergence.png" alt="Walking quadruped LOCI-fitness RL convergence over 8 seeds: goal solve rate 23.8% baseline vs 96.2% with LOCI novelty" width="100%"><br>
 <sub><b>Walking quadruped, LOCI-fitness RL</b> (<a href="examples/walking_fitness_demo/">examples/walking_fitness_demo/</a>). Same pure-NumPy PPO trainer, 8 seeds &times; 320 episodes, in a MuJoCo 4-room maze. Adding LOCI novelty as an intrinsic reward (<code>r = task + &beta; &middot; novelty</code>) raised the final goal solve rate from 23.75% to 96.25% and room coverage from 58.0% to 98.3%. Shaded bands are &plusmn;1 std across seeds; the baseline std is large (0.41) because 6 of 8 baseline seeds never solved the task.</sub>
 </p>
@@ -247,6 +275,8 @@ make test      # C unit tests + Python end-to-end against the simulator
     </td>
   </tr>
 </table>
+
+<a id="how-to-read-these-numbers"></a>
 
 **How to read these numbers.** All four demos ran `loci-stdb` 0.4.0 on the in-process `LocalLociClient`, in simulation. They measure LOCI's memory and novelty gating, not perception:
 

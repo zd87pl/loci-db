@@ -5,6 +5,13 @@ from typing import TYPE_CHECKING, Any
 from loci.local_client import LocalLociClient, QueryStats
 from loci.retrieval.predict import PredictRetrieveResult, PredictThenRetrieve
 from loci.schema import ScoredWorldState, WorldState
+from loci.sdk import (
+    DEFAULT_NOVELTY_THRESHOLD,
+    DEFAULT_RADIUS,
+    Loci,
+    NoveltyResult,
+    is_novel,
+)
 from loci.spatial.adaptive import DensityStats
 from loci.spatial.hilbert import HilbertIndex, SpatialBounds
 from loci.sync import (
@@ -15,7 +22,9 @@ from loci.sync import (
     sync_bidirectional,
     sync_diff,
 )
+from loci.temporal.anchors import AnchorMemory, AnchorPolicy
 from loci.temporal.consolidation import ConsolidationPolicy
+from loci.temporal.diff import CellChange, CellSnapshot, DiffSummary, SpatialDiffResult
 
 if TYPE_CHECKING:
     from loci.async_client import AsyncLociClient
@@ -31,16 +40,25 @@ _VLM_WAKEUP_EXPORTS = (
 )
 
 __all__ = [
+    "AnchorMemory",
+    "AnchorPolicy",
     "AsyncLociClient",
+    "CellChange",
+    "CellSnapshot",
     "ConsolidationPolicy",
+    "DEFAULT_NOVELTY_THRESHOLD",
+    "DEFAULT_RADIUS",
     "DensityStats",
+    "DiffSummary",
     "GateConfig",
     "GateDecision",
     "GateStats",
     "HilbertIndex",
     "HilbertMerkleTree",
+    "Loci",
     "LociClient",
     "LocalLociClient",
+    "NoveltyResult",
     "NoveltyVLMGate",
     "PredictRetrieveResult",
     "PredictThenRetrieve",
@@ -48,14 +66,16 @@ __all__ = [
     "ROI",
     "ScoredWorldState",
     "SpatialBounds",
+    "SpatialDiffResult",
     "SyncDelta",
     "SyncStats",
     "WorldState",
     "apply_delta",
+    "is_novel",
     "sync_bidirectional",
     "sync_diff",
 ]
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 
 def __getattr__(name: str) -> Any:

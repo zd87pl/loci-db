@@ -6,6 +6,59 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [0.5.0] — 2026-12-20
+
+### Added
+- **Launch README** (#109): Unitree G1 split-screen GIF, comparison against
+  Qdrant / pgvector / sqlite-vec, and a tighter top-of-README path into install
+  and demos.
+- **Ergonomic Python SDK** (#110, `from loci import Loci`): `observe` /
+  `novelty` / `recall` on an in-process memory with room-eval defaults (Hilbert
+  order 8, radius 0.08, novelty threshold helper). Existing `LocalLociClient` /
+  `LociClient` APIs are unchanged.
+- **60-second quickstart** (`examples/quickstart_60s.py`) and drop-in dry-run
+  hooks for ROS 2, NVIDIA Isaac Lab, and LeRobot / PyTorch.
+- **Hilbert-Range Merkle Sync** (#111, `loci.sync`): deterministic SHA-256
+  Merkle trees over epoch-stable 4D Hilbert keys, `sync_diff` / `apply_delta` /
+  `sync_bidirectional`, and `LocalLociClient.merkle_tree()` /
+  `sync_diff()` / `apply_delta()`. Fleet demo: 10,000 128-d states with 5 moved
+  objects transfer 24,101 B vs 11,528,875 B (99.79% less bandwidth) in 6 rounds.
+  See [`docs/hilbert-merkle-sync.md`](docs/hilbert-merkle-sync.md).
+- **Novelty-triggered VLM wakeup gate** (#112, `NoveltyVLMGate`): hysteresis,
+  debounce, and cooldowns in front of a VLM callback. Demo over 1,000 frames:
+  3/1,000 VLM calls (99.7% fewer), 3/3 recall, 0 false wakeups. See
+  [`docs/vlm_wakeup.md`](docs/vlm_wakeup.md).
+- **Spatial diff (`client.diff(t1, t2, ...)`) (#113)**: compares 4D world states
+  across two time windows and returns only the 3D Hilbert cells that changed
+  (`~`), appeared (`+`), or disappeared (`-`) past a drift threshold, with
+  optional cross-boundary `radius` matching, `region` scoping,
+  `reduce="mean" | "latest" | "medoid"`, `scene_id` / `min_confidence` filters,
+  and git-diff-style formatting. Backed by a columnar window fetch on
+  `MemoryStore` (with non-cloud `LociClient` parity) and exports
+  `SpatialDiffResult`, `CellChange`, `CellSnapshot`, and `DiffSummary`. See
+  `examples/spatial_diff_demo.py`.
+- **Online two-tier spatial anchor memory** (#114, `loci.temporal.anchors`):
+  deterministic, thread-safe, zero-wall-clock `AnchorMemory` and `AnchorPolicy`
+  (exported from `loci` and `loci.temporal`, alongside `AnchorStats`,
+  `ConsolidationReport`, `NoveltyResult`, `ObservationResult`, and
+  `SpatialAnchor`). Persistence-gated promotion, Ebbinghaus decay/forgetting,
+  and opt-in `match_neighbor_cells` matching. Noisy-room benchmark, seed 42,
+  strict mode: 669x storage compression, 99.1% transient false-positive
+  suppression, 8/8 persistent-move recall. See
+  [`docs/MEMORY_CONSOLIDATION.md`](docs/MEMORY_CONSOLIDATION.md).
+- **Optional `LocalLociClient(anchor_policy=...)` hook**: attaches an
+  `AnchorMemory` to `LocalLociClient` (`anchor_memory`, `consolidate_anchors()`,
+  `anchor_novelty()`). Default `anchor_policy=None` leaves existing behaviour
+  unchanged.
+- **`loci-mcp` embodied-agent server** (#115): five structured 4D tools
+  (`loci_observe`, `loci_novelty`, `loci_recall`, `loci_diff`, `loci_stats`)
+  plus the existing `remember` / `recall` / `novelty` / `trajectory` /
+  `memory_stats` tools. Default transport is a dependency-free stdlib JSON-RPC
+  2.0 stdio loop; FastMCP remains available with `loci-stdb[mcp]`. MCP
+  `loci_diff` keeps its dict contract (`changed_cells`) when core
+  `client.diff` returns a `SpatialDiffResult`. See
+  [`docs/MCP_SERVER.md`](docs/MCP_SERVER.md).
+
 ## [0.4.0] — 2026-12-19
 
 ### Changed — BREAKING

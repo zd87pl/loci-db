@@ -2,40 +2,10 @@
 
 LOCI (loci-stdb) gives robots and physical AI a 4D `(x, y, z, t)` memory of *what* they saw, *where* and *when*, so "where is the mug?" becomes a recall instead of a re-scan of every room. Open source (Apache-2.0) with a Rust core and Python library; repo `loci-db`, PyPI `loci-stdb` (the `loci` package on PyPI is unrelated).
 
-```bash
-pip install loci-stdb && loci demo
-```
-
 <p align="center">
   <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/unitree_g1_loci_demo.gif" alt="Unitree G1 humanoid split-screen, 'Where is the mug?': on the left the VLM-Only humanoid keeps re-scanning rooms while its VLM call counter climbs; on the right LOCI + VLM recalls the mug from glowing cyan memory nodes, walks straight to the desk, and finishes with 2 VLM calls vs. 33" width="100%">
   <br>
   <sub><b>Unitree G1 humanoid, "Where is the mug?"</b> (<a href="examples/humanoid_mug_demo/">examples/humanoid_mug_demo/</a>). Left: VLM-Only keeps re-scanning rooms. Right: LOCI + VLM recalls where the mug was and walks straight to the desk. <b>2 vs. 33</b> VLM calls (93.94% fewer) on this run; 12/12 recall across all 12 trials. <a href="#how-to-read-these-numbers">How to read these numbers</a>.</sub>
-</p>
-
-### LOCI (loci-stdb) vs. Qdrant, pgvector, and sqlite-vec
-
-| | Qdrant / pgvector / sqlite-vec | **LOCI (loci-stdb)** |
-|:--|:--|:--|
-| Core job | Nearest-neighbour similarity search over vectors | 4D spatial-temporal memory on top of vector search |
-| `(x, y, z, t)` address | Metadata filters you wire up yourself | First-class, Hilbert-bucketed 4D index |
-| Space + time + similarity | Separate filter and search steps | One `query(...)` call |
-| "Is this new?" | Not built in | Calibrated novelty score in `[0, 1]` |
-| Trajectories, memory that ages | Not built in | `get_trajectory(...)`, episodic &rarr; summary consolidation |
-| Infra to try it | Server, Postgres extension, or SQLite extension | None: in-process, or Qdrant for persistence |
-
-LOCI uses Qdrant as its persistent backend, so it complements these stores rather than replacing them. Details: [Why not Qdrant, pgvector, or sqlite-vec?](#why-not-qdrant-pgvector-or-sqlite-vec)
-
-**Links:** [wherebase.io](https://wherebase.io) · Essays by Zygmunt Dyras: [Memory in Layers: How LOCUS and LOCI Give a Robot Reflexes, Recall and a Long Memory](https://zygmuntdyras.com/memory-in-layers-locus-loci/) · [Renaissance v2: Building Is Almost Free. Distribution and Judgment Are Not.](https://zygmuntdyras.com/renaissance-v2-building-distribution-judgment/)
-
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/assets/loci-banner.png" alt="LOCI: spatial memory for Physical AI" width="100%">
-</p>
-
-<p align="center">
-  <b>Spatial-temporal memory for Physical AI.</b><br>
-  Robots, drones, wearables and world models remember <i>what</i> they saw, <i>where</i> and <i>when</i>, and notice what's new.<br>
-  A Python library (<code>pip install loci-stdb</code>) that runs in-process with no server, or on Qdrant for persistence.
 </p>
 
 <p align="center">
@@ -50,17 +20,62 @@ LOCI uses Qdrant as its persistent backend, so it complements these stores rathe
 </p>
 
 <p align="center">
-  <a href="#install">Quick start</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#60-second-quickstart">60-second quickstart</a> ·
+  <a href="#whats-new-in-050">What's new in 0.5.0</a> ·
+  <a href="#why-loci-loci-stdb">Why LOCI</a> ·
   <a href="#why-not-qdrant-pgvector-or-sqlite-vec">Comparison</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#locus-hardware-co-processor-esp32-p4--esp32-s3">LOCUS</a> ·
   <a href="#demos-you-can-run-today">Demos</a> ·
   <a href="#the-pendant-a-spatial-memory-you-can-wear">The pendant</a> ·
   <a href="#performance">Performance</a> ·
-  <a href="#repository-layout">Repo layout</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="ROADMAP.md">Roadmap</a>
 </p>
+
+**Links:** [wherebase.io](https://wherebase.io) · Essays by Zygmunt Dyras: [Memory in Layers: How LOCUS and LOCI Give a Robot Reflexes, Recall and a Long Memory](https://zygmuntdyras.com/memory-in-layers-locus-loci/) · [Renaissance v2: Building Is Almost Free. Distribution and Judgment Are Not.](https://zygmuntdyras.com/renaissance-v2-building-distribution-judgment/)
+
+## 60-Second Quickstart
+
+Install, then store a pose, score novelty, and recall — in process, on CPU:
+
+```bash
+pip install loci-stdb
+# or, from a clone: pip install -e .
+python examples/quickstart_60s.py
+```
+
+```python
+import numpy as np
+from loci import Loci
+
+mug = np.eye(16)[0]
+memory = Loci(vector_size=16)                            # no Docker, no server
+memory.observe((0.22, 0.30, 0.45), embedding=mug, metadata={"label": "mug"})
+hit = memory.novelty((0.74, 0.62, 0.45), embedding=mug)   # 0 familiar, 1 new
+print(hit.score, f"{hit.latency_ms:.3f} ms", hit.is_novel)
+print(memory.recall((0.22, 0.30, 0.45), radius=0.08)[0].metadata)
+```
+
+`xyz` is normalised `[0, 1]` by default. Pass `world_bounds=` (metres) for robot frames. Defaults (`radius=0.08`, Hilbert order 8) come from the 3D room evals so neighbouring stations stay in separate cells.
+
+Robotics drop-ins (each runs with `--dry-run` if the stack is not installed):
+
+- ROS 2 Humble / Jazzy: [`examples/ros2_novelty_node.py`](examples/ros2_novelty_node.py)
+- NVIDIA Isaac Lab: [`examples/isaac_lab_memory_hook.py`](examples/isaac_lab_memory_hook.py)
+- LeRobot / PyTorch: [`examples/lerobot_memory_hook.py`](examples/lerobot_memory_hook.py)
+
+## What's new in 0.5.0
+
+| Capability | What you get | Verified result | Docs |
+|:--|:--|:--|:--|
+| **`Loci` Python SDK & 60-second quickstarts** | `from loci import Loci` with `observe` / `novelty` / `recall`, plus ROS 2, Isaac Lab, and LeRobot dry-run hooks. | `python examples/quickstart_60s.py` stores four stations, flags the moved mug (`novelty=1.00`), and recalls the last pose. | [60-second quickstart](#60-second-quickstart) |
+| **Hilbert-Range Merkle Sync** | Bandwidth-minimal fleet sync over epoch-stable 4D Hilbert keys. Peers compare a 32-byte root, then transfer only changed records. | Fleet demo, 10,000 128-d states, 5 moved objects: **24,101 B vs 11,528,875 B** full snapshot (**99.79%** less bandwidth) in **6** rounds. Tuning sweep default (`bf=8`, `bucket=16`): **22,112 B vs 11,468,900 B** (**99.81%**). | [`docs/hilbert-merkle-sync.md`](docs/hilbert-merkle-sync.md) |
+| **Novelty-triggered VLM wakeup gate** | `NoveltyVLMGate` wakes a VLM only on persistent spatial novelty, with hysteresis, debounce, and cooldowns. | 1,000-frame demo: **3 / 1,000** VLM calls (**99.7%** fewer), **3/3** change recall, **0** false wakeups. | [`docs/vlm_wakeup.md`](docs/vlm_wakeup.md) |
+| **`loci.diff(t1, t2)` 4D spatial diff** | Git-diff-style comparison of two time windows: only Hilbert cells that changed, appeared, or disappeared. | `examples/spatial_diff_demo.py` reports a moved mug as one `disappeared` cell and one `appeared` cell. | [Spatial diff](#spatial-diff-git-diff-for-physical-space) |
+| **Memory consolidation & Ebbinghaus time-decay** | Online two-tier `AnchorMemory`: working ring buffer plus persistence-gated spatial anchors. | Noisy-room benchmark, seed 42, strict mode: **669x** fewer retained records than raw observations, **99.1%** transient false-positive suppression, **8/8** persistent-move recall. | [`docs/MEMORY_CONSOLIDATION.md`](docs/MEMORY_CONSOLIDATION.md) |
+| **`loci-mcp` embodied agent server** | Five structured 4D tools (`loci_observe`, `loci_novelty`, `loci_recall`, `loci_diff`, `loci_stats`) over a **pure-stdlib stdio** transport by default. | `pip install loci-stdb` is enough; FastMCP remains optional via `loci-stdb[mcp]`. MCP `loci_diff` keeps its dict contract when `client.diff` is present. | [`docs/MCP_SERVER.md`](docs/MCP_SERVER.md) |
 
 ## Install
 
@@ -116,6 +131,8 @@ LOCI is four things that fit together:
 4. **LOCUS, an on-robot co-processor.** The same spatial-temporal idea, compiled onto an ESP32-P4 or ESP32-S3 that sits next to a Pi or Jetson: box queries, novelty, durable stop zones, and a reflex path that can hold an e-stop even if the host Linux hangs. Firmware, host tools and measured board numbers live in [`firmware/locus-fw/`](firmware/locus-fw/).
 
 No cloud account is required to try the library, the demos, or the pendant. Camera frames never leave your LAN unless you choose to publish the host.
+
+<a id="why-loci"></a>
 
 ## Why LOCI (loci-stdb)?
 
@@ -228,6 +245,26 @@ for name, view in [("the mug", mug), ("something new", rng.normal(size=64))]:
 
 Swap `LocalLociClient` for `LociClient("http://localhost:6333", ...)` to use the same code on a persistent Qdrant backend (see [Production setup](#production-setup)). Three runnable scripts in [`examples/`](examples/) cover local use, Qdrant use and predict-then-retrieve.
 
+### Spatial diff: git diff for physical space
+
+Compare two time windows and return only the 3D Hilbert cells whose representative embeddings drifted past `threshold` (or appeared/disappeared):
+
+```python
+diff = client.diff(t1, t2, threshold=0.1)  # accepts radius=..., region=..., reduce="mean"|"latest"|"medoid"
+print(diff)                                # git-diff-style text output (use diff.to_dict() for JSON)
+```
+
+```text
+diff --loci t1=[1700000000000,1700000000000] t2=[1700000010000,1700000010000] resolution=4 metric=cosine threshold=0.1 reduce=mean
+@@ cell (2, 4, 7) hilbert=0x0183 pos=(0.150, 0.250, 0.450) @@
+- disappeared  id=375a9b88-a50b-405c-b747-cf2f10a23093  t=1700000000000ms  n=1  label='mug'
+@@ cell (11, 5, 7) hilbert=0x0e87 pos=(0.750, 0.350, 0.450) @@
++ appeared     id=15305fcb-ef00-4005-9e3d-e4f899305376  t=1700000010000ms  n=1  label='mug'
+summary: 0 changed, 1 appeared, 1 disappeared, 5 unchanged (7 cells compared, 12 states, 0.39 ms)
+```
+
+State UUIDs and elapsed time vary per run. See [`examples/spatial_diff_demo.py`](examples/spatial_diff_demo.py) (supports `--json`) for a full runnable example covering a moved object, a `region`-scoped diff, and an in-place change (`~`).
+
 LOCUS, with no board attached (simulator + host tests):
 
 ```bash
@@ -241,16 +278,10 @@ make test      # C unit tests + Python end-to-end against the simulator
 
 | Demo | What it shows | Result |
 |:--|:--|:--|
-| **Unitree G1 humanoid: "Where is the mug?"** ([`examples/humanoid_mug_demo/`](examples/humanoid_mug_demo/)) | A humanoid patrols a four-room loft and remembers where it saw the mug; later the mug has moved, and LOCI tells it where to look instead of re-scanning every room. Rendered in Blender 5.3.1 PBR. | 93.94% fewer VLM calls (2 vs. 33) on the featured run; 12/12 recall across 12 trials; 0.086 ms median LOCI latency |
+| **Unitree G1 humanoid: "Where is the mug?"** ([`examples/humanoid_mug_demo/`](examples/humanoid_mug_demo/)) | A humanoid patrols a four-room loft and remembers where it saw the mug; later the mug has moved, and LOCI tells it where to look instead of re-scanning every room. Rendered in Blender 5.3.1 PBR. The split-screen GIF is at the top of this README. | 93.94% fewer VLM calls (2 vs. 33) and 81.82% fewer navigation steps (6 vs. 33) on the featured run; 12/12 recall and 89.74% fewer VLM calls across 12 trials; 0.086 ms median LOCI latency |
 | **Walking quadruped: LOCI-fitness RL** ([`examples/walking_fitness_demo/`](examples/walking_fitness_demo/)) | A MuJoCo quadruped trained with LOCI novelty as an intrinsic fitness signal, compared with the same trainer without it. | 96.25% vs. 23.75% goal solve rate across 8 seeds (+72.50 pp); 0.109 ms mean LOCI latency |
 | **AI2-THOR 3D indoor patrol and 4D recall** ([`examples/ai2thor_benchmark/`](examples/ai2thor_benchmark/)) | A robot patrols a photorealistic AI2-THOR kitchen (`FloorPlan1`), flags what changed between passes, and returns to where it saw objects. | 65.0% fewer VLM calls; 1.000 change F1; 100% label-free 4D recall; 0.32 ms mean retrieval |
 | **MuJoCo 4-room exploration and target search** ([`examples/mujoco_benchmark/`](examples/mujoco_benchmark/)) | A MuJoCo robot explores four rooms and searches for a target, with and without LOCI memory (MuJoCo 4.2.0). | 18.40% vs. 9.62% exploration coverage; 30.0% vs. 12.0% target-search success; 84.85% fewer VLM calls on repeat passes; 0.078 ms mean retrieval |
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/unitree_g1_loci_demo.png" alt="Unitree G1 humanoid in a sunlit loft: VLM-Only on the left still searching, LOCI + VLM on the right standing at the desk where it recalled the mug, with glowing cyan LOCI memory nodes" width="100%">
-  <br>
-  <sub><b>Unitree G1 humanoid, "Where is the mug?"</b> (<a href="examples/humanoid_mug_demo/">examples/humanoid_mug_demo/</a>, Blender 5.3.1 PBR). Left: the VLM-Only humanoid is still searching rooms. Right: LOCI + VLM recalled where the mug was and walked straight to the desk; the cyan nodes and trails are LOCI memory. In this run (Kitchen Island &rarr; Home Office) LOCI + VLM used <b>2 vs. 33</b> VLM calls (93.94% fewer) and <b>6 vs. 33</b> navigation steps (81.82% fewer). Across the 12-trial all-pairs suite: <b>12/12</b> recall, 89.74% fewer VLM calls, and 0.086 ms median LOCI query latency (<code>loci-stdb</code> 0.4.0, real Rust Hilbert core). VLM latency and cost are modeled, and observation descriptors are deterministic, so the demo reproduces offline without API keys.</sub>
-</p>
 
 <p align="center">
 <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/walking_fitness_convergence.png" alt="Walking quadruped LOCI-fitness RL convergence over 8 seeds: goal solve rate 23.8% baseline vs 96.2% with LOCI novelty" width="100%"><br>
@@ -295,7 +326,11 @@ The other demos:
 | | What it shows | Run it |
 |:--|:--|:--|
 | **60-second terminal demo** | 4D spatial-temporal recall, predict-then-retrieve novelty, and temporal diff in ~1 ms with zero extra deps. | `loci demo` (or `loci demo --json`) |
-| **VLM wakeup gate** ([docs](docs/vlm_wakeup.md)) | Novelty-triggered gate over 1,000 simulated frames @ 1 fps: 99.7% fewer VLM calls (3/1000), 3/3 recall, 0 false wakeups, 0.0363 ms p50 gate latency. | `python examples/vlm_wakeup_demo.py` (or `--json`) |
+| **60-second `Loci` SDK** | `observe` / `novelty` / `recall` in process, plus ROS 2, Isaac Lab, and LeRobot dry-run hooks. | `python examples/quickstart_60s.py` |
+| **VLM wakeup gate** ([docs](docs/vlm_wakeup.md)) | Novelty-triggered gate over 1,000 simulated frames @ 1 fps: 99.7% fewer VLM calls (3/1000), 3/3 recall, 0 false wakeups. | `python examples/vlm_wakeup_demo.py` (or `--json`) |
+| **Hilbert-Range Merkle Sync** ([docs](docs/hilbert-merkle-sync.md)) | Two robots share 10,000 128-d states; 5 moved objects sync in 6 rounds. | `python examples/merkle_fleet_sync_demo.py` |
+| **4D spatial diff** | `client.diff(t1, t2)` prints git-diff-style cell changes for a moved mug, a region, and an in-place edit. | `python examples/spatial_diff_demo.py` (or `--json`) |
+| **Memory consolidation** ([docs](docs/MEMORY_CONSOLIDATION.md)) | Two-tier `AnchorMemory` with Ebbinghaus decay; transients stay buffered, persistent moves promote. | `python examples/memory_consolidation.py` |
 | **Warehouse robot** (the GIF above) | A simulated robot patrols, builds memory, then answers place-and-time and similarity questions. Five guided steps, in-process, no keys. | `pip install -e . fastapi "uvicorn[standard]"` then `uvicorn demo.app.main:app` and open `http://localhost:8000` |
 | **Room assistant** ([`demo_spatial/`](demo_spatial/)) | Your phone's camera watches a room; you ask out loud where things are. Local Whisper for speech in, local or edge TTS for speech out; a VLM is optional. | `demo_spatial/run_demo.sh` and open the HTTPS URL it prints on your phone |
 | **Handheld** ([design](docs/HANDHELD_DEMO_DESIGN.md)) | Raspberry Pi 5 + OAK-D Lite: stereo depth gives objects metric positions, AprilTags anchor rooms, answers say *"on the kitchen table"*. | `deploy/handheld/` |
@@ -446,7 +481,7 @@ side: three indexed ranges, plus an exact search when the box is small.
 
 ### 2. Bounded storage that ages like memory
 
-All raw states live in one **`loci_data`** collection and consolidated summaries in one **`loci_summary`** collection, so the collection count stays fixed however long you ingest. Epochs (default 5 s) are **logical**: the unit of consolidation and of Hilbert t-normalisation. Time-windowed queries use an indexed `timestamp_ms` range filter. With a `ConsolidationPolicy`, old episodes fold into per-scene summaries instead of being deleted: recent memory stays sharp, old memory becomes gist, and storage stays bounded.
+All raw states live in one **`loci_data`** collection and consolidated summaries in one **`loci_summary`** collection, so the collection count stays fixed however long you ingest. Epochs (default 5 s) are **logical**: the unit of consolidation and of Hilbert t-normalisation. Time-windowed queries use an indexed `timestamp_ms` range filter. With a `ConsolidationPolicy`, old episodes fold into per-scene summaries instead of being deleted: recent memory stays sharp, old memory becomes gist, and storage stays bounded. For online, per-observation consolidation before epoch boundaries, see [`AnchorMemory`](docs/MEMORY_CONSOLIDATION.md) — a two-tier working ring buffer plus persistence-gated spatial anchors with Ebbinghaus decay (walkthrough in [`examples/memory_consolidation.py`](examples/memory_consolidation.py)), available standalone or via `LocalLociClient(anchor_policy=...)`.
 
 ### 3. Predict-then-retrieve with novelty detection
 
@@ -773,7 +808,7 @@ demo_spatial/              room assistant + ESP32 host
 deploy/handheld/           Pi 5 + OAK-D Lite
 benchmarks/                retrieval and spatial-scale benchmarks
 docs/                      design notes, pendant protocol, cloud design
-examples/                  local, Qdrant, predict-then-retrieve
+examples/                  local, Qdrant, SDK quickstarts, spatial diff, Merkle sync, VLM gate
 ```
 
 ## FAQ
@@ -794,7 +829,7 @@ A library first (Apache 2.0, on PyPI), with reference demos and two hardware tra
 One Waveshare ESP32-P4-NANO (the maker lists the bare board from about US$19 and the kits with the OV5647 camera up to about US$87), a microSD card and a small 8 Ω speaker. The host is any laptop, a Raspberry Pi 5, or a small server.
 
 **How mature is it?**
-Alpha. 2,000+ tests (`pytest tests/`: 2,036 passed, 28 skipped on this tree), CI on Python 3.11 and 3.12, a changelog that records breaking changes (there was one in 0.4, with a migration command). Read [docs/IMPLEMENTATION_READINESS.md](docs/IMPLEMENTATION_READINESS.md) before you bet a deployment on it. LOCUS has passed simulator tests and on-device tests on one P4 board and one S3 board; several open issues are listed at the end of [`firmware/locus-fw/RESULTS.md`](firmware/locus-fw/RESULTS.md).
+Alpha. 2,000+ tests (`pytest tests/`: 2,403 passed, 40 skipped on this tree), CI on Python 3.11 and 3.12, a changelog that records breaking changes (there was one in 0.4, with a migration command). Read [docs/IMPLEMENTATION_READINESS.md](docs/IMPLEMENTATION_READINESS.md) before you bet a deployment on it. LOCUS has passed simulator tests and on-device tests on one P4 board and one S3 board; several open issues are listed at the end of [`firmware/locus-fw/RESULTS.md`](firmware/locus-fw/RESULTS.md).
 
 ## Roadmap and contributing
 
@@ -833,6 +868,7 @@ The [method of loci](https://en.wikipedia.org/wiki/Method_of_loci) is the 2,500-
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): system design
 - [docs/hilbert-merkle-sync.md](docs/hilbert-merkle-sync.md): bandwidth-minimal Hilbert-Range Merkle Sync for multi-robot and edge-to-Wherebase fleets
+- [docs/MEMORY_CONSOLIDATION.md](docs/MEMORY_CONSOLIDATION.md): two-tier spatial anchor memory, Ebbinghaus decay, and noisy-room benchmark
 - [firmware/locus-fw/README.md](firmware/locus-fw/README.md) and [firmware/locus-fw/RESULTS.md](firmware/locus-fw/RESULTS.md): LOCUS firmware, flash steps, on-device measurements
 - [docs/ESP32_THIN_CLIENT_DEMO.md](docs/ESP32_THIN_CLIENT_DEMO.md): the pendant thin client, protocol and measurements
 - [firmware/esp32-p4-client/README.md](firmware/esp32-p4-client/README.md): board facts, flashing, online mode, troubleshooting

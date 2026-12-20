@@ -7,7 +7,7 @@ allow-direct-references = true
 
 [project]
 name = "loci-stdb"
-version = "0.4.0"
+version = "0.5.0"
 description = "Spatial memory for Physical AI: a 4D (x, y, z, t) vector memory that lets robots, drones and world models remember what they saw, where and when, and detect what's new."
 readme = "README.md"
 license = "Apache-2.0"

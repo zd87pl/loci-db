@@ -92,7 +92,7 @@ def _server_version() -> str:
     try:
         return importlib.metadata.version("loci-stdb")
     except importlib.metadata.PackageNotFoundError:
-        return "0.4.0"
+        return "0.5.0"
 
 
 # ---------------------------------------------------------------------------

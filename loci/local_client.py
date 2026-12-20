@@ -35,6 +35,12 @@ from loci.spatial.adaptive import AdaptiveResolution
 from loci.spatial.filtering import exact_payload_match, exact_payload_ranges
 from loci.spatial.hilbert import HilbertIndex, SpatialBounds
 from loci.spatial.query_plan import bounds_for_epoch, choose_query_resolution
+from loci.temporal.anchors import (
+    AnchorMemory,
+    AnchorPolicy,
+    ConsolidationReport,
+    NoveltyResult,
+)
 from loci.temporal.consolidation import (
     ConsolidationPolicy,
     coarse_id,
@@ -45,6 +51,17 @@ from loci.temporal.consolidation import (
     summary_collection_name,
 )
 from loci.temporal.decay import DEFAULT_DECAY_LAMBDA, apply_decay
+from loci.temporal.diff import (
+    ReduceMode,
+    SpatialDiffResult,
+    TimeSpec,
+    WindowBatch,
+    compute_spatial_diff,
+    concat_window_batches,
+    normalize_region,
+    normalize_time_window,
+    validate_diff_params,
+)
 from loci.temporal.retention import RetentionManager, RetentionPolicy
 from loci.temporal.sharding import epoch_id
 
@@ -105,6 +122,12 @@ class LocalLociClient:
             retention.  Note: a retention policy tighter than the raw
             window (fewer than ``raw_window_epochs + 1`` epochs retained)
             purges raw points before consolidation can fold them.
+        anchor_policy: Optional policy enabling an online two-tier
+            :class:`~loci.temporal.anchors.AnchorMemory` alongside the raw
+            store.  When configured, ``insert()`` and ``insert_batch()``
+            observe inserted states (in ascending ``timestamp_ms`` order for
+            batches); raw store, retention, and epoch-consolidation behaviour
+            are unchanged.
     """
 
     def __init__(
@@ -119,6 +142,7 @@ class LocalLociClient:
         retention_policy: RetentionPolicy | None = None,
         consolidation_policy: ConsolidationPolicy | None = None,
         collection_prefix: str = "",
+        anchor_policy: AnchorPolicy | None = None,
     ) -> None:
         if epoch_size_ms <= 0:
             raise ValueError(f"epoch_size_ms must be positive, got {epoch_size_ms}")
@@ -165,6 +189,13 @@ class LocalLociClient:
         self._consolidation_lock = threading.Lock()
         self._consolidation_checked_cutoff = 0
         self._min_inserted_since_check = float("inf")
+        self._anchor_policy = anchor_policy
+        self._anchors = AnchorMemory(anchor_policy) if anchor_policy is not None else None
+
+    @property
+    def anchor_memory(self) -> AnchorMemory | None:
+        """Return the online spatial anchor memory, or None if not configured."""
+        return self._anchors
 
     @property
     def density_stats(self):
@@ -244,6 +275,8 @@ class LocalLociClient:
         if state.timestamp_ms < self._min_inserted_since_check:
             self._min_inserted_since_check = state.timestamp_ms
         self._maybe_purge()
+        if self._anchors is not None:
+            self._anchors.observe(state)
         return point_id
 
     def insert_batch(self, states: list[WorldState]) -> list[str]:
@@ -311,7 +344,30 @@ class LocalLociClient:
             if oldest < self._min_inserted_since_check:
                 self._min_inserted_since_check = oldest
         self._maybe_purge()
+        if self._anchors is not None:
+            for state in sorted(states, key=lambda s: s.timestamp_ms):
+                self._anchors.observe(state)
         return [id_by_index[i] for i in range(len(states))]
+
+    def consolidate_anchors(self, *, now_ms: int | None = None) -> ConsolidationReport:
+        """Run a full two-tier consolidation cycle on :attr:`anchor_memory`.
+
+        Raises:
+            ValueError: If ``anchor_policy`` is not configured on this client.
+        """
+        if self._anchors is None:
+            raise ValueError("anchor_policy is not configured on this LocalLociClient")
+        return self._anchors.consolidate(now_ms=now_ms)
+
+    def anchor_novelty(self, state: WorldState, *, now_ms: int | None = None) -> NoveltyResult:
+        """Score *state* for novelty against live anchors without mutating state.
+
+        Raises:
+            ValueError: If ``anchor_policy`` is not configured on this client.
+        """
+        if self._anchors is None:
+            raise ValueError("anchor_policy is not configured on this LocalLociClient")
+        return self._anchors.novelty(state, now_ms=now_ms)
 
     # ------------------------------------------------------------------
     # Read
@@ -637,6 +693,102 @@ class LocalLociClient:
             order_by="timestamp_ms",
         )
         return [_payload_to_state(hit["payload"], hit["id"], hit["vector"]) for hit in hits]
+
+    def diff(
+        self,
+        t1: TimeSpec,
+        t2: TimeSpec,
+        threshold: float = 0.1,
+        radius: float = 0.0,
+        region: SpatialBounds | dict | None = None,
+        *,
+        resolution: int | None = None,
+        reduce: ReduceMode = "mean",
+        distance: str | None = None,
+        scene_id: str | None = None,
+        min_confidence: float | None = None,
+        include_summaries: bool = True,
+    ) -> SpatialDiffResult:
+        """Compare 3D Hilbert cells between two time windows (``t1`` vs ``t2``).
+
+        Returns only cells that changed (drift strictly greater than
+        ``threshold``), appeared, or disappeared.
+        """
+        t_start = time.perf_counter()
+        t1_win = normalize_time_window(t1, name="t1")
+        t2_win = normalize_time_window(t2, name="t2")
+        bounds = normalize_region(region)
+        res = self._spatial_resolution if resolution is None else resolution
+        dist = self._distance if distance is None else distance
+        validate_diff_params(
+            resolution=res,
+            threshold=threshold,
+            radius=radius,
+            distance=dist,
+            reduce=reduce,
+            min_confidence=min_confidence,
+        )
+        t1_batch = self._fetch_window_batch(
+            t1_win,
+            bounds=bounds,
+            scene_id=scene_id,
+            min_confidence=min_confidence,
+            include_summaries=include_summaries,
+        )
+        t2_batch = self._fetch_window_batch(
+            t2_win,
+            bounds=bounds,
+            scene_id=scene_id,
+            min_confidence=min_confidence,
+            include_summaries=include_summaries,
+        )
+        return compute_spatial_diff(
+            t1_batch,
+            t2_batch,
+            t1=t1_win,
+            t2=t2_win,
+            resolution=res,
+            threshold=threshold,
+            radius=radius,
+            distance=dist,
+            reduce=reduce,
+            region=bounds,
+            started_at=t_start,
+        )
+
+    def _fetch_window_batch(
+        self,
+        window: tuple[int, int],
+        *,
+        bounds: SpatialBounds | None,
+        scene_id: str | None,
+        min_confidence: float | None,
+        include_summaries: bool,
+    ) -> WindowBatch:
+        payload_filter: dict[str, Any] = exact_payload_ranges(bounds, window, min_confidence)
+        if scene_id is not None:
+            payload_filter["scene_id"] = scene_id
+        batches: list[WindowBatch] = []
+        collections = (
+            (self._data_collection, self._summary_collection)
+            if include_summaries
+            else (self._data_collection,)
+        )
+        for name in collections:
+            data = self._store.fetch_window_columnar(name, payload_filter)
+            if data is not None and data["ids"]:
+                batches.append(
+                    WindowBatch(
+                        x=data["x"],
+                        y=data["y"],
+                        z=data["z"],
+                        timestamp_ms=data["timestamp_ms"],
+                        vectors=data["vectors"],
+                        ids=data["ids"],
+                        payloads=data["payloads"],
+                    )
+                )
+        return concat_window_batches(batches, default_dim=self._vector_size)
 
     # ------------------------------------------------------------------
     # Sync

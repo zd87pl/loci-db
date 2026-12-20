@@ -196,11 +196,11 @@ def _validate_trajectory_invariants(traj: dict[str, Any]) -> None:
 
 
 def test_real_loci_0_4_0_imports() -> None:
-    """Verify real loci 0.4.0 public symbols import cleanly without mocks."""
+    """Verify real loci public symbols import cleanly without mocks."""
     import loci
     from loci import LocalLociClient, PredictThenRetrieve, QueryStats, WorldState
 
-    assert loci.__version__ == "0.4.0"
+    assert loci.__version__ == "0.5.0"
     assert LocalLociClient is not None
     assert WorldState is not None
     assert PredictThenRetrieve is not None
@@ -294,7 +294,7 @@ def test_full_12_trial_suite_and_normalized_coords(
 ) -> None:
     """All 12 ordered (source, dest) pairs succeed with >80% VLM savings and 100% recall."""
     metadata = benchmark_result["metadata"]
-    assert metadata["loci_version"] == "0.4.0"
+    assert metadata["loci_version"] == "0.5.0"
     assert int(metadata["vector_dim"]) == 128
     assert _assert_finite_number(metadata["modeled_vlm_latency_s_per_call"], "vlm_lat") == 1.2
     assert _assert_finite_number(metadata["modeled_vlm_cost_usd_per_call"], "vlm_cost") == 0.004

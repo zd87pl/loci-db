@@ -50,6 +50,7 @@ LOCI uses Qdrant as its persistent backend, so it complements these stores rathe
 </p>
 
 <p align="center">
+  <a href="#60-second-quickstart">60-second quickstart</a> ·
   <a href="#install">Quick start</a> ·
   <a href="#why-not-qdrant-pgvector-or-sqlite-vec">Comparison</a> ·
   <a href="#architecture">Architecture</a> ·
@@ -61,6 +62,36 @@ LOCI uses Qdrant as its persistent backend, so it complements these stores rathe
   <a href="#faq">FAQ</a> ·
   <a href="ROADMAP.md">Roadmap</a>
 </p>
+
+## 60-Second Quickstart
+
+Install, then store a pose, score novelty, and recall — in process, on CPU:
+
+```bash
+pip install loci-stdb
+# or, from a clone: pip install -e .
+python examples/quickstart_60s.py
+```
+
+```python
+import numpy as np
+from loci import Loci
+
+mug = np.eye(16)[0]
+memory = Loci(vector_size=16)                            # no Docker, no server
+memory.observe((0.22, 0.30, 0.45), embedding=mug, metadata={"label": "mug"})
+hit = memory.novelty((0.74, 0.62, 0.45), embedding=mug)   # 0 familiar, 1 new
+print(hit.score, f"{hit.latency_ms:.3f} ms", hit.is_novel)
+print(memory.recall((0.22, 0.30, 0.45), radius=0.08)[0].metadata)
+```
+
+`xyz` is normalised `[0, 1]` by default. Pass `world_bounds=` (metres) for robot frames. Defaults (`radius=0.08`, Hilbert order 8) come from the 3D room evals so neighbouring stations stay in separate cells.
+
+Robotics drop-ins (each runs with `--dry-run` if the stack is not installed):
+
+- ROS 2 Humble / Jazzy: [`examples/ros2_novelty_node.py`](examples/ros2_novelty_node.py)
+- NVIDIA Isaac Lab: [`examples/isaac_lab_memory_hook.py`](examples/isaac_lab_memory_hook.py)
+- LeRobot / PyTorch: [`examples/lerobot_memory_hook.py`](examples/lerobot_memory_hook.py)
 
 ## Install
 
@@ -773,7 +804,7 @@ demo_spatial/              room assistant + ESP32 host
 deploy/handheld/           Pi 5 + OAK-D Lite
 benchmarks/                retrieval and spatial-scale benchmarks
 docs/                      design notes, pendant protocol, cloud design
-examples/                  local, Qdrant, predict-then-retrieve
+examples/                  local, Qdrant, predict-then-retrieve, 60s SDK + ROS 2 / Isaac Lab / LeRobot hooks
 ```
 
 ## FAQ

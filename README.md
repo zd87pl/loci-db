@@ -206,6 +206,26 @@ for name, view in [("the mug", mug), ("something new", rng.normal(size=64))]:
 
 Swap `LocalLociClient` for `LociClient("http://localhost:6333", ...)` to use the same code on a persistent Qdrant backend (see [Production setup](#production-setup)). Three runnable scripts in [`examples/`](examples/) cover local use, Qdrant use and predict-then-retrieve.
 
+### Spatial diff: git diff for physical space
+
+Compare two time windows and return only the 3D Hilbert cells whose representative embeddings drifted past `threshold` (or appeared/disappeared):
+
+```python
+diff = client.diff(t1, t2, threshold=0.1)  # accepts radius=..., region=..., reduce="mean"|"latest"|"medoid"
+print(diff)                                # git-diff-style text output (use diff.to_dict() for JSON)
+```
+
+```text
+diff --loci t1=[1700000000000,1700000000000] t2=[1700000010000,1700000010000] resolution=4 metric=cosine threshold=0.1 reduce=mean
+@@ cell (2, 4, 7) hilbert=0x0183 pos=(0.150, 0.250, 0.450) @@
+- disappeared  id=375a9b88-a50b-405c-b747-cf2f10a23093  t=1700000000000ms  n=1  label='mug'
+@@ cell (11, 5, 7) hilbert=0x0e87 pos=(0.750, 0.350, 0.450) @@
++ appeared     id=15305fcb-ef00-4005-9e3d-e4f899305376  t=1700000010000ms  n=1  label='mug'
+summary: 0 changed, 1 appeared, 1 disappeared, 5 unchanged (7 cells compared, 12 states, 0.39 ms)
+```
+
+State UUIDs and elapsed time vary per run. See [`examples/spatial_diff_demo.py`](examples/spatial_diff_demo.py) (supports `--json`) for a full runnable example covering a moved object, a `region`-scoped diff, and an in-place change (`~`).
+
 LOCUS, with no board attached (simulator + host tests):
 
 ```bash

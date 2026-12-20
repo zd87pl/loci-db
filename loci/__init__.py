@@ -8,6 +8,7 @@ from loci.schema import ScoredWorldState, WorldState
 from loci.spatial.adaptive import DensityStats
 from loci.spatial.hilbert import HilbertIndex, SpatialBounds
 from loci.temporal.consolidation import ConsolidationPolicy
+from loci.temporal.diff import CellChange, CellSnapshot, DiffSummary, SpatialDiffResult
 
 if TYPE_CHECKING:
     from loci.async_client import AsyncLociClient
@@ -15,8 +16,11 @@ if TYPE_CHECKING:
 
 __all__ = [
     "AsyncLociClient",
+    "CellChange",
+    "CellSnapshot",
     "ConsolidationPolicy",
     "DensityStats",
+    "DiffSummary",
     "HilbertIndex",
     "LociClient",
     "LocalLociClient",
@@ -25,6 +29,7 @@ __all__ = [
     "QueryStats",
     "ScoredWorldState",
     "SpatialBounds",
+    "SpatialDiffResult",
     "WorldState",
 ]
 __version__ = "0.4.0"

@@ -20,18 +20,32 @@ from loci.temporal.consolidation import ConsolidationPolicy
 if TYPE_CHECKING:
     from loci.async_client import AsyncLociClient
     from loci.client import LociClient
+    from loci.vlm_wakeup import ROI, GateConfig, GateDecision, GateStats, NoveltyVLMGate
+
+_VLM_WAKEUP_EXPORTS = (
+    "ROI",
+    "GateConfig",
+    "GateDecision",
+    "GateStats",
+    "NoveltyVLMGate",
+)
 
 __all__ = [
     "AsyncLociClient",
     "ConsolidationPolicy",
     "DensityStats",
+    "GateConfig",
+    "GateDecision",
+    "GateStats",
     "HilbertIndex",
     "HilbertMerkleTree",
     "LociClient",
     "LocalLociClient",
+    "NoveltyVLMGate",
     "PredictRetrieveResult",
     "PredictThenRetrieve",
     "QueryStats",
+    "ROI",
     "ScoredWorldState",
     "SpatialBounds",
     "SyncDelta",
@@ -53,8 +67,12 @@ def __getattr__(name: str) -> Any:
         from loci.async_client import AsyncLociClient
 
         return AsyncLociClient
+    if name in _VLM_WAKEUP_EXPORTS:
+        from loci import vlm_wakeup
+
+        return getattr(vlm_wakeup, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def __dir__() -> list[str]:
-    return sorted({*globals().keys(), "LociClient", "AsyncLociClient"})
+    return sorted({*globals().keys(), "LociClient", "AsyncLociClient", *_VLM_WAKEUP_EXPORTS})

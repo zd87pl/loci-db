@@ -540,14 +540,30 @@ More in [docs/NOVELTY.md](docs/NOVELTY.md).
 
 ## MCP server: spatial memory for agents
 
-LOCI ships a [Model Context Protocol](https://modelcontextprotocol.io) server, so Claude Desktop, Claude Code, or any MCP client gets five tools: `remember`, `recall`, `novelty`, `trajectory`, and `memory_stats`.
+LOCI ships a zero-extra-dependency [Model Context Protocol](https://modelcontextprotocol.io) server (`loci-mcp`) using a stdlib JSON-RPC 2.0 stdio transport by default. Any MCP client (Claude Desktop, Claude Code, Cursor, Antigravity, Grok Bot) gets five structured 4D tools — `loci_observe`, `loci_novelty`, `loci_recall`, `loci_diff`, and `loci_stats` — alongside the five legacy tools: `remember`, `recall`, `novelty`, `trajectory`, and `memory_stats`.
 
 ```bash
-pip install "loci-stdb[mcp]"
+pip install loci-stdb          # works out of the box (optional: loci-stdb[mcp] for FastMCP)
 claude mcp add loci-memory --env LOCI_MCP_MODE=local -- loci-mcp
 ```
 
-Backends: `local` (in-memory), `qdrant` (persistent), or `cloud`. See [docs/MCP_SERVER.md](docs/MCP_SERVER.md) for Claude Desktop config, the env table, the tool reference, and agent recipes.
+Or drop this into `mcp.json` (`claude_desktop_config.json`, `.cursor/mcp.json`, Antigravity, or Grok Bot):
+
+```json
+{
+  "mcpServers": {
+    "loci-memory": {
+      "command": "loci-mcp",
+      "env": {
+        "LOCI_MCP_MODE": "local",
+        "LOCI_VECTOR_SIZE": "512"
+      }
+    }
+  }
+}
+```
+
+Backends: `local` (in-memory), `qdrant` (persistent), or `cloud`. See [docs/MCP_SERVER.md](docs/MCP_SERVER.md) for transports, the env table, full tool schemas, and the embodied-agent example.
 
 ## Production setup
 

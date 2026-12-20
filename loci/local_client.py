@@ -23,9 +23,9 @@ import logging
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Hashable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from loci.backends.memory import MemoryStore
 from loci.payload_filters import extra_filter_to_memory
@@ -47,6 +47,9 @@ from loci.temporal.consolidation import (
 from loci.temporal.decay import DEFAULT_DECAY_LAMBDA, apply_decay
 from loci.temporal.retention import RetentionManager, RetentionPolicy
 from loci.temporal.sharding import epoch_id
+
+if TYPE_CHECKING:
+    from loci.sync.merkle import ConflictKeyMode, HilbertMerkleTree, SyncDelta, SyncDirection
 
 logger = logging.getLogger(__name__)
 
@@ -634,6 +637,107 @@ class LocalLociClient:
             order_by="timestamp_ms",
         )
         return [_payload_to_state(hit["payload"], hit["id"], hit["vector"]) for hit in hits]
+
+    # ------------------------------------------------------------------
+    # Sync
+    # ------------------------------------------------------------------
+
+    def merkle_tree(
+        self,
+        *,
+        branching_factor: int | None = None,
+        leaf_bucket_size: int | None = None,
+        resolution_order: int | None = None,
+    ) -> HilbertMerkleTree:
+        """Build a canonical :class:`HilbertMerkleTree` over raw states in this client."""
+        from loci.sync.merkle import (
+            DEFAULT_BRANCHING_FACTOR,
+            DEFAULT_LEAF_BUCKET_SIZE,
+            DEFAULT_RESOLUTION_ORDER,
+            HilbertMerkleTree,
+        )
+
+        return HilbertMerkleTree.from_client(
+            self,
+            branching_factor=(
+                DEFAULT_BRANCHING_FACTOR if branching_factor is None else branching_factor
+            ),
+            leaf_bucket_size=(
+                DEFAULT_LEAF_BUCKET_SIZE if leaf_bucket_size is None else leaf_bucket_size
+            ),
+            resolution_order=(
+                DEFAULT_RESOLUTION_ORDER if resolution_order is None else resolution_order
+            ),
+        )
+
+    def sync_diff(
+        self,
+        other: LocalLociClient | HilbertMerkleTree,
+        *,
+        direction: SyncDirection = "local_to_remote",
+        include_removals: bool = False,
+        branching_factor: int | None = None,
+        leaf_bucket_size: int | None = None,
+        resolution_order: int | None = None,
+    ) -> SyncDelta:
+        """Compute a :class:`SyncDelta` between this client and *other*.
+
+        *other* may be another :class:`LocalLociClient` or a pre-built
+        :class:`HilbertMerkleTree`.
+        """
+        from loci.sync.merkle import HilbertMerkleTree
+        from loci.sync.merkle import sync_diff as _sync_diff
+
+        if isinstance(other, HilbertMerkleTree):
+            bf = other.branching_factor if branching_factor is None else branching_factor
+            lbs = other.leaf_bucket_size if leaf_bucket_size is None else leaf_bucket_size
+            ro = other.resolution_order if resolution_order is None else resolution_order
+            local_tree = self.merkle_tree(
+                branching_factor=bf,
+                leaf_bucket_size=lbs,
+                resolution_order=ro,
+            )
+            remote_tree = other
+        else:
+            local_tree = self.merkle_tree(
+                branching_factor=branching_factor,
+                leaf_bucket_size=leaf_bucket_size,
+                resolution_order=resolution_order,
+            )
+            remote_tree = other.merkle_tree(
+                branching_factor=branching_factor,
+                leaf_bucket_size=leaf_bucket_size,
+                resolution_order=resolution_order,
+            )
+        return _sync_diff(
+            local_tree,
+            remote_tree,
+            direction=direction,
+            include_removals=include_removals,
+        )
+
+    def apply_delta(
+        self,
+        delta: SyncDelta,
+        *,
+        conflict_key: ConflictKeyMode = "id",
+        resolution_order: int | None = None,
+        key_fn: Callable[[WorldState], Hashable] | None = None,
+    ) -> int:
+        """Apply a :class:`SyncDelta` to this client idempotently."""
+        from loci.sync.merkle import DEFAULT_RESOLUTION_ORDER
+        from loci.sync.merkle import apply_delta as _apply_delta
+
+        return _apply_delta(
+            self,
+            delta,
+            conflict_key=conflict_key,
+            resolution_order=(
+                DEFAULT_RESOLUTION_ORDER if resolution_order is None else resolution_order
+            ),
+            epoch_size_ms=self._epoch_size_ms,
+            key_fn=key_fn,
+        )
 
     # ------------------------------------------------------------------
     # Query helpers

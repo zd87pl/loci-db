@@ -265,6 +265,7 @@ The other demos:
 | | What it shows | Run it |
 |:--|:--|:--|
 | **60-second terminal demo** | 4D spatial-temporal recall, predict-then-retrieve novelty, and temporal diff in ~1 ms with zero extra deps. | `loci demo` (or `loci demo --json`) |
+| **VLM wakeup gate** ([docs](docs/vlm_wakeup.md)) | Novelty-triggered gate over 1,000 simulated frames @ 1 fps: 99.7% fewer VLM calls (3/1000), 3/3 recall, 0 false wakeups, 0.0363 ms p50 gate latency. | `python examples/vlm_wakeup_demo.py` (or `--json`) |
 | **Warehouse robot** (the GIF above) | A simulated robot patrols, builds memory, then answers place-and-time and similarity questions. Five guided steps, in-process, no keys. | `pip install -e . fastapi "uvicorn[standard]"` then `uvicorn demo.app.main:app` and open `http://localhost:8000` |
 | **Room assistant** ([`demo_spatial/`](demo_spatial/)) | Your phone's camera watches a room; you ask out loud where things are. Local Whisper for speech in, local or edge TTS for speech out; a VLM is optional. | `demo_spatial/run_demo.sh` and open the HTTPS URL it prints on your phone |
 | **Handheld** ([design](docs/HANDHELD_DEMO_DESIGN.md)) | Raspberry Pi 5 + OAK-D Lite: stereo depth gives objects metric positions, AprilTags anchor rooms, answers say *"on the kitchen table"*. | `deploy/handheld/` |
@@ -793,6 +794,7 @@ The [method of loci](https://en.wikipedia.org/wiki/Method_of_loci) is the 2,500-
 - [docs/HANDHELD_DEMO_DESIGN.md](docs/HANDHELD_DEMO_DESIGN.md): the Pi 5 + OAK-D Lite handheld
 - [docs/MCP_SERVER.md](docs/MCP_SERVER.md): MCP server reference
 - [docs/WORLD_MODEL_INTEGRATION.md](docs/WORLD_MODEL_INTEGRATION.md): world-model integration guides
+- [docs/vlm_wakeup.md](docs/vlm_wakeup.md): novelty-triggered VLM wakeup gate, demo results, and LOCUS firmware mapping
 - [docs/NOVELTY.md](docs/NOVELTY.md): novelty claims vs prior art
 - [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md): benchmark replication guide
 - [docs/IMPLEMENTATION_READINESS.md](docs/IMPLEMENTATION_READINESS.md): pilot scope, evidence and delivery gates

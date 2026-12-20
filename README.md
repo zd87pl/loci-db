@@ -326,6 +326,7 @@ The other demos:
 | | What it shows | Run it |
 |:--|:--|:--|
 | **60-second terminal demo** | 4D spatial-temporal recall, predict-then-retrieve novelty, and temporal diff in ~1 ms with zero extra deps. | `loci demo` (or `loci demo --json`) |
+| **VLM wakeup gate** ([docs](docs/vlm_wakeup.md)) | Novelty-triggered gate over 1,000 simulated frames @ 1 fps: 99.7% fewer VLM calls (3/1000), 3/3 recall, 0 false wakeups, 0.0363 ms p50 gate latency. | `python examples/vlm_wakeup_demo.py` (or `--json`) |
 | **Warehouse robot** (the GIF above) | A simulated robot patrols, builds memory, then answers place-and-time and similarity questions. Five guided steps, in-process, no keys. | `pip install -e . fastapi "uvicorn[standard]"` then `uvicorn demo.app.main:app` and open `http://localhost:8000` |
 | **Room assistant** ([`demo_spatial/`](demo_spatial/)) | Your phone's camera watches a room; you ask out loud where things are. Local Whisper for speech in, local or edge TTS for speech out; a VLM is optional. | `demo_spatial/run_demo.sh` and open the HTTPS URL it prints on your phone |
 | **Handheld** ([design](docs/HANDHELD_DEMO_DESIGN.md)) | Raspberry Pi 5 + OAK-D Lite: stereo depth gives objects metric positions, AprilTags anchor rooms, answers say *"on the kitchen table"*. | `deploy/handheld/` |
@@ -601,14 +602,30 @@ More in [docs/NOVELTY.md](docs/NOVELTY.md).
 
 ## MCP server: spatial memory for agents
 
-LOCI ships a [Model Context Protocol](https://modelcontextprotocol.io) server, so Claude Desktop, Claude Code, or any MCP client gets five tools: `remember`, `recall`, `novelty`, `trajectory`, and `memory_stats`.
+LOCI ships a zero-extra-dependency [Model Context Protocol](https://modelcontextprotocol.io) server (`loci-mcp`) using a stdlib JSON-RPC 2.0 stdio transport by default. Any MCP client (Claude Desktop, Claude Code, Cursor, Antigravity, Grok Bot) gets five structured 4D tools — `loci_observe`, `loci_novelty`, `loci_recall`, `loci_diff`, and `loci_stats` — alongside the five legacy tools: `remember`, `recall`, `novelty`, `trajectory`, and `memory_stats`.
 
 ```bash
-pip install "loci-stdb[mcp]"
+pip install loci-stdb          # works out of the box (optional: loci-stdb[mcp] for FastMCP)
 claude mcp add loci-memory --env LOCI_MCP_MODE=local -- loci-mcp
 ```
 
-Backends: `local` (in-memory), `qdrant` (persistent), or `cloud`. See [docs/MCP_SERVER.md](docs/MCP_SERVER.md) for Claude Desktop config, the env table, the tool reference, and agent recipes.
+Or drop this into `mcp.json` (`claude_desktop_config.json`, `.cursor/mcp.json`, Antigravity, or Grok Bot):
+
+```json
+{
+  "mcpServers": {
+    "loci-memory": {
+      "command": "loci-mcp",
+      "env": {
+        "LOCI_MCP_MODE": "local",
+        "LOCI_VECTOR_SIZE": "512"
+      }
+    }
+  }
+}
+```
+
+Backends: `local` (in-memory), `qdrant` (persistent), or `cloud`. See [docs/MCP_SERVER.md](docs/MCP_SERVER.md) for transports, the env table, full tool schemas, and the embodied-agent example.
 
 ## Production setup
 
@@ -855,6 +872,7 @@ The [method of loci](https://en.wikipedia.org/wiki/Method_of_loci) is the 2,500-
 - [docs/HANDHELD_DEMO_DESIGN.md](docs/HANDHELD_DEMO_DESIGN.md): the Pi 5 + OAK-D Lite handheld
 - [docs/MCP_SERVER.md](docs/MCP_SERVER.md): MCP server reference
 - [docs/WORLD_MODEL_INTEGRATION.md](docs/WORLD_MODEL_INTEGRATION.md): world-model integration guides
+- [docs/vlm_wakeup.md](docs/vlm_wakeup.md): novelty-triggered VLM wakeup gate, demo results, and LOCUS firmware mapping
 - [docs/NOVELTY.md](docs/NOVELTY.md): novelty claims vs prior art
 - [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md): benchmark replication guide
 - [docs/IMPLEMENTATION_READINESS.md](docs/IMPLEMENTATION_READINESS.md): pilot scope, evidence and delivery gates

@@ -14,6 +14,14 @@ from loci.sdk import (
 )
 from loci.spatial.adaptive import DensityStats
 from loci.spatial.hilbert import HilbertIndex, SpatialBounds
+from loci.sync import (
+    HilbertMerkleTree,
+    SyncDelta,
+    SyncStats,
+    apply_delta,
+    sync_bidirectional,
+    sync_diff,
+)
 from loci.temporal.consolidation import ConsolidationPolicy
 
 if TYPE_CHECKING:
@@ -27,6 +35,7 @@ __all__ = [
     "DEFAULT_RADIUS",
     "DensityStats",
     "HilbertIndex",
+    "HilbertMerkleTree",
     "Loci",
     "LociClient",
     "LocalLociClient",
@@ -36,8 +45,13 @@ __all__ = [
     "QueryStats",
     "ScoredWorldState",
     "SpatialBounds",
+    "SyncDelta",
+    "SyncStats",
     "WorldState",
+    "apply_delta",
     "is_novel",
+    "sync_bidirectional",
+    "sync_diff",
 ]
 __version__ = "0.4.0"
 

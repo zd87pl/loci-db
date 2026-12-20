@@ -148,7 +148,8 @@ def _unit_vector(vec: np.ndarray) -> np.ndarray | None:
     norm = float(np.linalg.norm(vec))
     if norm <= _ZERO_NORM_EPS:
         return None
-    return vec / norm
+    unit: np.ndarray = vec / norm
+    return unit
 
 
 def _cosine_unit(a: np.ndarray | None, b: np.ndarray | None) -> float:

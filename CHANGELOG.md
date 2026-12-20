@@ -44,6 +44,15 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `coarse_time_range()` / `fold_cutoff_ms()` in `loci.temporal.consolidation`.
 
 ### Added
+- **Spatial diff (`client.diff(t1, t2, ...)`)**: compares 4D world states across
+  two time windows and returns only the 3D Hilbert cells that changed (`~`),
+  appeared (`+`), or disappeared (`-`) past a drift threshold, with optional
+  cross-boundary `radius` matching, `region` scoping,
+  `reduce="mean" | "latest" | "medoid"`, `scene_id`/`min_confidence` filters,
+  and git-diff-style formatting. Backed by a columnar window fetch on
+  `MemoryStore` (with non-cloud `LociClient` parity) and exports
+  `SpatialDiffResult`, `CellChange`, `CellSnapshot`, and `DiffSummary`. See
+  `examples/spatial_diff_demo.py`.
 - **LOCUS ESP32 firmware** in [`firmware/locus-fw/`](firmware/locus-fw/): PT-ISA v0.1
   Perception Tensor co-processor for ESP32-P4 and ESP32-S3, with the portable
   C engine, Python host client, simulator and measured bring-up results.

@@ -45,6 +45,17 @@ from loci.temporal.consolidation import (
     summary_collection_name,
 )
 from loci.temporal.decay import DEFAULT_DECAY_LAMBDA, apply_decay
+from loci.temporal.diff import (
+    ReduceMode,
+    SpatialDiffResult,
+    TimeSpec,
+    WindowBatch,
+    compute_spatial_diff,
+    concat_window_batches,
+    normalize_region,
+    normalize_time_window,
+    validate_diff_params,
+)
 from loci.temporal.retention import RetentionManager, RetentionPolicy
 from loci.temporal.sharding import epoch_id
 
@@ -637,6 +648,102 @@ class LocalLociClient:
             order_by="timestamp_ms",
         )
         return [_payload_to_state(hit["payload"], hit["id"], hit["vector"]) for hit in hits]
+
+    def diff(
+        self,
+        t1: TimeSpec,
+        t2: TimeSpec,
+        threshold: float = 0.1,
+        radius: float = 0.0,
+        region: SpatialBounds | dict | None = None,
+        *,
+        resolution: int | None = None,
+        reduce: ReduceMode = "mean",
+        distance: str | None = None,
+        scene_id: str | None = None,
+        min_confidence: float | None = None,
+        include_summaries: bool = True,
+    ) -> SpatialDiffResult:
+        """Compare 3D Hilbert cells between two time windows (``t1`` vs ``t2``).
+
+        Returns only cells that changed (drift strictly greater than
+        ``threshold``), appeared, or disappeared.
+        """
+        t_start = time.perf_counter()
+        t1_win = normalize_time_window(t1, name="t1")
+        t2_win = normalize_time_window(t2, name="t2")
+        bounds = normalize_region(region)
+        res = self._spatial_resolution if resolution is None else resolution
+        dist = self._distance if distance is None else distance
+        validate_diff_params(
+            resolution=res,
+            threshold=threshold,
+            radius=radius,
+            distance=dist,
+            reduce=reduce,
+            min_confidence=min_confidence,
+        )
+        t1_batch = self._fetch_window_batch(
+            t1_win,
+            bounds=bounds,
+            scene_id=scene_id,
+            min_confidence=min_confidence,
+            include_summaries=include_summaries,
+        )
+        t2_batch = self._fetch_window_batch(
+            t2_win,
+            bounds=bounds,
+            scene_id=scene_id,
+            min_confidence=min_confidence,
+            include_summaries=include_summaries,
+        )
+        return compute_spatial_diff(
+            t1_batch,
+            t2_batch,
+            t1=t1_win,
+            t2=t2_win,
+            resolution=res,
+            threshold=threshold,
+            radius=radius,
+            distance=dist,
+            reduce=reduce,
+            region=bounds,
+            started_at=t_start,
+        )
+
+    def _fetch_window_batch(
+        self,
+        window: tuple[int, int],
+        *,
+        bounds: SpatialBounds | None,
+        scene_id: str | None,
+        min_confidence: float | None,
+        include_summaries: bool,
+    ) -> WindowBatch:
+        payload_filter: dict[str, Any] = exact_payload_ranges(bounds, window, min_confidence)
+        if scene_id is not None:
+            payload_filter["scene_id"] = scene_id
+        batches: list[WindowBatch] = []
+        collections = (
+            (self._data_collection, self._summary_collection)
+            if include_summaries
+            else (self._data_collection,)
+        )
+        for name in collections:
+            data = self._store.fetch_window_columnar(name, payload_filter)
+            if data is not None and data["ids"]:
+                batches.append(
+                    WindowBatch(
+                        x=data["x"],
+                        y=data["y"],
+                        z=data["z"],
+                        timestamp_ms=data["timestamp_ms"],
+                        vectors=data["vectors"],
+                        ids=data["ids"],
+                        payloads=data["payloads"],
+                    )
+                )
+        return concat_window_batches(batches, default_dim=self._vector_size)
 
     # ------------------------------------------------------------------
     # Sync

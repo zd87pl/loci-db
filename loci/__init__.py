@@ -23,6 +23,7 @@ from loci.sync import (
     sync_diff,
 )
 from loci.temporal.consolidation import ConsolidationPolicy
+from loci.temporal.diff import CellChange, CellSnapshot, DiffSummary, SpatialDiffResult
 
 if TYPE_CHECKING:
     from loci.async_client import AsyncLociClient
@@ -39,10 +40,13 @@ _VLM_WAKEUP_EXPORTS = (
 
 __all__ = [
     "AsyncLociClient",
+    "CellChange",
+    "CellSnapshot",
     "ConsolidationPolicy",
     "DEFAULT_NOVELTY_THRESHOLD",
     "DEFAULT_RADIUS",
     "DensityStats",
+    "DiffSummary",
     "GateConfig",
     "GateDecision",
     "GateStats",
@@ -59,6 +63,7 @@ __all__ = [
     "ROI",
     "ScoredWorldState",
     "SpatialBounds",
+    "SpatialDiffResult",
     "SyncDelta",
     "SyncStats",
     "WorldState",

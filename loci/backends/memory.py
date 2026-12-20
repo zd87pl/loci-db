@@ -2208,6 +2208,103 @@ class MemoryStore:
             rows = self._ordered_rows(col, payload_filter, order_by)
             return col.to_dicts(rows[:limit])
 
+    def fetch_window_columnar(
+        self,
+        collection: str,
+        payload_filter: dict | None = None,
+    ) -> dict[str, Any] | None:
+        """Fetch matching rows as columnar numpy arrays without copying payloads.
+
+        Returns ``None`` if *collection* does not exist.  Otherwise returns a
+        dict with keys ``x``, ``y``, ``z`` (float64), ``timestamp_ms`` (int64),
+        ``vectors`` (float64 copy of shape ``(n, dim)``), ``ids`` (list), and
+        ``payloads`` (list of stored payload dicts — callers must copy before
+        exposing any metadata).
+        """
+        with self._lock:
+            col = self._collections.get(collection)
+            if col is None:
+                return None
+            rows, _, _ = col.select(payload_filter)
+            dim = col.vector_size
+            if rows is None:
+                count = col.n
+                if count == 0:
+                    return {
+                        "x": np.empty(0, dtype=np.float64),
+                        "y": np.empty(0, dtype=np.float64),
+                        "z": np.empty(0, dtype=np.float64),
+                        "timestamp_ms": np.empty(0, dtype=np.int64),
+                        "vectors": np.empty((0, dim), dtype=np.float64),
+                        "ids": [],
+                        "payloads": [],
+                    }
+                sel: slice | np.ndarray = slice(0, count)
+                row_list: list[int] | None = None
+                ids = col.ids[:count]
+                payloads = col.payloads[:count]
+                vectors = col.exact[:count].copy()
+            else:
+                count = len(rows)
+                if count == 0:
+                    return {
+                        "x": np.empty(0, dtype=np.float64),
+                        "y": np.empty(0, dtype=np.float64),
+                        "z": np.empty(0, dtype=np.float64),
+                        "timestamp_ms": np.empty(0, dtype=np.int64),
+                        "vectors": np.empty((0, dim), dtype=np.float64),
+                        "ids": [],
+                        "payloads": [],
+                    }
+                sel = rows
+                row_list = rows.tolist()
+                ids = [col.ids[r] for r in row_list]
+                payloads = [col.payloads[r] for r in row_list]
+                vectors = col.exact[rows].copy()
+
+            def _float_col(key: str) -> np.ndarray:
+                column = col.columns.get(key)
+                if type(column) is _NumColumn and not column.n_other:
+                    arr = column.vals[sel]
+                    return arr.copy() if isinstance(sel, slice) else np.asarray(arr)
+                indices = range(count) if row_list is None else row_list
+                col_payloads = col.payloads
+                return np.array(
+                    [
+                        math.nan if (v := col_payloads[r].get(key)) is None else float(v)
+                        for r in indices
+                    ],
+                    dtype=np.float64,
+                )
+
+            ts_column = col.columns.get("timestamp_ms")
+            if (
+                type(ts_column) is _NumColumn
+                and not ts_column.n_other
+                and bool((ts_column.state[sel] == _VALID).all())
+            ):
+                timestamp_ms = ts_column.vals[sel].astype(np.int64, copy=True)
+            else:
+                indices = range(count) if row_list is None else row_list
+                col_payloads = col.payloads
+                timestamp_ms = np.array(
+                    [
+                        0 if (v := col_payloads[r].get("timestamp_ms")) is None else int(v)
+                        for r in indices
+                    ],
+                    dtype=np.int64,
+                )
+
+            return {
+                "x": _float_col("x"),
+                "y": _float_col("y"),
+                "z": _float_col("z"),
+                "timestamp_ms": timestamp_ms,
+                "vectors": vectors,
+                "ids": ids,
+                "payloads": payloads,
+            }
+
     def latest_point_id(
         self,
         collection: str,

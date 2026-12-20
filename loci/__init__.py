@@ -22,6 +22,7 @@ from loci.sync import (
     sync_bidirectional,
     sync_diff,
 )
+from loci.temporal.anchors import AnchorMemory, AnchorPolicy
 from loci.temporal.consolidation import ConsolidationPolicy
 from loci.temporal.diff import CellChange, CellSnapshot, DiffSummary, SpatialDiffResult
 
@@ -39,6 +40,8 @@ _VLM_WAKEUP_EXPORTS = (
 )
 
 __all__ = [
+    "AnchorMemory",
+    "AnchorPolicy",
     "AsyncLociClient",
     "CellChange",
     "CellSnapshot",

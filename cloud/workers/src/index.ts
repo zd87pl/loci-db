@@ -21,6 +21,7 @@
  *     *      spaces/<space>/board/...            ESP32 boards: cache JSON, spoken answers (src/board.ts)
  *   /p/<ref>/{insert,insert_batch,query,trajectory,causal_context,policy}
  *                                                  Python SDK cloud mode, on the default space (src/compat.ts)
+ *   POST|GET|DELETE|OPTIONS /p/<ref>/mcp           Streamable HTTP MCP (src/mcp.ts)
  */
 
 import { authenticate, canRead, canWrite, principalKey, requireSecret } from "./auth";
@@ -30,6 +31,7 @@ import {
   recordUsage, revokeDevice, spaceStub,
 } from "./control";
 import { COMPAT_ACTIONS, type CompatAction, handleCompat } from "./compat";
+import { handleMcp } from "./mcp";
 import type { Env, Principal, QueryResult, SpaceMeta } from "./types";
 import { normLabel, normRoom, validateBatch, validateQuery } from "./validate";
 import { HttpError, errorResponse, json, readJson, timingSafeEqualStr } from "./util";
@@ -52,7 +54,7 @@ function routeProject(url: URL, env: Env): { ref: string; rest: string } | null 
     ref = m[1] as string;
     path = m[2] as string;
   }
-  const m = path.match(/^\/(v1\/.*|insert|insert_batch|query|trajectory|causal_context|policy)$/);
+  const m = path.match(/^\/(v1\/.*|insert|insert_batch|query|trajectory|causal_context|policy|mcp)$/);
   return m ? { ref, rest: m[1] as string } : null;
 }
 
@@ -136,6 +138,7 @@ async function handleSpace(
 }
 
 async function handleProject(req: Request, env: Env, ctx: ExecutionContext, url: URL, ref: string, rest: string): Promise<Response> {
+  if (rest === "mcp") return handleMcp(req, env, ctx, ref);
   if ((COMPAT_ACTIONS as readonly string[]).includes(rest)) {
     return handleCompat(req, env, ctx, ref, await authenticate(env, req, ref), rest as CompatAction);
   }

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://glama.ai/mcp/schemas/server.json",
+  "maintainers": ["zd87pl"],
+  "name": "Wherebase LOCI",
+  "description": "Hosted spatial memory MCP server. Connect over Streamable HTTP at https://api.wherebase.io/p/<project_ref>/mcp with Authorization: Bearer loci_sk_… or loci_pk_….",
+  "repository": "https://github.com/zd87pl/loci-db",
+  "connector": {
+    "transport": "streamable_http",
+    "url": "https://api.wherebase.io/p/{project_ref}/mcp",
+    "authType": "api_key"
+  }
+}

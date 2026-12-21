@@ -6,6 +6,7 @@ The Cloudflare-native managed service described in [docs/CLOUD_PLATFORM_DESIGN.m
 - **Control plane** (D1, `migrations/`, `src/control.ts`): projects, secret and publishable keys, spaces, devices.
 - **Data plane** (`src/space.ts`): one SQLite-backed Durable Object per space with observations, a revision log for device sync, and where / changes / digest / ask / query.
 - **SDK compatibility** (`src/compat.ts`): the old `/insert` and `/query`, so `LociClient(base_url=..., api_key=...)` works against a project with no client changes beyond the URL.
+- **Hosted MCP** (`src/mcp.ts`): Streamable HTTP at `/p/<ref>/mcp` for Claude, Cursor, ChatGPT, and other MCP clients. See [`MCP.md`](./MCP.md).
 
 LOCI Cloud runs on Cloudflare only. The earlier Fly.io + Supabase + Qdrant Cloud service (`cloud/api`) was removed on 2026-10-27 (see [`cloud/README.md`](../README.md)). The SDK compatibility contract comes from its `cloud/api/server.py`; to read it, run `git show 917cc68:cloud/api/server.py`.
 
@@ -137,6 +138,7 @@ Path routing on `workers.dev`: `https://<worker>/p/<ref>/v1/...`. Setting `PROJE
 | `GET /spaces/<s>/stats` | any reader | Counts and revision |
 | `GET /spaces/<s>/board/memory` · `memory.pcm` · `phrase.pcm?text=` · `POST .../board/ask` · `.../board/voice` | any reader | ESP32 boards: cache JSON and spoken answers (below) |
 | `POST /p/<ref>/insert` · `/insert_batch` · `/query` · `/trajectory` · `/causal_context` | inserts: secret · the rest: any reader | Python SDK cloud mode on the project's `default` space (below) |
+| `POST /p/<ref>/mcp` | secret or publishable (`loci_pk_` is read-only) | Streamable HTTP MCP: `initialize`, `tools/list`, `tools/call` for the ten `loci-mcp` tools ([`MCP.md`](./MCP.md)) |
 
 Publishable keys can read and ask but not write. Revoking a device bumps its token epoch, so its tokens stop working within a minute (immediately on the same isolate).
 

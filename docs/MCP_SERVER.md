@@ -39,6 +39,10 @@ The server speaks newline-delimited JSON-RPC 2.0 over stdin/stdout (logs go
 strictly to stderr), so it is normally launched *by* the MCP client (see the
 config snippets below), not by hand.
 
+For a hosted remote endpoint (no local Python process), use Wherebase
+Streamable HTTP at `https://api.wherebase.io/p/<project_ref>/mcp` with
+`Authorization: Bearer loci_sk_…`. See [`cloud/workers/MCP.md`](../cloud/workers/MCP.md).
+
 ## Configuration (environment variables)
 
 | Variable | Default | Meaning |

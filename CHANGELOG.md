@@ -9,6 +9,11 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`loci-core` prebuilt wheels**: GitHub Actions builds manylinux
+  (`x86_64`, `aarch64`) and macOS `arm64` wheels for CPython 3.10–3.12 with
+  `maturin`, smoke-tests each wheel by install + import, and publishes the
+  wheels and sdist to PyPI on a matching `loci-core` release tag. Users on
+  those platforms can `pip install loci-core` without a Rust toolchain.
 - **`loci[vision]` visual encoders** (#107): optional `loci.encoders` package
   with a `VisualEncoder` protocol, DINOv2 (`timm` / `torch`), SigLIP / OpenCLIP
   (image + text), and a zero-PyTorch ONNX Runtime encoder. `Loci.observe_image`

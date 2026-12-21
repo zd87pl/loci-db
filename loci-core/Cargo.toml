@@ -2,10 +2,13 @@
 name = "loci-core"
 version = "0.3.0"
 edition = "2021"
-# f64::round_ties_even is stable since Rust 1.77.
-rust-version = "1.77"
+# PyO3 0.28 requires Rust 1.83; f64::round_ties_even is stable since 1.77.
+rust-version = "1.83"
 description = "High-performance native primitives for LOCI-DB spatiotemporal vector database"
 license = "Apache-2.0"
+repository = "https://github.com/zd87pl/loci-db"
+readme = "README.md"
+exclude = ["scripts"]
 
 [lib]
 name = "loci_core"

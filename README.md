@@ -22,6 +22,7 @@ LOCI (loci-stdb) gives robots and physical AI a 4D `(x, y, z, t)` memory of *wha
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#60-second-quickstart">60-second quickstart</a> ·
+  <a href="#fleet-world-model">Fleet world model</a> ·
   <a href="#whats-new-in-060">What's new in 0.6.0</a> ·
   <a href="#why-loci-loci-stdb">Why LOCI</a> ·
   <a href="#why-not-qdrant-pgvector-or-sqlite-vec">Comparison</a> ·
@@ -35,6 +36,25 @@ LOCI (loci-stdb) gives robots and physical AI a 4D `(x, y, z, t)` memory of *wha
 </p>
 
 **Links:** [Project page](https://loci-db.pages.dev) · Essays by Zygmunt Dyras: [Memory in Layers: How LOCUS and LOCI Give a Robot Reflexes, Recall and a Long Memory](https://zygmuntdyras.com/memory-in-layers-locus-loci/) · [Renaissance v2: Building Is Almost Free. Distribution and Judgment Are Not.](https://zygmuntdyras.com/renaissance-v2-building-distribution-judgment/)
+
+## Fleet world model
+
+Fine-tuning every weight of a VLM when a warehouse changes means shipping gigabytes, and it breaks 64 KB content-defined chunk deduplication (Hugging Face Xet included). I keep one frozen base, [`Qwen/Qwen2.5-VL-3B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct), cached on each robot. Memory is split in two: a hippocampus that writes only what changed, and a neocortex that, while the robot is idle ("sleep"), fine-tunes a small per-site LoRA on that delta.
+
+One RTX 4090 run. Scene: a 3D MuJoCo warehouse, **Wherebase Facility-07**, 150 frames, `loci-stdb` 0.6.0, `facebook/dinov2-small`. `scout-01` sees three physical changes: the `Wherebase-Unit-7` crate arrives in Bay 2, the `HAZ-B-02` barricade blocks Aisle B, and a blue pallet moves from Bay 1 to Bay 3.
+
+| Stage | What it does | Measured |
+|:--|:--|:--|
+| **1. Hippocampus** | `loci.diff()` keeps an append-only shard. Unchanged frames never enter the update. | **146/150** frames skipped (**97.33%**). **3/3** changes recalled (F1 **0.8571**). Shard is **3.67 KB**, 4 events. |
+| **2. Neocortex (sleep)** | 4-bit NF4 QLoRA (`r=16`, `α=32`) trained only on that shard. 37.15M trainable params, 0.98% of 3.79B. | **93.8 s**, 3 epochs, 21 steps. Held-out 3D camera VQA: **6/14 (42.8%)** frozen base → **10/14 (71.4%)** with the site LoRA + LOCI 4D RAG (**+28.6 pp**). |
+| **3. Fleet sync** | `picker-02` and `inspector-03` pull the unmerged LoRA plus the shard from a [Hugging Face Bucket](https://huggingface.co/buckets/0x7d0/loci-fleet-world-model-demo). The cached base is not in the transfer. | **148.72 MB + 3.67 KB** against a **6.20 GB** full-weight sync. **97.60%** less to transfer (**41.69×**). |
+| **4. Live recall** | Those two robots answer without patrolling the aisles `scout-01` walked. | *"Where is Wherebase-Unit-7?"*, *"What changed in Aisle B?"*, *"Where was the blue logistics pallet moved?"* — exact `(x, y, z, t)`. |
+
+F1 is 0.8571 because the pallet move is two events in the shard (left Bay 1, arrived Bay 3): 4 events for 3 physical changes, and recall is 3/3. The 41.69× figure is the incremental sync, from the run manifest (`lora_bytes` 148,719,191 + `delta_shard_bytes` 3,668, against a 6,200,000,000-byte base). A robot that does not already have the base still downloads that base once.
+
+This run fine-tunes a real VLM. The simulator demos further down still use stand-in oracles ([how to read those numbers](#how-to-read-these-numbers)).
+
+Clip and project page: [loci-db.pages.dev](https://loci-db.pages.dev). Coordinates, manifest arithmetic, and what is actually in the bucket: [`docs/fleet-world-model-demo.md`](docs/fleet-world-model-demo.md).
 
 ## 60-Second Quickstart
 
@@ -348,6 +368,7 @@ make test      # C unit tests + Python end-to-end against the simulator
 
 | Demo | What it shows | Result |
 |:--|:--|:--|
+| **Fleet world model** ([section](#fleet-world-model), [walkthrough](docs/fleet-world-model-demo.md)) | `scout-01` patrols a MuJoCo warehouse. LOCI keeps a 3.67 KB delta, a per-site QLoRA trains on that delta, and two peers sync it from a Hugging Face Bucket. | 146/150 frames skipped; VQA 6/14 → 10/14; sync 41.69× smaller than full weights. [Clip](https://loci-db.pages.dev) · [bucket](https://huggingface.co/buckets/0x7d0/loci-fleet-world-model-demo) |
 | **Unitree G1 humanoid: "Where is the mug?"** ([`examples/humanoid_mug_demo/`](examples/humanoid_mug_demo/)) | A humanoid patrols a four-room loft and remembers where it saw the mug; later the mug has moved, and LOCI tells it where to look instead of re-scanning every room. Rendered in Blender 5.3.1 PBR. The split-screen GIF is at the top of this README. | 93.94% fewer VLM calls (2 vs. 33) and 81.82% fewer navigation steps (6 vs. 33) on the featured run; 12/12 recall and 89.74% fewer VLM calls across 12 trials; 0.086 ms median LOCI latency |
 | **Isaac Sim noisy workshop** ([`examples/isaac_sim_noisy_workshop/`](examples/isaac_sim_noisy_workshop/)) | A 50 s Unitree G1 patrol of a noisy RTX workshop (lighting storm, workers, jitter). Real DINOv2 embeddings plus `AnchorMemory` and `NoveltyVLMGate` decide when to wake a VLM. | 40 naive / 16 raw DINOv2 / **2** DINOv2+LOCI VLM calls; **0** false wakeups; **2/2** relocations caught |
 | **Walking quadruped: LOCI-fitness RL** ([`examples/walking_fitness_demo/`](examples/walking_fitness_demo/)) | A MuJoCo quadruped trained with LOCI novelty as an intrinsic fitness signal, compared with the same trainer without it. | 96.25% vs. 23.75% goal solve rate across 8 seeds (+72.50 pp); 0.109 ms mean LOCI latency |
@@ -380,7 +401,7 @@ make test      # C unit tests + Python end-to-end against the simulator
 
 <a id="how-to-read-these-numbers"></a>
 
-**How to read these numbers.** The four original demos ran `loci-stdb` 0.4.0 on the in-process `LocalLociClient`, in simulation. They measure LOCI's memory and novelty gating, not perception. The Isaac Sim noisy workshop run uses real DINOv2 embeddings; inspect [`examples/isaac_sim_noisy_workshop/benchmark_summary.json`](examples/isaac_sim_noisy_workshop/benchmark_summary.json).
+**How to read these numbers.** The four original demos ran `loci-stdb` 0.4.0 on the in-process `LocalLociClient`, in simulation. They measure LOCI's memory and novelty gating, not perception. The Isaac Sim noisy workshop run uses real DINOv2 embeddings; inspect [`examples/isaac_sim_noisy_workshop/benchmark_summary.json`](examples/isaac_sim_noisy_workshop/benchmark_summary.json). The [fleet world model](#fleet-world-model) is a separate measurement: a real `Qwen2.5-VL-3B-Instruct` QLoRA on one RTX 4090. The caveats below cover the simulator demos. The fleet run's limits are in [`docs/fleet-world-model-demo.md`](docs/fleet-world-model-demo.md).
 
 - **Descriptors are deterministic, not learned vision models, in the original four demos.** The Unitree demo uses seeded 128-d scene-feature vectors, AI2-THOR uses NumPy/OpenCV colour and gradient descriptors, MuJoCo uses a 96-d visual + lidar embedding, and the quadruped uses a 32-d vector built from its sensors. Results show what the memory layer does given a usable descriptor; they are not end-to-end perception results. The Isaac Sim workshop example is the exception: it encodes egocentric frames with `vit_small_patch14_dinov2.lvd142m`.
 - **"VLM calls" are calls to a stand-in.** No live VLM API is called. In the Unitree demo, latency and cost are modeled at 1.2 s and $0.004 per call; the MuJoCo patrol uses MuJoCo's line-of-sight `visible_objects()` as the oracle; AI2-THOR gates an oracle the same way. In the Isaac Sim workshop, a "VLM call" is a `NoveltyVLMGate` wakeup. Call counts are measured; seconds and dollars saved are modeled.
@@ -572,7 +593,7 @@ More in [docs/NOVELTY.md](docs/NOVELTY.md).
 ## What you can build
 
 - **Assistive wearables**: *"where did I leave my keys?"*, answered from memory, hands-free (see [the pendant](docs/PENDANT.md)).
-- **Robot fleets and warehouses**: shared memory of where things are, plus *"what changed since the last patrol?"*
+- **Robot fleets and warehouses**: shared memory of where things are, plus *"what changed since the last patrol?"* The measured version (hippocampus delta, per-site LoRA, bucket sync) is [Fleet world model](#fleet-world-model).
 - **On-robot local memory and e-stop**: LOCUS on an ESP32 next to the Pi, holding stop zones even if the host hangs (see [LOCUS](docs/LOCUS.md)).
 - **Drones and inspection**: geo-temporal recall of defects and anomalies across flights.
 - **Autonomous vehicles and mobile robots**: retrieve scenes by place and time for replay, debugging, and edge-case mining.
@@ -603,7 +624,7 @@ demo/                      warehouse robot web demo
 demo_spatial/              room assistant + ESP32 host
 deploy/handheld/           Pi 5 + OAK-D Lite
 benchmarks/                retrieval and spatial-scale benchmarks
-docs/                      design notes, LOCUS, pendant, MCP, production setup, cloud design
+docs/                      design notes, fleet world-model demo, LOCUS, pendant, MCP, production setup, cloud design
 examples/                  local, Qdrant, SDK quickstarts, spatial diff, Merkle sync, VLM gate, Isaac Sim workshop
 ```
 
@@ -663,6 +684,7 @@ The [method of loci](https://en.wikipedia.org/wiki/Method_of_loci) is the 2,500-
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): system design
+- [docs/fleet-world-model-demo.md](docs/fleet-world-model-demo.md): multi-robot fleet world model (LOCI hippocampus, per-site VLM LoRA, Hugging Face Bucket / Xet sync) and the RTX 4090 numbers
 - [docs/hilbert-merkle-sync.md](docs/hilbert-merkle-sync.md): bandwidth-minimal Hilbert-Range Merkle Sync for multi-robot and edge-to-cloud fleets
 - [docs/MEMORY_CONSOLIDATION.md](docs/MEMORY_CONSOLIDATION.md): two-tier spatial anchor memory, Ebbinghaus decay, and noisy-room benchmark
 - [docs/LOCUS.md](docs/LOCUS.md): LOCUS hardware co-processor, board numbers, flash steps

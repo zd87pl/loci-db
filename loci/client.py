@@ -2014,3 +2014,54 @@ class LociClient:
                 break
             offset = next_offset
         return all_points
+
+    def observe_image(
+        self,
+        xyz: tuple[float, float, float] | list[float],
+        image: Any,
+        t: int | float | None = None,
+        metadata: dict[str, Any] | None = None,
+        *,
+        encoder: Any,
+        scene_id: str = "",
+        confidence: float = 1.0,
+    ) -> str:
+        """Encode *image* with *encoder* and :meth:`insert` the resulting state."""
+        from loci.encoders.memory import world_state_from_image
+
+        state = world_state_from_image(
+            encoder,
+            xyz,
+            image,
+            t=t,
+            metadata=metadata,
+            scene_id=scene_id,
+            confidence=confidence,
+        )
+        return self.insert(state)
+
+    def recall_text(
+        self,
+        query: str,
+        *,
+        encoder: Any,
+        spatial_bounds: dict | None = None,
+        time_window_ms: tuple[int, int] | None = None,
+        limit: int = 10,
+        scene_id: str | None = None,
+    ) -> list[WorldState]:
+        """Embed *query* with an open-vocabulary *encoder* and :meth:`query`."""
+        from loci.encoders.memory import encode_text_query
+
+        vector = encode_text_query(encoder, query)
+        extra = {"scene_id": scene_id} if scene_id is not None else None
+        return [
+            item.state
+            for item in self.query_scored(
+                vector=vector,
+                spatial_bounds=spatial_bounds,
+                time_window_ms=time_window_ms,
+                limit=limit,
+                _extra_payload_filter=extra,
+            )
+        ]

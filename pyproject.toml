@@ -97,6 +97,17 @@ ai2thor = [
     "imageio>=2.34",
     "imageio-ffmpeg>=0.5",
 ]
+vision = [
+    "torch>=2.0",
+    "timm>=0.9.0",
+    "open_clip_torch>=2.24.0",
+    "transformers>=4.36.0",
+    "Pillow>=10.0",
+]
+vision-onnx = [
+    "onnxruntime>=1.16.0",
+    "Pillow>=10.0",
+]
 rerun = [
     "rerun-sdk>=0.20.0",
 ]
@@ -180,6 +191,9 @@ module = [
     # Optional native Rust extension: not installed in environments without the
     # `native` dependency group (e.g. the CI typecheck job) and ships no stubs.
     "loci_core",
+    # Optional vision extra: path / PIL inputs import Pillow lazily.
+    "PIL",
+    "PIL.*",
     # Optional Rerun Viewer extra (`loci-stdb[rerun]`); lazily imported.
     "rerun",
 ]

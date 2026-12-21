@@ -119,6 +119,9 @@ class Loci:
             keeps novelty and recall independent of wall-clock time.
         distance: Distance metric for the default local client.
         epoch_size_ms: Logical epoch width for the default local client.
+        encoder: Optional visual encoder used by :meth:`observe_image` and
+            :meth:`recall_text`. Requires ``loci-stdb[vision]`` or
+            ``loci-stdb[vision-onnx]`` for the built-in implementations.
     """
 
     def __init__(
@@ -134,6 +137,7 @@ class Loci:
         decay_lambda: float = 0.0,
         distance: str = "cosine",
         epoch_size_ms: int = 5000,
+        encoder: Any | None = None,
     ) -> None:
         if radius <= 0:
             raise ValueError(f"radius must be positive, got {radius}")
@@ -154,8 +158,13 @@ class Loci:
         self._epoch_size_ms = epoch_size_ms
         self._vector_size = vector_size
         self._client = client
+        self._encoder = encoder
 
-        if client is not None and vector_size is None:
+        if encoder is not None and vector_size is None:
+            inferred_dim = getattr(encoder, "dim", None)
+            if isinstance(inferred_dim, int) and inferred_dim > 0:
+                self._vector_size = inferred_dim
+        if client is not None and self._vector_size is None:
             inferred = getattr(client, "_vector_size", None)
             if isinstance(inferred, int) and inferred > 0:
                 self._vector_size = inferred
@@ -169,6 +178,11 @@ class Loci:
     def vector_size(self) -> int | None:
         """Configured or inferred embedding dimensionality, if known."""
         return self._vector_size
+
+    @property
+    def encoder(self) -> Any | None:
+        """Optional visual encoder attached to this memory."""
+        return self._encoder
 
     def observe(
         self,
@@ -216,6 +230,78 @@ class Loci:
             metadata=payload,
         )
         return str(client.insert(state))
+
+    def observe_image(
+        self,
+        xyz: XYZ,
+        image: Any,
+        t: Timestamp = None,
+        metadata: dict[str, Any] | None = None,
+        *,
+        encoder: Any | None = None,
+        scene_id: str | None = None,
+        confidence: float = 1.0,
+    ) -> str:
+        """Encode a raw RGB frame and store it as a 4D observation.
+
+        *image* may be a ``PIL.Image``, HWC/CHW ``numpy.ndarray``, filesystem
+        path, or ``torch.Tensor``. See :meth:`observe` for *xyz* / *t*.
+        """
+        resolved = encoder if encoder is not None else self._encoder
+        if resolved is None:
+            raise ValueError("encoder is required; pass encoder=... or construct Loci(encoder=...)")
+        payload = dict(metadata) if metadata is not None else {}
+        payload.setdefault("encoder", getattr(resolved, "name", type(resolved).__name__))
+        embedding = resolved.encode_image(image)
+        return self.observe(
+            xyz,
+            t=t,
+            embedding=embedding,
+            metadata=payload,
+            scene_id=scene_id,
+            confidence=confidence,
+        )
+
+    def recall_text(
+        self,
+        query: str,
+        xyz: XYZ | None = None,
+        radius: float | None = None,
+        time_window: TimeWindow | None = None,
+        limit: int = DEFAULT_LIMIT,
+        *,
+        encoder: Any | None = None,
+        scene_id: str | None = None,
+    ) -> list[WorldState]:
+        """Recall observations whose image embedding matches a text query.
+
+        Requires an open-vocabulary encoder with ``encode_text`` (SigLIP /
+        OpenCLIP). DINOv2 and image-only ONNX encoders raise ``TypeError``.
+        """
+        resolved = encoder if encoder is not None else self._encoder
+        if resolved is None:
+            raise ValueError("encoder is required; pass encoder=... or construct Loci(encoder=...)")
+        encode_text = getattr(resolved, "encode_text", None)
+        if not callable(encode_text):
+            raise TypeError(
+                f"encoder {getattr(resolved, 'name', type(resolved).__name__)!r} does not "
+                "support encode_text; use SigLIPEncoder for recall_text()"
+            )
+        try:
+            embedding = encode_text(query)
+        except NotImplementedError as exc:
+            raise TypeError(
+                f"encoder {getattr(resolved, 'name', type(resolved).__name__)!r} does not "
+                "support encode_text; use SigLIPEncoder for recall_text()"
+            ) from exc
+        return self.recall(
+            xyz,
+            radius=radius,
+            time_window=time_window,
+            limit=limit,
+            embedding=embedding,
+            scene_id=scene_id,
+        )
 
     def novelty(
         self,

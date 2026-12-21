@@ -8,6 +8,11 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- Documented the multi-robot fleet world-model run (LOCI hippocampus, per-site
+  QLoRA, Hugging Face Bucket / Xet sync) in the README and
+  [`docs/fleet-world-model-demo.md`](docs/fleet-world-model-demo.md).
+
 ## [0.6.0] - 2026-12-21
 
 ### Added

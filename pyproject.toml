@@ -97,6 +97,9 @@ ai2thor = [
     "imageio>=2.34",
     "imageio-ffmpeg>=0.5",
 ]
+rerun = [
+    "rerun-sdk>=0.20.0",
+]
 
 [project.scripts]
 loci = "loci.cli:main"
@@ -177,5 +180,7 @@ module = [
     # Optional native Rust extension: not installed in environments without the
     # `native` dependency group (e.g. the CI typecheck job) and ships no stubs.
     "loci_core",
+    # Optional Rerun Viewer extra (`loci-stdb[rerun]`); lazily imported.
+    "rerun",
 ]
 ignore_missing_imports = true

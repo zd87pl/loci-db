@@ -6,6 +6,20 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Rerun Viewer bridge** (`loci.integrations.rerun`, extra `loci-stdb[rerun]`):
+  `RerunBridge` streams `WorldState` observations, trajectories, novelty
+  scores, `NoveltyVLMGate` decisions, `AnchorMemory` snapshots, and
+  `SpatialDiffResult` scene diffs into Rerun on `timestamp_ms` / `frame`
+  timelines. `rerun-sdk` is lazily imported; the base install stays unchanged.
+- **Offline `.rrd` importer and `loci replay <file.rrd>`**: ingest recordings
+  into in-process LOCI, print novelty spikes / relocations / timing, and
+  optionally write SQLite or JSON (`--db` / `--output`). JSON fixture
+  recordings and a pluggable frame extractor keep the path testable without
+  the viewer SDK.
+
 ## [0.5.0] — 2026-12-20
 
 ### Added

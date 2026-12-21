@@ -1,0 +1,264 @@
+name: loci-core wheels
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "loci-core/**"
+      - ".github/workflows/loci-core-wheels.yml"
+    tags:
+      - "v*"
+      - "loci-core-v*"
+  pull_request:
+    branches: [main]
+    paths:
+      - "loci-core/**"
+      - ".github/workflows/loci-core-wheels.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Publish target after a successful wheel build (none, pypi, or testpypi)"
+        required: true
+        default: "none"
+        type: choice
+        options:
+          - none
+          - pypi
+          - testpypi
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  PACKAGE_DIR: loci-core
+
+jobs:
+  linux:
+    name: linux ${{ matrix.platform.target }}
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          # Native x86_64 runner; maturin-action supplies the manylinux container.
+          - runner: ubuntu-latest
+            target: x86_64
+            artifact: wheels-linux-x86_64
+          # Native arm64 runner so the smoke test can import the aarch64 wheel
+          # without QEMU. Falls under the same manylinux: auto policy.
+          - runner: ubuntu-24.04-arm
+            target: aarch64
+            artifact: wheels-linux-aarch64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: ${{ env.PACKAGE_DIR }}
+          target: ${{ matrix.platform.target }}
+          manylinux: auto
+          args: --release --locked --out dist --compatibility pypi -i python3.10 python3.11 python3.12
+
+      - name: Set up smoke-test interpreters
+        uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.10
+            3.11
+            3.12
+
+      - name: Smoke test wheels
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: bash scripts/smoke_wheels.sh dist
+
+      - name: Upload wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform.artifact }}
+          path: ${{ env.PACKAGE_DIR }}/dist/*.whl
+          if-no-files-found: error
+
+  macos:
+    name: macos arm64
+    # macos-15 is Apple Silicon (arm64). macos-14 was retired on 2026-11-02.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python interpreters
+        uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.10
+            3.11
+            3.12
+
+      - name: Build wheels
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: ${{ env.PACKAGE_DIR }}
+          target: aarch64
+          args: --release --locked --out dist --compatibility pypi -i python3.10 python3.11 python3.12
+
+      - name: Smoke test wheels
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: bash scripts/smoke_wheels.sh dist
+
+      - name: Upload wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheels-macos-arm64
+          path: ${{ env.PACKAGE_DIR }}/dist/*.whl
+          if-no-files-found: error
+
+  sdist:
+    name: sdist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build sdist
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: ${{ env.PACKAGE_DIR }}
+          command: sdist
+          args: --out dist
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install stable Rust toolchain
+        # SHA-pinned `stable` branch of dtolnay/rust-toolchain (resolved 2026-07-17),
+        # matching .github/workflows/rust.yml. Needed to compile the sdist.
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+
+      - name: Smoke test sdist
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy dist/*.tar.gz
+          python scripts/smoke_import.py
+
+      - name: Upload sdist
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdist
+          path: ${{ env.PACKAGE_DIR }}/dist/*.tar.gz
+          if-no-files-found: error
+
+  # loci-stdb releases are tagged with the Python package version (currently
+  # independent of loci-core). Publish loci-core only when the tag matches
+  # loci-core's own version, or when a maintainer asks via workflow_dispatch.
+  resolve-publish:
+    name: Resolve publish target
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+      registry: ${{ steps.decide.outputs.registry }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Decide whether to publish
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_TARGET: ${{ github.event.inputs.target }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          version="$(python -c "import pathlib, tomllib; print(tomllib.loads(pathlib.Path('loci-core/pyproject.toml').read_text())['project']['version'])")"
+          echo "loci-core version: $version"
+
+          tag=""
+          registry=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$DISPATCH_TARGET" = "pypi" ] || [ "$DISPATCH_TARGET" = "testpypi" ]; then
+              registry="$DISPATCH_TARGET"
+            fi
+          elif [ "$EVENT_NAME" = "release" ]; then
+            tag="$RELEASE_TAG"
+            registry="pypi"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            tag="$REF_NAME"
+            registry="pypi"
+          fi
+
+          if [ -n "$tag" ]; then
+            normalised="${tag#loci-core-}"
+            normalised="${normalised#v}"
+            if [ "$normalised" != "$version" ]; then
+              echo "Tag $tag does not match loci-core version $version; skipping publish."
+              registry=""
+            else
+              echo "Tag $tag matches loci-core version $version"
+            fi
+          fi
+
+          if [ -n "$registry" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "registry=$registry" >> "$GITHUB_OUTPUT"
+            echo "Will publish to $registry"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "registry=" >> "$GITHUB_OUTPUT"
+            echo "Wheel build only; not publishing."
+          fi
+
+  publish-testpypi:
+    name: Publish to TestPyPI
+    needs: [linux, macos, sdist, resolve-publish]
+    if: needs.resolve-publish.outputs.publish == 'true' && needs.resolve-publish.outputs.registry == 'testpypi'
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/loci-core
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: [linux, macos, sdist, resolve-publish]
+    if: needs.resolve-publish.outputs.publish == 'true' && needs.resolve-publish.outputs.registry == 'pypi'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/loci-core
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+          skip-existing: true

@@ -6,9 +6,50 @@ build-backend = "maturin"
 name = "loci-core"
 version = "0.3.0"
 description = "High-performance native primitives for LOCI-DB spatiotemporal vector database"
-requires-python = ">=3.11"
+readme = "README.md"
+requires-python = ">=3.10"
 license = "Apache-2.0"
+authors = [
+    { name = "Zygmunt Dyras" },
+    { name = "LOCI contributors" },
+]
+keywords = [
+    "loci",
+    "hilbert-curve",
+    "spatiotemporal",
+    "vector-database",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Rust",
+    "Topic :: Database",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=1.24.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/zd87pl/loci-db"
+Repository = "https://github.com/zd87pl/loci-db"
+Issues = "https://github.com/zd87pl/loci-db/issues"
+Changelog = "https://github.com/zd87pl/loci-db/blob/main/CHANGELOG.md"
 
 [tool.maturin]
-features = ["pyo3/extension-module"]
+# Default Cargo feature `python` enables PyO3 + rust-numpy. Keep
+# `pyo3/extension-module` explicit so the built module leaves CPython
+# symbols unresolved and loads from a wheel without linking libpython.
+features = ["python", "pyo3/extension-module"]
 module-name = "loci_core"
+locked = true
+strip = true

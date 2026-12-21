@@ -66,6 +66,32 @@ Robotics drop-ins (each runs with `--dry-run` if the stack is not installed):
 - NVIDIA Isaac Lab: [`examples/isaac_lab_memory_hook.py`](examples/isaac_lab_memory_hook.py)
 - LeRobot / PyTorch: [`examples/lerobot_memory_hook.py`](examples/lerobot_memory_hook.py)
 
+## `loci[vision]` — raw RGB frames in, text recall out
+
+The base install stores embeddings you already have. Optional vision extras
+encode camera frames for you:
+
+```bash
+pip install "loci-stdb[vision]"       # DINOv2 + SigLIP / OpenCLIP (GPU or CPU)
+pip install "loci-stdb[vision-onnx]"  # ONNX Runtime only: Jetson, RPi 5, CPU
+```
+
+```python
+from loci import Loci
+from loci.encoders import SigLIPEncoder
+
+memory = Loci(encoder=SigLIPEncoder())          # open-vocabulary image + text
+memory.observe_image((0.22, 0.30, 0.45), "mug.jpg", metadata={"label": "mug"})
+hit = memory.recall_text("mug")[0]              # where / when it was last seen
+print(hit.x, hit.y, hit.z, hit.timestamp_ms)
+```
+
+Use `DINOv2Encoder` when you want lighting- and viewpoint-robust novelty for
+`NoveltyVLMGate`. Use `OnnxEncoder("encoder.onnx")` on edge boxes that should
+not ship PyTorch. `observe_image` accepts a `PIL.Image`, HWC `numpy` array,
+file path, or `torch.Tensor`. Existing `observe(embedding=...)` calls are
+unchanged.
+
 ## What's new in 0.5.0
 
 | Capability | What you get | Verified result | Docs |

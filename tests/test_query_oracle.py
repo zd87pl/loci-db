@@ -15,11 +15,13 @@ called or what the backend filter looks like.
 
 "Exact top-k" is defined tolerantly, because backends may score in float32:
 
-* every returned score equals the reference score for that id within ``TOL``;
-* returned scores are non-increasing within ``TOL``;
+* every returned score equals the reference score for that id within
+  ``rel=REL_TOL`` / ``abs=TOL`` (decayed scores are unbounded: a negative
+  cosine/dot score is divided by ``exp(-lambda * age)``);
+* returned scores are non-increasing within that same tolerance;
 * the result length is ``min(limit, matches)``;
-* no match that was left out scores more than ``TOL`` above the lowest
-  returned score (equal-score ties may come back in any order).
+* no match that was left out scores more than that tolerance above the
+  lowest returned score (equal-score ties may come back in any order).
 
 The documented pipeline is: each collection (raw data, summaries) returns
 its top ``fetch_limit`` by raw score, where ``fetch_limit`` is ``3 * limit``
@@ -56,6 +58,11 @@ pytestmark = pytest.mark.filterwarnings("ignore:Payload indexes have no effect i
 KINDS = ["local", "qdrant", "async_qdrant"]
 DISTANCES = ["cosine", "dot", "euclidean"]
 TOL = 1e-4
+# Backends score in float32 (~1e-7 relative). Absolute ``TOL`` alone fails
+# once |score| is large: a 1e-4 gap at |score|~1e3 is already > float32 ULP,
+# and at |score|~1e11 even float64 ULP exceeds 1e-4. ``rel=1e-6`` matches
+# the vector tolerance used below and stays above float32 noise.
+REL_TOL = 1e-6
 _CLOCK_MODULE = {
     "local": "loci.local_client",
     "qdrant": "loci.client",
@@ -346,7 +353,9 @@ def _expect(harness: _Harness, query: _Query, now_ms: int | None) -> _Expectatio
         candidates.sort(key=lambda hit: hit.score, reverse=True)
         expectation.matches.update({hit.stored.id: hit for hit in candidates})
         if cut_matters and len(candidates) > fetch_limit:
-            if candidates[fetch_limit - 1].score - candidates[fetch_limit].score <= 2 * TOL:
+            cut_hi = candidates[fetch_limit - 1].score
+            cut_lo = candidates[fetch_limit].score
+            if cut_hi - cut_lo <= 2 * _score_slack(cut_hi, cut_lo):
                 expectation.ambiguous = True
             candidates = candidates[:fetch_limit]
         for hit in candidates:
@@ -363,6 +372,21 @@ def _expect(harness: _Harness, query: _Query, now_ms: int | None) -> _Expectatio
 
 def _approx_vector(expected: list[float]) -> Any:
     return pytest.approx(expected, rel=1e-6, abs=1e-9)
+
+
+def _approx_score(expected: float | list[float]) -> Any:
+    """Score equality with absolute ``TOL`` and relative ``REL_TOL``."""
+    return pytest.approx(expected, rel=REL_TOL, abs=TOL)
+
+
+def _score_slack(*values: float) -> float:
+    """Absolute slack for ranking comparisons on possibly huge scores."""
+    magnitude = max((abs(value) for value in values), default=0.0)
+    return max(TOL, REL_TOL * magnitude)
+
+
+def _scores_close(left: float, right: float) -> bool:
+    return math.isclose(left, right, rel_tol=REL_TOL, abs_tol=TOL)
 
 
 def _typed(value: Any) -> Any:
@@ -420,8 +444,8 @@ def _check(harness: _Harness, query: _Query, *, now_ms: int | None = None) -> li
     for hit, point_id in zip(hits, ids, strict=True):
         assert point_id in reference, f"returned a state the reference excludes: {hit.state}"
         ref = reference[point_id]
-        assert hit.score == pytest.approx(ref.score, abs=TOL)
-        assert hit.decayed_score == pytest.approx(ref.decayed, abs=TOL)
+        assert hit.score == _approx_score(ref.score)
+        assert hit.decayed_score == _approx_score(ref.decayed)
         # Plain Python floats: a float32 scalar would poison the decay maths.
         assert type(hit.score) is float and type(hit.decayed_score) is float
         # Returned state == what is stored (independent read path).
@@ -456,10 +480,10 @@ def _check(harness: _Harness, query: _Query, *, now_ms: int | None = None) -> li
             )
 
     decayed = [hit.decayed_score for hit in hits]
-    assert all(a >= b - TOL for a, b in zip(decayed, decayed[1:], strict=False))
+    assert all(a >= b or _scores_close(a, b) for a, b in zip(decayed, decayed[1:], strict=False))
     if harness.decay_lambda == 0:
         scores = [hit.score for hit in hits]
-        assert all(a >= b - TOL for a, b in zip(scores, scores[1:], strict=False))
+        assert all(a >= b or _scores_close(a, b) for a, b in zip(scores, scores[1:], strict=False))
 
     if expectation.ambiguous:
         return ids
@@ -469,10 +493,13 @@ def _check(harness: _Harness, query: _Query, *, now_ms: int | None = None) -> li
     if hits:
         left_out = [hit for point_id, hit in pool.items() if point_id not in set(ids)]
         floor = min(pool[point_id].decayed for point_id in ids)
-        assert all(hit.decayed <= floor + TOL for hit in left_out)
+        assert all(hit.decayed <= floor or _scores_close(hit.decayed, floor) for hit in left_out)
         if harness.decay_lambda == 0:
             score_floor = min(pool[point_id].score for point_id in ids)
-            assert all(hit.score <= score_floor + TOL for hit in left_out)
+            assert all(
+                hit.score <= score_floor or _scores_close(hit.score, score_floor)
+                for hit in left_out
+            )
     return ids
 
 
@@ -740,7 +767,7 @@ def test_zero_stored_vector_scores_zero_under_cosine(kind):
             assert returned[0] == ids[0] and returned[1] == ids[4] and returned[4] == ids[2]
             assert set(returned[2:4]) == {ids[1], ids[3]}
             scores = [hit.score for hit in harness.query_scored(query)]
-            assert scores == pytest.approx([1.0, 0.6, 0.0, 0.0, -1.0], abs=TOL)
+            assert scores == _approx_score([1.0, 0.6, 0.0, 0.0, -1.0])
         assert _check(harness, _Query([1.0, 0.0], limit=2)) == [ids[0], ids[4]]
 
 
@@ -1409,7 +1436,7 @@ def test_identical_positions_are_all_returned_and_ranked(world):
     point = {"x_min": 0.4, "x_max": 0.4, "y_min": 0.6, "y_max": 0.6, "z_min": 0.5, "z_max": 0.5}
     hits = world.harness.query_scored(_Query(_TARGET, bounds=point, limit=3))
     scores = [hit.score for hit in hits]
-    assert all(a >= b - TOL for a, b in zip(scores, scores[1:], strict=False))
+    assert all(a >= b or _scores_close(a, b) for a, b in zip(scores, scores[1:], strict=False))
     assert {(hit.state.x, hit.state.y, hit.state.z) for hit in hits} == {(0.4, 0.6, 0.5)}
     assert len({hit.state.id for hit in hits}) == 3
 
@@ -1537,7 +1564,9 @@ def test_same_key_extra_predicate_narrows_before_top_k(world):
 
     inside = min(range(10, 21), key=score)
     outside = [
-        i for i in range(len(world.states)) if not 10 <= i <= 20 and score(i) > score(inside) + TOL
+        i
+        for i in range(len(world.states))
+        if not 10 <= i <= 20 and score(i) > score(inside) + _score_slack(score(i), score(inside))
     ]
     assert outside
     extra = {"timestamp_ms": [world.states[i].timestamp_ms for i in [inside, *outside]]}
@@ -1719,11 +1748,11 @@ def test_insert_and_insert_batch_give_the_same_query_results(kind, data):
             assert {single.order.index(_nid(h.state.id)) for h in one} == {
                 batch.order.index(_nid(h.state.id)) for h in many
             }
-            assert [h.score for h in one] == pytest.approx([h.score for h in many], abs=TOL)
+            assert [h.score for h in one] == _approx_score([h.score for h in many])
             # Top-k too: the same scores come back for a smaller limit.
             small = _Query(**{**query.__dict__, "limit": 2})
-            assert [h.score for h in single.query_scored(small)] == pytest.approx(
-                [h.score for h in batch.query_scored(small)], abs=TOL
+            assert [h.score for h in single.query_scored(small)] == _approx_score(
+                [h.score for h in batch.query_scored(small)]
             )
 
 

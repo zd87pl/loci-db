@@ -85,6 +85,7 @@ dev = [
     "fastapi[standard]>=0.100.0",
     "httpx>=0.24.0",
     "pillow>=10.0",  # demo_spatial tests build JPEG frames for the ESP32 thin-client API
+    "mcap>=1.1",  # tests write synthetic .mcap fixtures for the optional importer
     "bandit[toml]>=1.7",
     "pip-audit>=2.7",
     "anthropic>=0.94.0",
@@ -110,6 +111,9 @@ vision-onnx = [
 ]
 rerun = [
     "rerun-sdk>=0.20.0",
+]
+mcap = [
+    "mcap>=1.1",
 ]
 lerobot = [
     # LeRobot 0.4+ requires Python 3.12. Dataset loading also needs the
@@ -201,5 +205,8 @@ module = [
     "PIL.*",
     # Optional Rerun Viewer extra (`loci-stdb[rerun]`); lazily imported.
     "rerun",
+    # Optional MCAP / Foxglove extra (`loci-stdb[mcap]`); lazily imported.
+    "mcap",
+    "mcap.*",
 ]
 ignore_missing_imports = true

@@ -4,6 +4,8 @@
   dependencies).
 - ``loci replay`` — ingest a Rerun ``.rrd`` recording into LOCI and print
   novelty spikes / relocations.
+- ``loci import-mcap`` — ingest a Foxglove / MCAP ``.mcap`` recording into
+  LOCI (pose-aligned frames, normalised coordinates).
 - ``loci migrate-layout`` — one-shot migration of a legacy per-epoch Qdrant
   deployment (``{prefix}loci_{epoch}`` / ``{prefix}loci_sum_{coarse}``
   collections) to the bounded two-collection layout
@@ -12,6 +14,7 @@
 Usage:
     loci demo [--json]
     loci replay recording.rrd [--db out.sqlite] [--json]
+    loci import-mcap recording.mcap [--json]
     loci migrate-layout --qdrant-url http://localhost:6333 [--prefix t1_]
                         [--dry-run] [--delete-old]
 """
@@ -289,6 +292,83 @@ def _cmd_demo(args: argparse.Namespace) -> None:
     run_demo(as_json=args.json)
 
 
+def _parse_world_bounds(
+    raw: str | None,
+) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]] | None:
+    if raw is None:
+        return None
+    parts = [item.strip() for item in raw.replace(";", ",").split(",") if item.strip()]
+    if len(parts) != 6:
+        raise ValueError(f"--world-bounds must be xmin,xmax,ymin,ymax,zmin,zmax (got {raw!r})")
+    values = [float(item) for item in parts]
+    return (
+        (values[0], values[1]),
+        (values[2], values[3]),
+        (values[4], values[5]),
+    )
+
+
+def _cli_embedder(name: str | None) -> Any:
+    if not name or name == "none":
+        return None
+    if name == "dinov2":
+        from loci.encoders.dinov2 import DINOv2Encoder
+
+        return DINOv2Encoder()
+    if name == "siglip":
+        from loci.encoders.siglip import SigLIPEncoder
+
+        return SigLIPEncoder()
+    raise ValueError(f"unknown encoder {name!r}; use none, dinov2, or siglip")
+
+
+def _cmd_import_mcap(args: argparse.Namespace) -> None:
+    from loci.integrations.mcap import format_import_report, import_mcap
+
+    if args.max_frames is not None and args.max_frames < 0:
+        sys.stderr.write("error: --max-frames must be >= 0\n")
+        sys.exit(2)
+    if args.max_dt_ms is not None and args.max_dt_ms < 0:
+        sys.stderr.write("error: --max-dt-ms must be >= 0\n")
+        sys.exit(2)
+    if args.batch_size < 1:
+        sys.stderr.write("error: --batch-size must be >= 1\n")
+        sys.exit(2)
+    if args.vector_size <= 0:
+        sys.stderr.write("error: --vector-size must be > 0\n")
+        sys.exit(2)
+
+    try:
+        bounds = _parse_world_bounds(args.world_bounds)
+        embedder = _cli_embedder(args.encoder)
+        _client, summary, _states = import_mcap(
+            args.recording,
+            pose_topics=args.pose_topic or None,
+            frame_topics=args.frame_topic or None,
+            world_bounds=bounds,
+            max_dt_ms=args.max_dt_ms,
+            embedder=embedder,
+            vector_size=args.vector_size,
+            scene_id=args.scene_id,
+            batch_size=args.batch_size,
+            max_frames=args.max_frames,
+        )
+    except FileNotFoundError as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        sys.exit(1)
+    except ImportError as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        sys.exit(1)
+    except ValueError as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        sys.exit(1)
+
+    if args.json:
+        print(json.dumps(summary.to_dict(), indent=2))
+        return
+    print(format_import_report(summary))
+
+
 def _cmd_replay(args: argparse.Namespace) -> None:
     from loci.integrations.rerun import format_replay_report, replay_rrd
 
@@ -387,6 +467,70 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Re-visualise ingested frames in Rerun Viewer (requires loci-stdb[rerun])",
     )
     replay.set_defaults(func=_cmd_replay)
+
+    import_mcap_parser = subs.add_parser(
+        "import-mcap",
+        help="Ingest a Foxglove / MCAP .mcap recording into LOCI",
+    )
+    import_mcap_parser.add_argument("recording", help="Path to a .mcap recording")
+    import_mcap_parser.add_argument(
+        "--pose-topic",
+        action="append",
+        default=None,
+        help="Pose / odometry topic (repeatable). Defaults to auto-detected pose topics",
+    )
+    import_mcap_parser.add_argument(
+        "--frame-topic",
+        action="append",
+        default=None,
+        help="Image / embedding topic (repeatable). Defaults to auto-detected camera topics",
+    )
+    import_mcap_parser.add_argument(
+        "--world-bounds",
+        default=None,
+        help="Normalise poses with xmin,xmax,ymin,ymax,zmin,zmax (metres). Default: auto-fit",
+    )
+    import_mcap_parser.add_argument(
+        "--max-dt-ms",
+        type=int,
+        default=None,
+        help="Skip frames whose nearest pose is farther than this many milliseconds",
+    )
+    import_mcap_parser.add_argument(
+        "--max-frames",
+        type=int,
+        default=None,
+        help="Stop after this many frames",
+    )
+    import_mcap_parser.add_argument(
+        "--vector-size",
+        type=int,
+        default=32,
+        help="Deterministic descriptor dimension when no embedding is present (default: 32)",
+    )
+    import_mcap_parser.add_argument(
+        "--scene-id",
+        default="mcap",
+        help="scene_id stored on imported world states (default: mcap)",
+    )
+    import_mcap_parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=256,
+        help="insert_batch chunk size (default: 256)",
+    )
+    import_mcap_parser.add_argument(
+        "--encoder",
+        choices=("none", "dinov2", "siglip"),
+        default="none",
+        help="Optional loci[vision] embedder for image topics (default: none)",
+    )
+    import_mcap_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print structured JSON output instead of the formatted report",
+    )
+    import_mcap_parser.set_defaults(func=_cmd_import_mcap)
 
     migrate = subs.add_parser(
         "migrate-layout",

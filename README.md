@@ -92,6 +92,20 @@ not ship PyTorch. `observe_image` accepts a `PIL.Image`, HWC `numpy` array,
 file path, or `torch.Tensor`. Existing `observe(embedding=...)` calls are
 unchanged.
 
+Rerun Viewer (optional extra; LeRobot / Unitree / MuJoCo / cuVSLAM recordings):
+
+```bash
+pip install "loci-stdb[rerun]"
+loci replay recording.rrd --json
+```
+
+```python
+from loci.integrations.rerun import RerunBridge
+
+bridge = RerunBridge(spawn=True)          # or connect_grpc=True / save_path="run.rrd"
+bridge.attach_client(memory.client)       # existing LocalLociClient.insert loops
+```
+
 ## What's new in 0.5.0
 
 | Capability | What you get | Verified result | Docs |
@@ -110,6 +124,7 @@ No server, no Docker, no GPU:
 ```bash
 pip install loci-stdb
 loci demo
+pip install "loci-stdb[rerun]"   # optional Rerun Viewer bridge + loci replay
 ```
 
 To develop against the latest `main` instead, install from GitHub: `pip install git+https://github.com/zd87pl/loci-db`.
@@ -352,6 +367,7 @@ The other demos:
 | | What it shows | Run it |
 |:--|:--|:--|
 | **60-second terminal demo** | 4D spatial-temporal recall, predict-then-retrieve novelty, and temporal diff in ~1 ms with zero extra deps. | `loci demo` (or `loci demo --json`) |
+| **Rerun Viewer + `.rrd` replay** | Stream LOCI observations, novelty, anchors, and scene diffs into Rerun, or ingest an existing recording. | `pip install "loci-stdb[rerun]"` then `loci replay recording.rrd` |
 | **60-second `Loci` SDK** | `observe` / `novelty` / `recall` in process, plus ROS 2, Isaac Lab, and LeRobot dry-run hooks. | `python examples/quickstart_60s.py` |
 | **VLM wakeup gate** ([docs](docs/vlm_wakeup.md)) | Novelty-triggered gate over 1,000 simulated frames @ 1 fps: 99.7% fewer VLM calls (3/1000), 3/3 recall, 0 false wakeups. | `python examples/vlm_wakeup_demo.py` (or `--json`) |
 | **Hilbert-Range Merkle Sync** ([docs](docs/hilbert-merkle-sync.md)) | Two robots share 10,000 128-d states; 5 moved objects sync in 6 rounds. | `python examples/merkle_fleet_sync_demo.py` |
@@ -820,7 +836,7 @@ integration guides.
 ## Repository layout
 
 ```
-loci/                      Python library: clients, Hilbert index, novelty, MCP
+loci/                      Python library: clients, Hilbert index, novelty, MCP, Rerun bridge
 loci-core/                 optional Rust primitives
 cloud/workers/             LOCI Cloud: Workers, D1, Durable Objects
 firmware/

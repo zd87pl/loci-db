@@ -2,6 +2,8 @@
 
 - ``loci demo`` — 60-second in-memory room-patrol demo (zero external
   dependencies).
+- ``loci replay`` — ingest a Rerun ``.rrd`` recording into LOCI and print
+  novelty spikes / relocations.
 - ``loci migrate-layout`` — one-shot migration of a legacy per-epoch Qdrant
   deployment (``{prefix}loci_{epoch}`` / ``{prefix}loci_sum_{coarse}``
   collections) to the bounded two-collection layout
@@ -9,6 +11,7 @@
 
 Usage:
     loci demo [--json]
+    loci replay recording.rrd [--db out.sqlite] [--json]
     loci migrate-layout --qdrant-url http://localhost:6333 [--prefix t1_]
                         [--dry-run] [--delete-old]
 """
@@ -16,6 +19,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import time
@@ -285,6 +289,45 @@ def _cmd_demo(args: argparse.Namespace) -> None:
     run_demo(as_json=args.json)
 
 
+def _cmd_replay(args: argparse.Namespace) -> None:
+    from loci.integrations.rerun import format_replay_report, replay_rrd
+
+    if args.db and args.output:
+        sys.stderr.write("error: pass only one of --db or --output\n")
+        sys.exit(2)
+    if args.max_frames is not None and args.max_frames < 0:
+        sys.stderr.write("error: --max-frames must be >= 0\n")
+        sys.exit(2)
+    if not (0.0 <= args.novelty_threshold <= 1.0):
+        sys.stderr.write("error: --novelty-threshold must be in [0, 1]\n")
+        sys.exit(2)
+
+    output = args.output or args.db
+    try:
+        summary = replay_rrd(
+            args.recording,
+            output=output,
+            entity_prefix=args.entity_prefix,
+            novelty_threshold=args.novelty_threshold,
+            max_frames=args.max_frames,
+            spawn_viewer=args.spawn_viewer,
+        )
+    except FileNotFoundError as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        sys.exit(1)
+    except ImportError as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        sys.exit(1)
+    except ValueError as exc:
+        sys.stderr.write(f"error: {exc}\n")
+        sys.exit(1)
+
+    if args.json:
+        print(json.dumps(summary.to_dict(), indent=2))
+        return
+    print(format_replay_report(summary))
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="loci", description="LOCI command-line interface")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -300,6 +343,50 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Print structured JSON output instead of the formatted report",
     )
     demo.set_defaults(func=_cmd_demo)
+
+    replay = subs.add_parser(
+        "replay",
+        help="Ingest a Rerun .rrd recording into LOCI and report novelty / relocations",
+    )
+    replay.add_argument("recording", help="Path to a .rrd recording (or a JSON fixture)")
+    replay.add_argument(
+        "--db",
+        default=None,
+        help="Optional SQLite path for ingested world states",
+    )
+    replay.add_argument(
+        "--output",
+        default=None,
+        help="Optional JSON (.json) or SQLite output path",
+    )
+    replay.add_argument(
+        "--entity-prefix",
+        default=None,
+        help="Only ingest entities under this Rerun path prefix",
+    )
+    replay.add_argument(
+        "--novelty-threshold",
+        type=float,
+        default=0.5,
+        help="Novelty score at or above which a frame is reported as a spike (default: 0.5)",
+    )
+    replay.add_argument(
+        "--max-frames",
+        type=int,
+        default=None,
+        help="Stop after this many frames",
+    )
+    replay.add_argument(
+        "--json",
+        action="store_true",
+        help="Print structured JSON output instead of the formatted report",
+    )
+    replay.add_argument(
+        "--spawn-viewer",
+        action="store_true",
+        help="Re-visualise ingested frames in Rerun Viewer (requires loci-stdb[rerun])",
+    )
+    replay.set_defaults(func=_cmd_replay)
 
     migrate = subs.add_parser(
         "migrate-layout",

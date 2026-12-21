@@ -108,6 +108,9 @@ vision-onnx = [
     "onnxruntime>=1.16.0",
     "Pillow>=10.0",
 ]
+rerun = [
+    "rerun-sdk>=0.20.0",
+]
 
 [project.scripts]
 loci = "loci.cli:main"
@@ -191,5 +194,7 @@ module = [
     # Optional vision extra: path / PIL inputs import Pillow lazily.
     "PIL",
     "PIL.*",
+    # Optional Rerun Viewer extra (`loci-stdb[rerun]`); lazily imported.
+    "rerun",
 ]
 ignore_missing_imports = true

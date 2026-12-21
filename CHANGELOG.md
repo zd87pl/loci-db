@@ -9,6 +9,12 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **ROS 2 LOCI memory node** (#103, `examples/ros2_node/`): subscribe to
+  odometry or tf2 pose plus `sensor_msgs/Image`, store each observation as a
+  4D `WorldState` in `LocalLociClient`, and query recall / novelty. Default
+  embedding is the download-free MuJoCo descriptor; `loci[vision]` encoders
+  are optional. `rclpy` is imported lazily so the glue, offline demo, and
+  unit tests run without ROS 2.
 - **LeRobot dataset loader and policy-memory example** (#104,
   `examples/lerobot_memory/`): iterate LeRobot-shaped episodes/frames into
   `WorldState`s (`vector` from a deterministic offline image descriptor, or

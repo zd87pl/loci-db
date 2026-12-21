@@ -8,6 +8,8 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-21
+
 ### Added
 - **Foxglove / MCAP importer** (`loci.integrations.mcap`, extra `loci-stdb[mcap]`):
   offline `import_mcap` reads pose / odometry and image / embedding topics from

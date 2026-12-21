@@ -72,8 +72,8 @@ Meet physical-AI builders where they already work. See
 
 - [x] MCP server for LLM agents (`loci-mcp`)
 - [x] World-model adapters: V-JEPA 2, DreamerV3, generic numpy/torch
-- [ ] ROS 2 node (odometry + camera embeddings → memories; recall/novelty services)
-- [ ] LeRobot dataset loader + policy-memory example
+- [x] ROS 2 node (odometry + camera embeddings → memories; recall/novelty services)
+- [x] LeRobot dataset loader + policy-memory example (`examples/lerobot_memory/`)
 - [ ] NVIDIA Isaac Sim and Habitat end-to-end examples with real embeddings
 - [ ] Hosted interactive demo (Hugging Face Space)
 - [ ] Colab quick-start notebook

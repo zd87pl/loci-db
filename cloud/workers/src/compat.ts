@@ -268,7 +268,7 @@ function toWorldStates(hits: QueryHit[], scores = false) {
   }));
 }
 
-async function defaultSpace(env: Env, ref: string, create: boolean, epochMs?: number): Promise<SpaceMeta | null> {
+export async function defaultSpace(env: Env, ref: string, create: boolean, epochMs?: number): Promise<SpaceMeta | null> {
   let row = await getSpace(env, ref, DEFAULT_SPACE);
   if (!row && create) {
     try {

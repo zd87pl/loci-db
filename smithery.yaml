@@ -1,0 +1,32 @@
+# Smithery listing for the hosted Wherebase LOCI MCP endpoint.
+# The Worker implementation lives in cloud/workers/; see cloud/workers/MCP.md.
+
+name: wherebase-loci
+description: >
+  Hosted LOCI spatial memory for agents. Streamable HTTP MCP on Wherebase:
+  observe, recall, novelty, trajectory, scene diff, and stats. Authenticate
+  with a project API key.
+target: remote
+
+startCommand:
+  type: streamableHttp
+  url: https://api.wherebase.io/p/{project_ref}/mcp
+  configSchema:
+    type: object
+    properties:
+      project_ref:
+        type: string
+        title: Project ref
+        description: Wherebase project ref (12 lowercase alphanumeric characters).
+      apiKey:
+        type: string
+        title: API key
+        description: loci_sk_… (read+write) or loci_pk_… (read-only). Sent as Authorization Bearer.
+        x-from:
+          header: authorization
+    required:
+      - project_ref
+      - apiKey
+  exampleConfig:
+    project_ref: abcd1234efgh
+    apiKey: loci_sk_abcd1234efgh_replace_me

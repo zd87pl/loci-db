@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.zd87pl/loci-db",
+  "title": "Wherebase LOCI",
+  "description": "Hosted spatial memory for AI agents. Store and recall 4D (x, y, z, t) observations, score novelty, walk trajectories, and diff scenes over Streamable HTTP. Authenticate with a Wherebase loci_sk_ or loci_pk_ API key.",
+  "version": "0.5.0",
+  "websiteUrl": "https://wherebase.io",
+  "repository": {
+    "url": "https://github.com/zd87pl/loci-db",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.wherebase.io/p/{project_ref}/mcp",
+      "variables": {
+        "project_ref": {
+          "description": "Wherebase / LOCI Cloud project ref (12 lowercase alphanumeric characters).",
+          "isRequired": true
+        }
+      },
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer loci_sk_<ref>_… (read+write) or Bearer loci_pk_<ref>_… (read-only).",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

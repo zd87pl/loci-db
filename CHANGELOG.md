@@ -17,6 +17,11 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Compatible with `AnchorMemory` and `NoveltyVLMGate`. Install with
   `pip install "loci-stdb[vision]"` or `"loci-stdb[vision-onnx]"`. Base
   `loci-stdb` stays free of vision weights and heavy runtimes.
+- **Hosted remote MCP** (`POST /p/<ref>/mcp` on LOCI Cloud): Streamable HTTP
+  endpoint for Claude, Cursor, ChatGPT, and other MCP clients, authenticated
+  with existing `loci_sk_` / `loci_pk_` keys. Same ten tools as local
+  `loci-mcp`. Setup: [`cloud/workers/MCP.md`](cloud/workers/MCP.md). Registry
+  manifests: `cloud/workers/mcp-registry/`.
 
 ## [0.5.0] — 2026-12-20
 

@@ -27,6 +27,11 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   optionally write SQLite or JSON (`--db` / `--output`). JSON fixture
   recordings and a pluggable frame extractor keep the path testable without
   the viewer SDK.
+- **Hosted remote MCP** (`POST /p/<ref>/mcp` on LOCI Cloud): Streamable HTTP
+  endpoint for Claude, Cursor, ChatGPT, and other MCP clients, authenticated
+  with existing `loci_sk_` / `loci_pk_` keys. Same ten tools as local
+  `loci-mcp`. Setup: [`cloud/workers/MCP.md`](cloud/workers/MCP.md). Registry
+  manifests: `cloud/workers/mcp-registry/`.
 
 ## [0.5.0] — 2026-12-20
 

@@ -106,6 +106,27 @@ bridge = RerunBridge(spawn=True)          # or connect_grpc=True / save_path="ru
 bridge.attach_client(memory.client)       # existing LocalLociClient.insert loops
 ```
 
+Foxglove / MCAP recordings (optional extra; pose + camera topics):
+
+```bash
+pip install "loci-stdb[mcap]"
+loci import-mcap recording.mcap --json
+```
+
+```python
+from loci.integrations.mcap import import_mcap
+
+client, summary, states = import_mcap("recording.mcap")
+print(summary.frames_ingested, states[0].metadata["xyz_m"])
+hit = client.query(vector=states[0].vector, limit=1)[0]
+```
+
+`import_mcap` aligns each image / embedding frame to the nearest pose by
+timestamp, maps metres into `[0, 1]` (auto-fit or `world_bounds=`), keeps the
+raw pose in `metadata["xyz_m"]`, and batch-inserts into `LocalLociClient`.
+Default embeddings are a deterministic offline descriptor; pass a
+`loci[vision]` encoder as `embedder=` to encode camera frames.
+
 ## What's new in 0.5.0
 
 | Capability | What you get | Verified result | Docs |
@@ -125,6 +146,7 @@ No server, no Docker, no GPU:
 pip install loci-stdb
 loci demo
 pip install "loci-stdb[rerun]"   # optional Rerun Viewer bridge + loci replay
+pip install "loci-stdb[mcap]"    # optional Foxglove / MCAP importer + loci import-mcap
 ```
 
 To develop against the latest `main` instead, install from GitHub: `pip install git+https://github.com/zd87pl/loci-db`.
@@ -368,6 +390,7 @@ The other demos:
 |:--|:--|:--|
 | **60-second terminal demo** | 4D spatial-temporal recall, predict-then-retrieve novelty, and temporal diff in ~1 ms with zero extra deps. | `loci demo` (or `loci demo --json`) |
 | **Rerun Viewer + `.rrd` replay** | Stream LOCI observations, novelty, anchors, and scene diffs into Rerun, or ingest an existing recording. | `pip install "loci-stdb[rerun]"` then `loci replay recording.rrd` |
+| **Foxglove / MCAP import** | Ingest `.mcap` pose + camera topics into 4D memory with nearest-timestamp alignment. | `pip install "loci-stdb[mcap]"` then `loci import-mcap recording.mcap` |
 | **60-second `Loci` SDK** | `observe` / `novelty` / `recall` in process, plus ROS 2, Isaac Lab, and LeRobot dry-run hooks. | `python examples/quickstart_60s.py` |
 | **VLM wakeup gate** ([docs](docs/vlm_wakeup.md)) | Novelty-triggered gate over 1,000 simulated frames @ 1 fps: 99.7% fewer VLM calls (3/1000), 3/3 recall, 0 false wakeups. | `python examples/vlm_wakeup_demo.py` (or `--json`) |
 | **Hilbert-Range Merkle Sync** ([docs](docs/hilbert-merkle-sync.md)) | Two robots share 10,000 128-d states; 5 moved objects sync in 6 rounds. | `python examples/merkle_fleet_sync_demo.py` |
@@ -836,7 +859,7 @@ integration guides.
 ## Repository layout
 
 ```
-loci/                      Python library: clients, Hilbert index, novelty, MCP, Rerun bridge
+loci/                      Python library: clients, Hilbert index, novelty, MCP, Rerun bridge, MCAP importer
 loci-core/                 optional Rust primitives
 cloud/workers/             LOCI Cloud: Workers, D1, Durable Objects
 firmware/

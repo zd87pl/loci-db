@@ -9,6 +9,15 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Foxglove / MCAP importer** (`loci.integrations.mcap`, extra `loci-stdb[mcap]`):
+  offline `import_mcap` reads pose / odometry and image / embedding topics from
+  `.mcap` recordings, aligns each frame to the nearest pose by timestamp,
+  normalises `(x, y, z)` to `[0, 1]` against configurable or auto-fitted bounds
+  (raw metres stay in `metadata`), sets `timestamp_ms` from message times, and
+  batch-inserts into `LocalLociClient`. Default JSON / Foxglove / ROS-style
+  extractors are overridable; frames use a deterministic offline descriptor
+  unless a `loci[vision]` embedder is passed. CLI: `loci import-mcap`.
+  `mcap` is lazily imported; the base install stays unchanged.
 - **`loci[vision]` visual encoders** (#107): optional `loci.encoders` package
   with a `VisualEncoder` protocol, DINOv2 (`timm` / `torch`), SigLIP / OpenCLIP
   (image + text), and a zero-PyTorch ONNX Runtime encoder. `Loci.observe_image`

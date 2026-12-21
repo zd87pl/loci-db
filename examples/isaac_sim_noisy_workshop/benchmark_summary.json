@@ -1,0 +1,77 @@
+{
+  "loci_version": "0.5.0",
+  "encoder": "vit_small_patch14_dinov2.lvd142m",
+  "gpu": "NVIDIA GeForce RTX 5090 (32 GB)",
+  "total_frames": 1500,
+  "fps": 30,
+  "duration_s": 50.0,
+  "thresholds": {
+    "pixel_diff": 0.06,
+    "dino_cosine": 0.1,
+    "loci_min_consecutive_frames": 45,
+    "loci_anchor_min_persist_ms": 1800
+  },
+  "naive_frame_diff": {
+    "total_wakeups": 40,
+    "false_wakeups_p1_p3": 25,
+    "real_relocations_detected": 2,
+    "recall": 1.0
+  },
+  "raw_dinov2": {
+    "total_wakeups": 16,
+    "false_wakeups_p1_p3": 4,
+    "real_relocations_detected": 2,
+    "recall": 1.0
+  },
+  "dinov2_loci_050": {
+    "total_wakeups": 2,
+    "false_wakeups_p1_p3": 0,
+    "real_relocations_detected": 2,
+    "recall": 1.0,
+    "precision": 1.0,
+    "cpu_query_p50_ms": 0.914,
+    "cpu_query_p95_ms": 1.52,
+    "wakeups": [
+      {
+        "t": 39.9333,
+        "phase": 4,
+        "station": "C",
+        "station_xyz": [
+          0.78,
+          2.05,
+          0.78
+        ],
+        "novelty": 0.2606,
+        "latency_ms": 1.464
+      },
+      {
+        "t": 44.4,
+        "phase": 4,
+        "station": "D",
+        "station_xyz": [
+          2.35,
+          1.85,
+          0.78
+        ],
+        "novelty": 0.244,
+        "latency_ms": 1.145
+      }
+    ],
+    "gate_stats": {
+      "frames_seen": 1350,
+      "vlm_calls": 2,
+      "calls_saved": 1348,
+      "warmup_frames": 0,
+      "suppressed_below_threshold": 1118,
+      "suppressed_by_hysteresis": 0,
+      "suppressed_by_debounce": 114,
+      "suppressed_by_cooldown": 52,
+      "suppressed_by_cell_cooldown": 64,
+      "callback_errors": 0,
+      "savings_pct": 99.85185185185185,
+      "latency_p50_ms": 0.40317047387361526,
+      "latency_p99_ms": 0.5188778648152947,
+      "latency_mean_ms": 0.42162918270117156
+    }
+  }
+}

@@ -72,3 +72,6 @@ examples/humanoid_mug_demo/output/preview_frame.png
 
 # Generated walking-fitness demo video output
 examples/walking_fitness_demo/output/*.mp4
+
+# Isaac Sim noisy workshop renders and telemetry (generated locally)
+examples/isaac_sim_noisy_workshop/output/

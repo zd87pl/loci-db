@@ -63,6 +63,7 @@ print(memory.recall((0.22, 0.30, 0.45), radius=0.08)[0].metadata)
 Robotics drop-ins (each runs with `--dry-run` if the stack is not installed):
 
 - ROS 2 Humble / Jazzy: [`examples/ros2_novelty_node.py`](examples/ros2_novelty_node.py)
+- ROS 2 memory node (odometry + camera → recall / novelty): [`examples/ros2_node/`](examples/ros2_node/)
 - NVIDIA Isaac Lab: [`examples/isaac_lab_memory_hook.py`](examples/isaac_lab_memory_hook.py)
 - LeRobot / PyTorch: [`examples/lerobot_memory_hook.py`](examples/lerobot_memory_hook.py)
 

@@ -9,6 +9,12 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **ROS 2 LOCI memory node** (#103, `examples/ros2_node/`): subscribe to
+  odometry or tf2 pose plus `sensor_msgs/Image`, store each observation as a
+  4D `WorldState` in `LocalLociClient`, and query recall / novelty. Default
+  embedding is the download-free MuJoCo descriptor; `loci[vision]` encoders
+  are optional. `rclpy` is imported lazily so the glue, offline demo, and
+  unit tests run without ROS 2.
 - **`loci[vision]` visual encoders** (#107): optional `loci.encoders` package
   with a `VisualEncoder` protocol, DINOv2 (`timm` / `torch`), SigLIP / OpenCLIP
   (image + text), and a zero-PyTorch ONNX Runtime encoder. `Loci.observe_image`

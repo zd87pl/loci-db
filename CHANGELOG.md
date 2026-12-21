@@ -6,6 +6,18 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **`loci[vision]` visual encoders** (#107): optional `loci.encoders` package
+  with a `VisualEncoder` protocol, DINOv2 (`timm` / `torch`), SigLIP / OpenCLIP
+  (image + text), and a zero-PyTorch ONNX Runtime encoder. `Loci.observe_image`
+  / `Loci.recall_text`, plus the same helpers on `LocalLociClient` and
+  `LociClient`, accept raw RGB frames (PIL, NumPy, path, or torch tensor).
+  Compatible with `AnchorMemory` and `NoveltyVLMGate`. Install with
+  `pip install "loci-stdb[vision]"` or `"loci-stdb[vision-onnx]"`. Base
+  `loci-stdb` stays free of vision weights and heavy runtimes.
+
 ## [0.5.0] — 2026-12-20
 
 ### Added

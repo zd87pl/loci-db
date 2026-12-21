@@ -111,6 +111,11 @@ vision-onnx = [
 rerun = [
     "rerun-sdk>=0.20.0",
 ]
+lerobot = [
+    # LeRobot 0.4+ requires Python 3.12. Dataset loading also needs the
+    # upstream dataset extra (Hub / parquet / video decode).
+    "lerobot[dataset]>=0.4.0; python_version >= '3.12'",
+]
 
 [project.scripts]
 loci = "loci.cli:main"

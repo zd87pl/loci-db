@@ -9,6 +9,15 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **LeRobot dataset loader and policy-memory example** (#104,
+  `examples/lerobot_memory/`): iterate LeRobot-shaped episodes/frames into
+  `WorldState`s (`vector` from a deterministic offline image descriptor, or
+  optional `loci[vision]`; `x, y, z` min-max normalised robot / end-effector
+  position with raw values in `metadata`; `timestamp_ms` from frame index and
+  FPS; `scene_id` = episode id). Insert with `LocalLociClient.insert_batch`,
+  then query held-out frames via `query_scored` and `predict_and_retrieve`.
+  Default path is a synthetic fixture (no downloads). Optional extra
+  `loci-stdb[lerobot]` (Python 3.12+) opens Hub datasets.
 - **`loci-core` prebuilt wheels**: GitHub Actions builds manylinux
   (`x86_64`, `aarch64`) and macOS `arm64` wheels for CPython 3.10–3.12 with
   `maturin`, smoke-tests each wheel by install + import, and publishes the

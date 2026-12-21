@@ -66,6 +66,7 @@ Robotics drop-ins (each runs with `--dry-run` if the stack is not installed):
 - ROS 2 memory node (odometry + camera → recall / novelty): [`examples/ros2_node/`](examples/ros2_node/)
 - NVIDIA Isaac Lab: [`examples/isaac_lab_memory_hook.py`](examples/isaac_lab_memory_hook.py)
 - LeRobot / PyTorch: [`examples/lerobot_memory_hook.py`](examples/lerobot_memory_hook.py)
+- LeRobot dataset loader + policy memory: [`examples/lerobot_memory/`](examples/lerobot_memory/)
 
 ## `loci[vision]` — raw RGB frames in, text recall out
 
@@ -880,7 +881,7 @@ LOCI is young, and the most useful contributions right now are **integrations wi
 
 - an **open-vocabulary detector** path (YOLO-World, OWLv2) so *"where are my keys"* works for objects COCO never heard of
 - a **ROS 2** node that turns odometry + camera embeddings into LOCI memories
-- a **LeRobot** dataset loader and policy-memory example
+- a **LeRobot** dataset loader and policy-memory example ([`examples/lerobot_memory/`](examples/lerobot_memory/))
 - **NVIDIA Isaac Sim** and **Habitat** examples with real embeddings
 - a **world-model memory benchmark** ([RFC-0001](docs/RFC-0001-memory-for-world-models.md) R3)
 - for the pendant: event-driven capture for cellular links, a wake word, battery measurements, an enclosure

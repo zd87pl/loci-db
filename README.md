@@ -22,19 +22,19 @@ LOCI (loci-stdb) gives robots and physical AI a 4D `(x, y, z, t)` memory of *wha
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#60-second-quickstart">60-second quickstart</a> ·
-  <a href="#whats-new-in-050">What's new in 0.5.0</a> ·
+  <a href="#whats-new-in-060">What's new in 0.6.0</a> ·
   <a href="#why-loci-loci-stdb">Why LOCI</a> ·
   <a href="#why-not-qdrant-pgvector-or-sqlite-vec">Comparison</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#locus-hardware-co-processor-esp32-p4--esp32-s3">LOCUS</a> ·
+  <a href="docs/LOCUS.md">LOCUS</a> ·
   <a href="#demos-you-can-run-today">Demos</a> ·
-  <a href="#the-pendant-a-spatial-memory-you-can-wear">The pendant</a> ·
+  <a href="docs/PENDANT.md">The pendant</a> ·
   <a href="#performance">Performance</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-**Links:** [wherebase.io](https://wherebase.io) · Essays by Zygmunt Dyras: [Memory in Layers: How LOCUS and LOCI Give a Robot Reflexes, Recall and a Long Memory](https://zygmuntdyras.com/memory-in-layers-locus-loci/) · [Renaissance v2: Building Is Almost Free. Distribution and Judgment Are Not.](https://zygmuntdyras.com/renaissance-v2-building-distribution-judgment/)
+**Links:** [Project page](https://loci-db.pages.dev) · Essays by Zygmunt Dyras: [Memory in Layers: How LOCUS and LOCI Give a Robot Reflexes, Recall and a Long Memory](https://zygmuntdyras.com/memory-in-layers-locus-loci/) · [Renaissance v2: Building Is Almost Free. Distribution and Judgment Are Not.](https://zygmuntdyras.com/renaissance-v2-building-distribution-judgment/)
 
 ## 60-Second Quickstart
 
@@ -65,6 +65,7 @@ Robotics drop-ins (each runs with `--dry-run` if the stack is not installed):
 - ROS 2 Humble / Jazzy: [`examples/ros2_novelty_node.py`](examples/ros2_novelty_node.py)
 - ROS 2 memory node (odometry + camera → recall / novelty): [`examples/ros2_node/`](examples/ros2_node/)
 - NVIDIA Isaac Lab: [`examples/isaac_lab_memory_hook.py`](examples/isaac_lab_memory_hook.py)
+- NVIDIA Isaac Sim noisy workshop (DINOv2 + LOCI): [`examples/isaac_sim_noisy_workshop/`](examples/isaac_sim_noisy_workshop/)
 - LeRobot / PyTorch: [`examples/lerobot_memory_hook.py`](examples/lerobot_memory_hook.py)
 - LeRobot dataset loader + policy memory: [`examples/lerobot_memory/`](examples/lerobot_memory/)
 
@@ -129,16 +130,16 @@ raw pose in `metadata["xyz_m"]`, and batch-inserts into `LocalLociClient`.
 Default embeddings are a deterministic offline descriptor; pass a
 `loci[vision]` encoder as `embedder=` to encode camera frames.
 
-## What's new in 0.5.0
+## What's new in 0.6.0
 
-| Capability | What you get | Verified result | Docs |
+| Capability | What you get | Try it | Docs |
 |:--|:--|:--|:--|
-| **`Loci` Python SDK & 60-second quickstarts** | `from loci import Loci` with `observe` / `novelty` / `recall`, plus ROS 2, Isaac Lab, and LeRobot dry-run hooks. | `python examples/quickstart_60s.py` stores four stations, flags the moved mug (`novelty=1.00`), and recalls the last pose. | [60-second quickstart](#60-second-quickstart) |
-| **Hilbert-Range Merkle Sync** | Bandwidth-minimal fleet sync over epoch-stable 4D Hilbert keys. Peers compare a 32-byte root, then transfer only changed records. | Fleet demo, 10,000 128-d states, 5 moved objects: **24,101 B vs 11,528,875 B** full snapshot (**99.79%** less bandwidth) in **6** rounds. Tuning sweep default (`bf=8`, `bucket=16`): **22,112 B vs 11,468,900 B** (**99.81%**). | [`docs/hilbert-merkle-sync.md`](docs/hilbert-merkle-sync.md) |
-| **Novelty-triggered VLM wakeup gate** | `NoveltyVLMGate` wakes a VLM only on persistent spatial novelty, with hysteresis, debounce, and cooldowns. | 1,000-frame demo: **3 / 1,000** VLM calls (**99.7%** fewer), **3/3** change recall, **0** false wakeups. | [`docs/vlm_wakeup.md`](docs/vlm_wakeup.md) |
-| **`loci.diff(t1, t2)` 4D spatial diff** | Git-diff-style comparison of two time windows: only Hilbert cells that changed, appeared, or disappeared. | `examples/spatial_diff_demo.py` reports a moved mug as one `disappeared` cell and one `appeared` cell. | [Spatial diff](#spatial-diff-git-diff-for-physical-space) |
-| **Memory consolidation & Ebbinghaus time-decay** | Online two-tier `AnchorMemory`: working ring buffer plus persistence-gated spatial anchors. | Noisy-room benchmark, seed 42, strict mode: **669x** fewer retained records than raw observations, **99.1%** transient false-positive suppression, **8/8** persistent-move recall. | [`docs/MEMORY_CONSOLIDATION.md`](docs/MEMORY_CONSOLIDATION.md) |
-| **`loci-mcp` embodied agent server** | Five structured 4D tools (`loci_observe`, `loci_novelty`, `loci_recall`, `loci_diff`, `loci_stats`) over a **pure-stdlib stdio** transport by default. | `pip install loci-stdb` is enough; FastMCP remains optional via `loci-stdb[mcp]`. MCP `loci_diff` keeps its dict contract when `client.diff` is present. | [`docs/MCP_SERVER.md`](docs/MCP_SERVER.md) |
+| **`loci[vision]`** | Optional DINOv2, SigLIP / OpenCLIP, and ONNX Runtime encoders. `observe_image` / `recall_text` take raw RGB frames. | `pip install "loci-stdb[vision]"` | [vision extras](#locivision--raw-rgb-frames-in-text-recall-out) |
+| **`loci[rerun]`** | Rerun Viewer bridge plus offline `.rrd` replay into 4D memory. | `pip install "loci-stdb[rerun]"` then `loci replay recording.rrd` | [Rerun Viewer](#locivision--raw-rgb-frames-in-text-recall-out) |
+| **`loci[mcap]`** | Foxglove / MCAP importer: pose + camera topics, nearest-timestamp alignment, batch insert. | `pip install "loci-stdb[mcap]"` then `loci import-mcap recording.mcap` | [MCAP importer](#locivision--raw-rgb-frames-in-text-recall-out) |
+| **LeRobot loader** | Dataset loader and policy-memory example: episodes become `WorldState`s, held-out frames are scored with `query_scored` and `predict_and_retrieve`. | `python examples/lerobot_memory/policy_memory.py` | [`examples/lerobot_memory/`](examples/lerobot_memory/) |
+| **ROS 2 node** | Odometry / tf2 pose + `sensor_msgs/Image` → 4D memories, with recall and novelty queries. Dry-run works without ROS 2. | [`examples/ros2_node/`](examples/ros2_node/) | [`examples/ros2_node/README.md`](examples/ros2_node/README.md) |
+| **`loci-core` 0.3.0 wheels** | Optional Rust speed-up with prebuilt wheels on PyPI (manylinux x86_64 / aarch64, macOS arm64, CPython 3.10–3.12). | `pip install loci-core` | [`loci-core/README.md`](loci-core/README.md) |
 
 ## Install
 
@@ -147,9 +148,13 @@ No server, no Docker, no GPU:
 ```bash
 pip install loci-stdb
 loci demo
+pip install loci-core            # optional Rust speed-up (prebuilt wheels on PyPI, 0.3.0)
+pip install "loci-stdb[vision]"  # optional DINOv2 / SigLIP / OpenCLIP encoders
 pip install "loci-stdb[rerun]"   # optional Rerun Viewer bridge + loci replay
 pip install "loci-stdb[mcap]"    # optional Foxglove / MCAP importer + loci import-mcap
 ```
+
+Optional Rust speed-up: `pip install loci-core` (prebuilt wheels on PyPI, 0.3.0).
 
 To develop against the latest `main` instead, install from GitHub: `pip install git+https://github.com/zd87pl/loci-db`.
 
@@ -308,7 +313,7 @@ for name, view in [("the mug", mug), ("something new", rng.normal(size=64))]:
     print(f"{name}: novelty={r.prediction_novelty:.2f}")   # the mug: 0.00, something new: 0.69
 ```
 
-Swap `LocalLociClient` for `LociClient("http://localhost:6333", ...)` to use the same code on a persistent Qdrant backend (see [Production setup](#production-setup)). Three runnable scripts in [`examples/`](examples/) cover local use, Qdrant use and predict-then-retrieve.
+Swap `LocalLociClient` for `LociClient("http://localhost:6333", ...)` to use the same code on a persistent Qdrant backend (see [Production setup](docs/PRODUCTION_SETUP.md)). Three runnable scripts in [`examples/`](examples/) cover local use, Qdrant use and predict-then-retrieve.
 
 ### Spatial diff: git diff for physical space
 
@@ -344,6 +349,7 @@ make test      # C unit tests + Python end-to-end against the simulator
 | Demo | What it shows | Result |
 |:--|:--|:--|
 | **Unitree G1 humanoid: "Where is the mug?"** ([`examples/humanoid_mug_demo/`](examples/humanoid_mug_demo/)) | A humanoid patrols a four-room loft and remembers where it saw the mug; later the mug has moved, and LOCI tells it where to look instead of re-scanning every room. Rendered in Blender 5.3.1 PBR. The split-screen GIF is at the top of this README. | 93.94% fewer VLM calls (2 vs. 33) and 81.82% fewer navigation steps (6 vs. 33) on the featured run; 12/12 recall and 89.74% fewer VLM calls across 12 trials; 0.086 ms median LOCI latency |
+| **Isaac Sim noisy workshop** ([`examples/isaac_sim_noisy_workshop/`](examples/isaac_sim_noisy_workshop/)) | A 50 s Unitree G1 patrol of a noisy RTX workshop (lighting storm, workers, jitter). Real DINOv2 embeddings plus `AnchorMemory` and `NoveltyVLMGate` decide when to wake a VLM. | 40 naive / 16 raw DINOv2 / **2** DINOv2+LOCI VLM calls; **0** false wakeups; **2/2** relocations caught |
 | **Walking quadruped: LOCI-fitness RL** ([`examples/walking_fitness_demo/`](examples/walking_fitness_demo/)) | A MuJoCo quadruped trained with LOCI novelty as an intrinsic fitness signal, compared with the same trainer without it. | 96.25% vs. 23.75% goal solve rate across 8 seeds (+72.50 pp); 0.109 ms mean LOCI latency |
 | **AI2-THOR 3D indoor patrol and 4D recall** ([`examples/ai2thor_benchmark/`](examples/ai2thor_benchmark/)) | A robot patrols a photorealistic AI2-THOR kitchen (`FloorPlan1`), flags what changed between passes, and returns to where it saw objects. | 65.0% fewer VLM calls; 1.000 change F1; 100% label-free 4D recall; 0.32 ms mean retrieval |
 | **MuJoCo 4-room exploration and target search** ([`examples/mujoco_benchmark/`](examples/mujoco_benchmark/)) | A MuJoCo robot explores four rooms and searches for a target, with and without LOCI memory (MuJoCo 4.2.0). | 18.40% vs. 9.62% exploration coverage; 30.0% vs. 12.0% target-search success; 84.85% fewer VLM calls on repeat passes; 0.078 ms mean retrieval |
@@ -374,10 +380,10 @@ make test      # C unit tests + Python end-to-end against the simulator
 
 <a id="how-to-read-these-numbers"></a>
 
-**How to read these numbers.** All four demos ran `loci-stdb` 0.4.0 on the in-process `LocalLociClient`, in simulation. They measure LOCI's memory and novelty gating, not perception:
+**How to read these numbers.** The four original demos ran `loci-stdb` 0.4.0 on the in-process `LocalLociClient`, in simulation. They measure LOCI's memory and novelty gating, not perception. The Isaac Sim noisy workshop run uses real DINOv2 embeddings; inspect [`examples/isaac_sim_noisy_workshop/benchmark_summary.json`](examples/isaac_sim_noisy_workshop/benchmark_summary.json).
 
-- **Descriptors are deterministic, not learned vision models.** The Unitree demo uses seeded 128-d scene-feature vectors, AI2-THOR uses NumPy/OpenCV colour and gradient descriptors, MuJoCo uses a 96-d visual + lidar embedding, and the quadruped uses a 32-d vector built from its sensors. Results show what the memory layer does given a usable descriptor; they are not end-to-end perception results.
-- **"VLM calls" are calls to a stand-in.** No live VLM API is called. In the Unitree demo, latency and cost are modeled at 1.2 s and $0.004 per call; the MuJoCo patrol uses MuJoCo's line-of-sight `visible_objects()` as the oracle; AI2-THOR gates an oracle the same way. Call counts are measured; seconds and dollars saved are modeled.
+- **Descriptors are deterministic, not learned vision models, in the original four demos.** The Unitree demo uses seeded 128-d scene-feature vectors, AI2-THOR uses NumPy/OpenCV colour and gradient descriptors, MuJoCo uses a 96-d visual + lidar embedding, and the quadruped uses a 32-d vector built from its sensors. Results show what the memory layer does given a usable descriptor; they are not end-to-end perception results. The Isaac Sim workshop example is the exception: it encodes egocentric frames with `vit_small_patch14_dinov2.lvd142m`.
+- **"VLM calls" are calls to a stand-in.** No live VLM API is called. In the Unitree demo, latency and cost are modeled at 1.2 s and $0.004 per call; the MuJoCo patrol uses MuJoCo's line-of-sight `visible_objects()` as the oracle; AI2-THOR gates an oracle the same way. In the Isaac Sim workshop, a "VLM call" is a `NoveltyVLMGate` wakeup. Call counts are measured; seconds and dollars saved are modeled.
 - **Small samples.** The Unitree suite has 12 trials, the quadruped 8 seeds, and the MuJoCo RL benchmark 5 seeds. Each demo's README and `output/benchmark_results.json` has the full configuration, per-seed results and reproduction commands.
 
 The other demos:
@@ -394,6 +400,7 @@ The other demos:
 | **Rerun Viewer + `.rrd` replay** | Stream LOCI observations, novelty, anchors, and scene diffs into Rerun, or ingest an existing recording. | `pip install "loci-stdb[rerun]"` then `loci replay recording.rrd` |
 | **Foxglove / MCAP import** | Ingest `.mcap` pose + camera topics into 4D memory with nearest-timestamp alignment. | `pip install "loci-stdb[mcap]"` then `loci import-mcap recording.mcap` |
 | **60-second `Loci` SDK** | `observe` / `novelty` / `recall` in process, plus ROS 2, Isaac Lab, and LeRobot dry-run hooks. | `python examples/quickstart_60s.py` |
+| **Isaac Sim noisy workshop** ([`examples/isaac_sim_noisy_workshop/`](examples/isaac_sim_noisy_workshop/)) | 50 s Unitree G1 workshop with lighting noise, workers, and two object relocations. Checked-in summary: 40 / 16 / 2 VLM calls, 0 false wakeups, 2/2 relocations. | Inspect `benchmark_summary.json`, or run `run_noisy_workshop.py` with Isaac Sim 6.2 + CUDA |
 | **VLM wakeup gate** ([docs](docs/vlm_wakeup.md)) | Novelty-triggered gate over 1,000 simulated frames @ 1 fps: 99.7% fewer VLM calls (3/1000), 3/3 recall, 0 false wakeups. | `python examples/vlm_wakeup_demo.py` (or `--json`) |
 | **Hilbert-Range Merkle Sync** ([docs](docs/hilbert-merkle-sync.md)) | Two robots share 10,000 128-d states; 5 moved objects sync in 6 rounds. | `python examples/merkle_fleet_sync_demo.py` |
 | **4D spatial diff** | `client.diff(t1, t2)` prints git-diff-style cell changes for a moved mug, a region, and an in-place edit. | `python examples/spatial_diff_demo.py` (or `--json`) |
@@ -408,110 +415,11 @@ The assistant demos share one backend ([`demo_spatial/app/`](demo_spatial/app/))
 
 ## LOCUS hardware co-processor (ESP32-P4 & ESP32-S3)
 
-LOCUS turns an ESP32 into a Perception Tensor co-processor that sits next to a Raspberry Pi or Jetson. It remembers what the robot saw, where and when; answers box, time and label queries; scores surprise; consolidates old memories while idle; and runs a reflex path that can hold an e-stop line even if the host's Linux hangs.
-
-Firmware, the Python client (`host/pt_client.py`, method names aligned with LOCI), the robot bridge, the simulator and the bring-up log:
-
-- Source and flash instructions: [`firmware/locus-fw/README.md`](firmware/locus-fw/README.md)
-- Measured board results: [`firmware/locus-fw/RESULTS.md`](firmware/locus-fw/RESULTS.md)
-- Bridge from OAK-D detections and ROS 2 pose into LOCUS: [`firmware/locus-fw/host/locus_bridge/README.md`](firmware/locus-fw/host/locus_bridge/README.md)
-
-**Boards that have run the firmware** (from `RESULTS.md`):
-
-| | ESP32-P4 | ESP32-S3 |
-|:--|:--|:--|
-| Board tested | Waveshare ESP32-P4-WIFI6, ESP32-P4 rev v3.2, 32 MB flash, 32 MB PSRAM | Waveshare ESP32-S3FH4R2 rev v0.2, 4 MB flash, 2 MB PSRAM |
-| Capacity | 98,304 records × 256 B | 6,144 records, sized at boot from free PSRAM |
-| Host link | UART0 via CH343, 6 Mbaud after the boot log | native USB Serial/JTAG |
-| Dot product | P4 PIE SIMD kernel, bit-exact vs the C loop at boot | C loop (PIE assembly is P4-only) |
-| Device tests | `test_device.py`, persist, durable stop zones, reset mid-write | same host tests; all passed on the board |
-
-**On-device numbers, ESP32-P4** (bench build, 98,304 records, `esp_timer`; latest figures in `RESULTS.md` after the 2026-11-30 box-query work):
-
-| Operation | Result |
-|:--|:--|
-| Novelty, 300 mm neighbourhood, memtable empty | **53 µs p50 / 101 µs p99** |
-| Novelty, 512 entries in the memtable | 55 µs p50 / 104 µs p99 |
-| Recall, 1 m box, memtable empty | **116 µs p50 / 227 µs p99** |
-| Recall, 1 m box, 512 in the memtable | 119 µs p50 / 234 µs p99 |
-| Recall, 5 × 5 × 3 m box | 2,858 µs p50 / 3,584 µs p99 |
-| Insert, with automatic novelty | **9,393 records/s** |
-| Recall, whole memory | 122.3 ms p50 |
-| Reflex, trigger edge → e-stop pin high | p50 **1.96–1.99 µs**, p99 2.04–2.05 µs over 1,000 trials, 0 misses. Measured with the trigger pin driving itself on an idle system; not yet scoped over a wire or under load. |
-| Host watchdog | rule armed, no `POSE` for 100 ms (+ up to one 1 ms tick) asserts e-stop |
-| Durable persistence | pinned records, armed stop zones and the id counter journalled to a 2 MiB flash partition; ordinary memories stay in RAM. With `PERSIST SYNC`, 10/10 arm and disarm cycles survived an immediate reset. |
-
-**On-device numbers, ESP32-S3** (6,144 records, same 50 × 50 × 3 m synthetic space, so box queries meet about 1/16 of the P4's candidates):
-
-| Operation | Result |
-|:--|:--|
-| Recall, 1 m box | 0.07 ms p50 / 0.12 ms p99 |
-| Recall, 5 × 5 × 3 m box | 1.29 ms p50 / 1.41 ms p99 |
-| Recall, whole memory | 52.44 ms p50 / 52.94 ms p99 |
-| Fill to capacity, 4 REMEMBERs in flight (host) | 2,300 records/s |
-| Link, `remember_many` 4 in flight (host) | 2,310 records/s |
-
-The S3 on-device benchmark build (`CONFIG_LOCUS_BENCH=y`) hung the board on its first run, so `RESULTS.md` has **no S3 on-device figures for novelty, insert rate or reflex latency**. The normal S3 build ran the device tests and `bench_scan.py` at capacity without a hang.
-
-**Host link on the P4** (includes Python, USB-UART and the UART; not a device figure): at 6 Mbaud, REMEMBER p50 880 µs, 1,128 records/s one at a time, **2,032 records/s** with 4 in flight (`remember_many`).
-
-Flash the P4 (ESP-IDF v5.5.6; details and PSRAM/capacity notes in the firmware README):
-
-```bash
-cd firmware/locus-fw
-. $IDF_PATH/export.sh
-idf.py set-target esp32p4
-idf.py build flash
-python3 host/pt_client.py /dev/ttyACM0
-python3 host/test_device.py /dev/ttyACM0
-```
+LOCUS turns an ESP32 into a Perception Tensor co-processor next to a Raspberry Pi or Jetson: on-device remember / recall / novelty, durable stop zones, and a reflex path that can hold an e-stop even if the host Linux hangs. On the ESP32-P4, a 1 m box recall at 98,304 records is **116 µs p50**. Firmware, flash steps, and full board tables: [`docs/LOCUS.md`](docs/LOCUS.md), [`firmware/locus-fw/`](firmware/locus-fw/).
 
 ## The pendant: a spatial memory you can wear
 
-The question that started this repository was not about robots. It was *"where did I put my cup?"*, asked by people who cannot see the cup. A phone in the hand is not an answer to that; something worn and hands-free is. So the room assistant was shrunk onto a board you can hang around a neck.
-
-```mermaid
-flowchart LR
-  subgraph board ["ESP32-P4 board on the neck"]
-    CAM["OV5647 camera<br/>1280x960, 2 fps JPEG"] --> LINK
-    MIC["microphone<br/>push-to-talk"] --> LINK["HTTPS keep-alive<br/>device token"]
-    SD[("microSD<br/>backlog, cached answers,<br/>dataset")] <--> LINK
-    SD --> SR["ESP-SR MultiNet7<br/>on-device commands"]
-    SR --> SPK["speaker"]
-  end
-  LINK -->|"LAN or Cloudflare Tunnel"| YOLO
-  subgraph host ["Host: laptop, Pi or server"]
-    YOLO["YOLOv8n"] --> LOCI[("LOCI spatial memory")]
-    STT["faster-whisper"] --> ANSWER["answer in words"]
-    LOCI --> ANSWER --> TTS["TTS as 16 kHz PCM"]
-  end
-  TTS --> SPK
-```
-
-**What the prototype does today** (Waveshare ESP32-P4-NANO: ESP32-P4, 32 MB PSRAM, OV5647 camera, ES8311 codec with speaker and microphone, ESP32-C6 for Wi-Fi):
-
-- Streams 1280×960 frames to the host at 2 fps over one keep-alive connection, with the host running detection, the LOCI memory, speech-to-text and text-to-speech. Nothing heavy runs on the pendant board.
-- Push the button, ask *"where is my cup?"*, and the answer plays from the board's speaker about 1.3 s after you let go.
-- **Loses the network and keeps working.** Frames are stored on the microSD card and uploaded later with their original timestamps, so the memory has no holes. The spoken summary of the memory and one spoken answer per remembered object are cached on the card. An on-device recogniser (Espressif's MultiNet7, no wake word, no cloud) understands *"where is my cup"* for every remembered object and plays the cached answer, host or no host.
-- **Reaches its host from anywhere.** The host sits behind a Cloudflare Tunnel; the board talks HTTPS with a device token and switches between the LAN address and the public hostname from its console, no reflash. From outside the LAN only the board's endpoints exist; the rest of the demo stays private.
-- Records every Nth frame with its detections as a training set, and a tool turns that into a YOLO dataset to fine-tune a detector on *your* objects.
-
-**Measured on the desk** (all numbers from the logs, details in the [thin-client doc](docs/ESP32_THIN_CLIENT_DEMO.md) and the [board README](firmware/esp32-p4-client/README.md)):
-
-| Path | Result |
-|:--|:--|
-| Frame round trip on the LAN | 70 to 240 ms per 110 to 140 kB frame |
-| Frame round trip through the Cloudflare Tunnel | about 200 to 400 ms, TLS verified against the IDF certificate bundle |
-| Host detection | YOLOv8n, 74 ms per frame at inference size 960 on an M-series laptop |
-| Typed or spoken question, answer playing on the board | about 1.3 s after the question |
-| On-device recognition with the host switched off | *"where is my cup"* recognised with p = 0.81 in 730 ms on 4 s of audio, cached answer played from the card |
-| Outage | frames to the card, uploaded on reconnect; six hundred backlog frames drained while live frames kept flowing |
-
-**What it is not yet.** This is a development board with a camera ribbon, not a product: no enclosure, no battery measurement, no clinical or user study. The detector knows the 80 COCO classes, so it finds cups and scissors but not keys or glasses; open-vocabulary detection is the next quality step. The next hardware stage is a phone-tethered pendant, then a standalone one on LTE.
-
-**Other boards.** The same host protocol and most of the firmware also run on ESP32-S3 camera boards (Meshnology W11, Seeed XIAO ESP32S3 Sense) in [`firmware/esp32-s3-client/`](firmware/esp32-s3-client/), which share the host link, microSD memory and offline commands with the P4 through [`firmware/common/`](firmware/common/); [docs/MESHOLOGY_EVALUATION.md](docs/MESHOLOGY_EVALUATION.md) measures the S3 against the P4 as a pendant base. A smaller PlatformIO sketch in [`firmware/esp32-cam-client/`](firmware/esp32-cam-client/) streams frames and plays answers from an AI-Thinker ESP32-CAM, XIAO Sense or Freenove S3 CAM without the offline features.
-
-**If you would wear one, or build one.** Everything needed to reproduce the prototype is here: firmware, host, protocol, pin maps, the pitfalls we hit on the way (several of them in ESP-IDF itself). Tell us in [Discussions](https://github.com/zd87pl/loci-db/discussions) what you would need from a pendant; that conversation decides whether this becomes a kit or a crowdfunded device.
+The question that started this repository was *"where did I put my cup?"*. I shrunk the room assistant onto an ESP32-P4 board you can hang around a neck: camera frames go to a host that runs detection, LOCI, and voice; answers play from the board speaker in about 1.3 s; the microSD card keeps working when the network drops. Prototype details, measurements, and other boards: [`docs/PENDANT.md`](docs/PENDANT.md).
 
 ## How it works
 
@@ -601,7 +509,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full design.
 
 ## Performance
 
-We publish what we measure. Library numbers below are taken from the checked-in spatial-scale runs, not from a re-benchmark on this README's machine. LOCUS numbers are the on-device figures in [`firmware/locus-fw/RESULTS.md`](firmware/locus-fw/RESULTS.md).
+I publish what I measure. Library numbers below are taken from the checked-in spatial-scale runs, not from a re-benchmark on this README's machine. LOCUS numbers are the on-device figures in [`firmware/locus-fw/RESULTS.md`](firmware/locus-fw/RESULTS.md).
 
 ### LOCI library (spatial scale)
 
@@ -649,7 +557,7 @@ See [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md) and [benchmar
 
 ### LOCUS on the MCU
 
-Same class of question, different computer: a 1 m box recall on the ESP32-P4 at 98,304 records is **116 µs p50** on the device. That is a local co-processor path, not a replacement for the library's million-record Qdrant store. Full tables: [LOCUS hardware co-processor](#locus-hardware-co-processor-esp32-p4--esp32-s3).
+Same class of question, different computer: a 1 m box recall on the ESP32-P4 at 98,304 records is **116 µs p50** on the device. That is a local co-processor path, not a replacement for the library's million-record Qdrant store. Full tables: [`docs/LOCUS.md`](docs/LOCUS.md).
 
 <details>
 <summary><b>How does LOCI compare to SpatCode and TANNS?</b></summary>
@@ -663,9 +571,9 @@ More in [docs/NOVELTY.md](docs/NOVELTY.md).
 
 ## What you can build
 
-- **Assistive wearables**: *"where did I leave my keys?"*, answered from memory, hands-free (see [the pendant](#the-pendant-a-spatial-memory-you-can-wear)).
+- **Assistive wearables**: *"where did I leave my keys?"*, answered from memory, hands-free (see [the pendant](docs/PENDANT.md)).
 - **Robot fleets and warehouses**: shared memory of where things are, plus *"what changed since the last patrol?"*
-- **On-robot local memory and e-stop**: LOCUS on an ESP32 next to the Pi, holding stop zones even if the host hangs (see [LOCUS](#locus-hardware-co-processor-esp32-p4--esp32-s3)).
+- **On-robot local memory and e-stop**: LOCUS on an ESP32 next to the Pi, holding stop zones even if the host hangs (see [LOCUS](docs/LOCUS.md)).
 - **Drones and inspection**: geo-temporal recall of defects and anomalies across flights.
 - **Autonomous vehicles and mobile robots**: retrieve scenes by place and time for replay, debugging, and edge-case mining.
 - **World models** (V-JEPA 2, DreamerV3, ...): predict-then-retrieve memory for imagination rollouts, with a novelty signal for safety monitors and exploration.
@@ -673,190 +581,11 @@ More in [docs/NOVELTY.md](docs/NOVELTY.md).
 
 ## MCP server: spatial memory for agents
 
-LOCI ships a zero-extra-dependency [Model Context Protocol](https://modelcontextprotocol.io) server (`loci-mcp`) using a stdlib JSON-RPC 2.0 stdio transport by default. Any MCP client (Claude Desktop, Claude Code, Cursor, Antigravity, Grok Bot) gets five structured 4D tools — `loci_observe`, `loci_novelty`, `loci_recall`, `loci_diff`, and `loci_stats` — alongside the five legacy tools: `remember`, `recall`, `novelty`, `trajectory`, and `memory_stats`.
-
-```bash
-pip install loci-stdb          # works out of the box (optional: loci-stdb[mcp] for FastMCP)
-claude mcp add loci-memory --env LOCI_MCP_MODE=local -- loci-mcp
-```
-
-Or drop this into `mcp.json` (`claude_desktop_config.json`, `.cursor/mcp.json`, Antigravity, or Grok Bot):
-
-```json
-{
-  "mcpServers": {
-    "loci-memory": {
-      "command": "loci-mcp",
-      "env": {
-        "LOCI_MCP_MODE": "local",
-        "LOCI_VECTOR_SIZE": "512"
-      }
-    }
-  }
-}
-```
-
-Backends: `local` (in-memory), `qdrant` (persistent), or `cloud`. See [docs/MCP_SERVER.md](docs/MCP_SERVER.md) for transports, the env table, full tool schemas, and the embodied-agent example.
+`pip install loci-stdb` ships `loci-mcp`, a stdlib stdio MCP server with five structured 4D tools (`loci_observe`, `loci_novelty`, `loci_recall`, `loci_diff`, `loci_stats`) plus the legacy remember / recall / novelty tools. Point Claude, Cursor, or another MCP client at `loci-mcp`. Setup, hosted remote MCP, and schemas: [`docs/CLOUD_MCP.md`](docs/CLOUD_MCP.md), [`docs/MCP_SERVER.md`](docs/MCP_SERVER.md).
 
 ## Production setup
 
-<details>
-<summary><b>Docker (REST API + Qdrant)</b></summary>
-
-```bash
-docker compose up
-```
-
-This starts the LOCI REST API on `http://localhost:8000` (interactive docs at `/docs`) and Qdrant on `http://localhost:6333`, with Qdrant data persisted in a named volume.
-
-```bash
-# Health check
-curl http://localhost:8000/health
-
-# Insert a world state. The vector length must match the server's
-# LOCI_VECTOR_SIZE (512 in docker-compose.yml). Wrong-length vectors are
-# rejected with HTTP 422, so the payload is generated rather than hand-typed:
-python3 -c 'import json; print(json.dumps({
-    "x": 0.5, "y": 0.3, "z": 0.8,
-    "timestamp_ms": 1700000000000,
-    "vector": [0.1] * 512,
-    "scene_id": "s1"}))' \
-  | curl -X POST http://localhost:8000/insert \
-      -H 'Content-Type: application/json' -d @-
-
-# Query by vector similarity. Spatial bounds and the time window are optional;
-# omit them to search everything:
-python3 -c 'import json; print(json.dumps({
-    "vector": [0.1] * 512,
-    "x_min": 0.0, "x_max": 1.0, "y_min": 0.0, "y_max": 1.0,
-    "z_min": 0.0, "z_max": 1.0,
-    "limit": 10}))' \
-  | curl -X POST http://localhost:8000/query \
-      -H 'Content-Type: application/json' -d @-
-```
-</details>
-
-<details>
-<summary><b>Python client on Qdrant</b></summary>
-
-```bash
-pip install loci-stdb
-docker run -p 6333:6333 qdrant/qdrant
-```
-
-```python
-from loci import LociClient, WorldState
-
-client = LociClient(
-    "http://localhost:6333",
-    vector_size=512,
-    epoch_size_ms=5000,
-    distance="cosine",
-)
-
-# Insert world states
-state = WorldState(
-    x=0.5, y=0.3, z=0.8,
-    timestamp_ms=1700000000000,
-    vector=[0.1] * 512,
-    scene_id="warehouse_sim",
-    scale_level="patch",
-)
-state_id = client.insert(state)
-
-# Batch insert (one bulk Qdrant upsert)
-ids = client.insert_batch(states)
-
-# Spatiotemporal query with overlap factor
-results = client.query(
-    vector=query_embedding,
-    spatial_bounds={"x_min": 0.2, "x_max": 0.8,
-                    "y_min": 0.0, "y_max": 1.0,
-                    "z_min": 0.0, "z_max": 1.0},
-    time_window_ms=(start_ms, end_ms),
-    limit=10,
-    overlap_factor=1.2,  # 20% expanded search for boundary recall
-)
-
-# Predict-then-retrieve with novelty scoring
-result = client.predict_and_retrieve(
-    context_vector=current_embedding,
-    predictor_fn=my_world_model,
-    future_horizon_ms=2000,
-    current_position=(0.5, 0.3, 0.8),
-)
-
-# Trajectory reconstruction via scroll API
-trajectory = client.get_trajectory(state_id, steps_back=20, steps_forward=20)
-
-# Episodic context window
-context = client.get_causal_context(state_id, window_ms=5000)
-```
-
-Upgrading a deployment created before the bounded two-collection layout? Run `loci migrate-layout --qdrant-url http://localhost:6333` once (see [CHANGELOG.md](CHANGELOG.md); this was a breaking storage-layout change).
-</details>
-
-<details>
-<summary><b>LOCI Cloud (managed, on Cloudflare)</b></summary>
-
-The same client talks to a LOCI Cloud project when given its URL and key. To get them, run `cloud/workers/scripts/bootstrap.py --sdk`, or ask the operator.
-
-```python
-from loci import ConsolidationPolicy, LociClient
-
-client = LociClient(base_url="https://<worker>/p/<ref>", api_key="loci_sk_...", vector_size=512,
-                    consolidation_policy=ConsolidationPolicy(raw_window_epochs=720))  # ages on the server
-ids = client.insert_batch(states)
-hits = client.query(vector=v, spatial_bounds=region, time_window_ms=(t0, t1), limit=10)
-path = client.get_trajectory(ids[0], steps_back=5, steps_forward=5)
-result = client.predict_and_retrieve(context_vector=v, predictor_fn=model, current_position=(x, y, z))
-coarse_to_fine = client.funnel_query(vector=v, limit=10)
-```
-
-See [cloud/workers/README.md](cloud/workers/README.md) for the quickstart, the API, limits and which methods cloud mode supports.
-</details>
-
-<details>
-<summary><b>Async API and world-model adapters</b></summary>
-
-```python
-from loci import AsyncLociClient
-
-async with AsyncLociClient(
-    "http://localhost:6333",
-    vector_size=512,
-    distance="cosine",
-) as client:
-    await client.insert(state)
-    results = await client.query(vector=query_embedding, limit=10)
-```
-
-```python
-from loci.adapters.vjepa2 import VJEPA2Adapter
-from loci.adapters.dreamer import DreamerV3Adapter
-from loci.adapters.generic import GenericAdapter
-
-# V-JEPA 2
-adapter = VJEPA2Adapter()
-states = adapter.batch_clip_to_states(clip_output, ts, scene_id)
-
-# DreamerV3
-adapter = DreamerV3Adapter()
-ws = adapter.rssm_to_world_state(h_t, z_t, position, ts, scene_id)
-
-# Generic numpy/torch
-adapter = GenericAdapter(expected_dim=512)
-ws = adapter.from_numpy(embedding, position, ts, scene_id)
-```
-
-These helpers convert model outputs you already have into `WorldState`
-objects; they do not load or run a model. The V-JEPA 2 helper maps tubelet
-grid indices to normalised coordinates, not calibrated 3D positions, so your
-application defines and validates that mapping.
-
-See [docs/WORLD_MODEL_INTEGRATION.md](docs/WORLD_MODEL_INTEGRATION.md) for
-integration guides.
-</details>
+The library runs in-process with no server. For persistence, scale, or a managed endpoint: Docker REST + Qdrant, the Python `LociClient` on Qdrant, LOCI Cloud on Cloudflare, and the async / world-model adapters. Commands and snippets: [`docs/PRODUCTION_SETUP.md`](docs/PRODUCTION_SETUP.md).
 
 ## Repository layout
 
@@ -874,14 +603,14 @@ demo/                      warehouse robot web demo
 demo_spatial/              room assistant + ESP32 host
 deploy/handheld/           Pi 5 + OAK-D Lite
 benchmarks/                retrieval and spatial-scale benchmarks
-docs/                      design notes, pendant protocol, cloud design
-examples/                  local, Qdrant, SDK quickstarts, spatial diff, Merkle sync, VLM gate
+docs/                      design notes, LOCUS, pendant, MCP, production setup, cloud design
+examples/                  local, Qdrant, SDK quickstarts, spatial diff, Merkle sync, VLM gate, Isaac Sim workshop
 ```
 
 ## FAQ
 
 **Isn't this just a vector database with a few payload filters?**
-You can build the first 20 % with payload filters, and we did. The rest is what the filters don't give you: a 4D Hilbert address on every record with geometric range queries that are checked exactly, a novelty score calibrated against what the memory has already seen, consolidation that turns old episodes into summaries instead of deleting them, and trajectory and causal links between observations. The [comparison table](#why-loci) is the honest version of this answer.
+You can build the first 20 % with payload filters, and I did. The rest is what the filters don't give you: a 4D Hilbert address on every record with geometric range queries that are checked exactly, a novelty score calibrated against what the memory has already seen, consolidation that turns old episodes into summaries instead of deleting them, and trajectory and causal links between observations. The [comparison table](#why-loci) is the honest version of this answer.
 
 **Does my camera stream go to the cloud?**
 Not unless you publish the host. The demos run on your laptop or Pi; frames stay on the LAN. The pendant's optional online mode publishes only the board's endpoints through a Cloudflare Tunnel, behind a device token, and the board falls back to its card and on-device recogniser when that link is gone.
@@ -903,9 +632,9 @@ Alpha. 2,000+ tests (`pytest tests/`: 2,403 passed, 40 skipped on this tree), CI
 LOCI is young, and the most useful contributions right now are **integrations with the tools physical-AI builders already use** and **eyes on the pendant and LOCUS**:
 
 - an **open-vocabulary detector** path (YOLO-World, OWLv2) so *"where are my keys"* works for objects COCO never heard of
-- a **ROS 2** node that turns odometry + camera embeddings into LOCI memories
+- a **ROS 2** node that turns odometry + camera embeddings into LOCI memories ([`examples/ros2_node/`](examples/ros2_node/))
 - a **LeRobot** dataset loader and policy-memory example ([`examples/lerobot_memory/`](examples/lerobot_memory/))
-- **NVIDIA Isaac Sim** and **Habitat** examples with real embeddings
+- **NVIDIA Isaac Sim** noisy-workshop benchmark with real DINOv2 embeddings ([`examples/isaac_sim_noisy_workshop/`](examples/isaac_sim_noisy_workshop/)); Habitat is still open
 - a **world-model memory benchmark** ([RFC-0001](docs/RFC-0001-memory-for-world-models.md) R3)
 - for the pendant: event-driven capture for cellular links, a wake word, battery measurements, an enclosure
 - for LOCUS: HS USB transport, scoped reflex latency, S3 on-device novelty/insert/reflex numbers, a robot-tested `ros_relay.py`
@@ -934,15 +663,19 @@ The [method of loci](https://en.wikipedia.org/wiki/Method_of_loci) is the 2,500-
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): system design
-- [docs/hilbert-merkle-sync.md](docs/hilbert-merkle-sync.md): bandwidth-minimal Hilbert-Range Merkle Sync for multi-robot and edge-to-Wherebase fleets
+- [docs/hilbert-merkle-sync.md](docs/hilbert-merkle-sync.md): bandwidth-minimal Hilbert-Range Merkle Sync for multi-robot and edge-to-cloud fleets
 - [docs/MEMORY_CONSOLIDATION.md](docs/MEMORY_CONSOLIDATION.md): two-tier spatial anchor memory, Ebbinghaus decay, and noisy-room benchmark
+- [docs/LOCUS.md](docs/LOCUS.md): LOCUS hardware co-processor, board numbers, flash steps
 - [firmware/locus-fw/README.md](firmware/locus-fw/README.md) and [firmware/locus-fw/RESULTS.md](firmware/locus-fw/RESULTS.md): LOCUS firmware, flash steps, on-device measurements
+- [docs/PENDANT.md](docs/PENDANT.md): the wearable pendant prototype
 - [docs/ESP32_THIN_CLIENT_DEMO.md](docs/ESP32_THIN_CLIENT_DEMO.md): the pendant thin client, protocol and measurements
 - [firmware/esp32-p4-client/README.md](firmware/esp32-p4-client/README.md): board facts, flashing, online mode, troubleshooting
 - [firmware/esp32-s3-client/README.md](firmware/esp32-s3-client/README.md) and [docs/MESHOLOGY_EVALUATION.md](docs/MESHOLOGY_EVALUATION.md): the ESP32-S3 client and how it compares with the P4
 - [cloud/workers/README.md](cloud/workers/README.md): LOCI Cloud quickstart
 - [docs/HANDHELD_DEMO_DESIGN.md](docs/HANDHELD_DEMO_DESIGN.md): the Pi 5 + OAK-D Lite handheld
+- [docs/CLOUD_MCP.md](docs/CLOUD_MCP.md): MCP setup for agents, including hosted remote MCP
 - [docs/MCP_SERVER.md](docs/MCP_SERVER.md): MCP server reference
+- [docs/PRODUCTION_SETUP.md](docs/PRODUCTION_SETUP.md): Docker, Qdrant, LOCI Cloud, async API
 - [docs/WORLD_MODEL_INTEGRATION.md](docs/WORLD_MODEL_INTEGRATION.md): world-model integration guides
 - [docs/vlm_wakeup.md](docs/vlm_wakeup.md): novelty-triggered VLM wakeup gate, demo results, and LOCUS firmware mapping
 - [docs/NOVELTY.md](docs/NOVELTY.md): novelty claims vs prior art

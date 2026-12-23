@@ -29,6 +29,7 @@ from typing import Any
 
 from loci.local_client import LocalLociClient
 from loci.retrieval.predict import PredictRetrieveResult
+from loci.retrieval.similarity import best_clamped_cosine
 from loci.schema import WorldState
 
 # Tuned from the in-repo 3D room evaluations (MuJoCo patrol, AI2-THOR
@@ -717,25 +718,8 @@ def _normalize_axis(value: float, lo: float, hi: float, axis: str) -> float:
     return mapped
 
 
-def _clamped_cosine(a: Sequence[float], b: Sequence[float]) -> float:
-    if len(a) != len(b) or not a:
-        return 0.0
-    dot = 0.0
-    na = 0.0
-    nb = 0.0
-    for x, y in zip(a, b, strict=True):
-        dot += float(x) * float(y)
-        na += float(x) * float(x)
-        nb += float(y) * float(y)
-    if na <= 0.0 or nb <= 0.0:
-        return 0.0
-    return max(0.0, min(1.0, dot / math.sqrt(na * nb)))
-
-
 def _best_cosine(vector: Sequence[float], matches: Sequence[WorldState]) -> float:
-    if not matches:
-        return 0.0
-    return max(_clamped_cosine(vector, state.vector) for state in matches)
+    return best_clamped_cosine(vector, [state.vector for state in matches])
 
 
 def _uniform_vector(dim: int) -> list[float]:

@@ -43,6 +43,18 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   QLoRA, Hugging Face Bucket / Xet sync) in the README and
   [`docs/fleet-world-model-demo.md`](docs/fleet-world-model-demo.md).
 
+### Changed
+- Novelty, re-ranking, the VLM wake-up gate and the MCP tools share one
+  vectorised cosine module, `loci/retrieval/similarity.py`, instead of four
+  pure-Python loops. The final similarity step is 2-3x faster for 5 or more
+  candidates, and `Loci.novelty` is 10-30% faster at the default `limit`
+  (up to about 2x at larger limits) with identical scores. `Loci.novelty` now
+  scores NaN or infinite embeddings as `0.0` similarity, as the other paths
+  already did, and very small but non-zero embeddings (around `1e-120`) no
+  longer raise `ZeroDivisionError`. Benchmark:
+  `benchmarks/cosine_novelty_benchmark.py`; details:
+  [`docs/NOVELTY_PERFORMANCE.md`](docs/NOVELTY_PERFORMANCE.md).
+
 ## [0.6.0] - 2026-12-21
 
 ### Added

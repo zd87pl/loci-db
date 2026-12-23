@@ -18,7 +18,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Literal, TypeGuard
 
 from loci.local_client import LocalLociClient
-from loci.retrieval.predict import PredictThenRetrieve, _clamped_cosine
+from loci.retrieval.predict import PredictThenRetrieve
+from loci.retrieval.similarity import best_clamped_cosine
 from loci.schema import WorldState
 
 logger = logging.getLogger(__name__)
@@ -603,10 +604,8 @@ class NoveltyVLMGate:
             predicted = (
                 result.predicted_vector if result.predicted_vector is not None else embedding
             )
-            best_score = max(
-                _clamped_cosine(predicted, ws.vector)
-                for ws in result.results
-                if ws.timestamp_ms == newest_t
+            best_score = best_clamped_cosine(
+                predicted, [ws.vector for ws in result.results if ws.timestamp_ms == newest_t]
             )
         else:
             best_score = 0.0

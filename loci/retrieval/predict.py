@@ -18,6 +18,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
+
+from loci.retrieval.similarity import best_clamped_cosine, cosine_many
 from loci.schema import ScoredWorldState
 
 if TYPE_CHECKING:
@@ -98,8 +101,8 @@ def rerank_prediction_candidates(
 
     combined.sort(key=lambda item: (item[0], item[1]), reverse=True)
     if predicted_vector is not None:
-        best_score = max(
-            _clamped_cosine(predicted_vector, candidate.state.vector) for candidate in candidates
+        best_score = best_clamped_cosine(
+            predicted_vector, [candidate.state.vector for candidate in candidates]
         )
     else:
         best_score = combined[0][0]
@@ -128,29 +131,6 @@ def _normalize_prediction_scores(scores: list[float]) -> list[float]:
 def _sigmoid(score: float) -> float:
     bounded = max(-60.0, min(60.0, score))
     return 1.0 / (1.0 + math.exp(-bounded))
-
-
-def _cosine(a: Any, b: Any) -> float:
-    """Cosine similarity; 0.0 for missing, empty, mismatched or zero-norm vectors."""
-    if a is None or b is None or len(a) != len(b) or len(a) == 0:
-        return 0.0
-    dot = 0.0
-    norm_a = 0.0
-    norm_b = 0.0
-    for x, y in zip(a, b, strict=True):
-        dot += x * y
-        norm_a += x * x
-        norm_b += y * y
-    if norm_a <= 0.0 or norm_b <= 0.0:
-        return 0.0
-    return dot / math.sqrt(norm_a * norm_b)
-
-
-def _clamped_cosine(a: Any, b: Any) -> float:
-    similarity = _cosine(a, b)
-    if not math.isfinite(similarity):
-        return 0.0
-    return max(0.0, min(1.0, similarity))
 
 
 def _validate_predicted_vector(predicted: Any, expected_len: int) -> None:
@@ -299,10 +279,11 @@ class PredictThenRetrieve:
             )
             # No backend scores here: score by actual cosine similarity to
             # the prediction, never by rank position.
-            raw_candidates = []
-            for ws in raw_results:
-                sim = _clamped_cosine(predicted_vector, ws.vector)
-                raw_candidates.append(ScoredWorldState(state=ws, score=sim, decayed_score=sim))
+            sims = np.clip(cosine_many(predicted_vector, [ws.vector for ws in raw_results]), 0, 1)
+            raw_candidates = [
+                ScoredWorldState(state=ws, score=float(sim), decayed_score=float(sim))
+                for ws, sim in zip(raw_results, sims, strict=True)
+            ]
         retrieval_latency_ms = (time.perf_counter() - t1) * 1000
 
         # Step 4: Combined ranking + absolute novelty

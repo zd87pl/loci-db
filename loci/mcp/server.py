@@ -52,6 +52,8 @@ from loci.client import LociClient, _point_vector
 from loci.local_client import LocalLociClient, _payload_to_state
 from loci.mcp.stdio import ToolSpec, run_stdio
 from loci.retrieval.predict import PredictRetrieveResult
+from loci.retrieval.similarity import best_clamped_cosine
+from loci.retrieval.similarity import clamped_cosine as _cosine
 from loci.schema import ScoredWorldState, WorldState
 from loci.temporal.sharding import epoch_id
 
@@ -420,18 +422,6 @@ def _bounds_around(x: float, y: float, z: float, radius: float) -> dict[str, flo
         "z_min": max(0.0, z - radius),
         "z_max": min(1.0, z + radius),
     }
-
-
-def _cosine(a: list[float], b: list[float]) -> float:
-    """Clamped-to-[0, 1] cosine similarity; 0.0 for empty/mismatched vectors."""
-    if not a or not b or len(a) != len(b):
-        return 0.0
-    dot = sum(p * q for p, q in zip(a, b, strict=True))
-    norm_a = math.sqrt(sum(p * p for p in a))
-    norm_b = math.sqrt(sum(q * q for q in b))
-    if norm_a <= 0.0 or norm_b <= 0.0:
-        return 0.0
-    return max(0.0, min(1.0, dot / (norm_a * norm_b)))
 
 
 def _state_dict(state: WorldState, score: float | None) -> dict[str, Any]:
@@ -825,7 +815,7 @@ def novelty(
             # honouring the optional position restriction (same 0.3 radius).
             bounds = _bounds_around(*position, 0.3) if position is not None else None
             nearest_states = client.query(vector=vector, spatial_bounds=bounds, limit=3)
-            best = max((_cosine(vector, s.vector) for s in nearest_states), default=0.0)
+            best = best_clamped_cosine(vector, [s.vector for s in nearest_states])
             novelty_score = 1.0 - best
         else:
             # Identity predictor: score the observation itself through the
@@ -840,7 +830,7 @@ def novelty(
             assert isinstance(result, PredictRetrieveResult)  # return_prediction=True
             nearest_states = result.results
             novelty_score = result.prediction_novelty
-            best = max((_cosine(vector, s.vector) for s in nearest_states), default=0.0)
+            best = best_clamped_cosine(vector, [s.vector for s in nearest_states])
 
         _record_query_latency((time.perf_counter() - started) * 1000.0)
         return {
@@ -1052,7 +1042,7 @@ def loci_novelty(
                 time_window_ms=window,
                 limit=3,
             )
-            best = max((_cosine(vec, s.vector) for s in nearest_states), default=0.0)
+            best = best_clamped_cosine(vec, [s.vector for s in nearest_states])
             novelty_score = 1.0 - best
         else:
             result = client.predict_and_retrieve(
@@ -1068,7 +1058,7 @@ def loci_novelty(
             assert isinstance(result, PredictRetrieveResult)  # return_prediction=True
             nearest_states = result.results
             novelty_score = result.prediction_novelty
-            best = max((_cosine(vec, s.vector) for s in nearest_states), default=0.0)
+            best = best_clamped_cosine(vec, [s.vector for s in nearest_states])
 
         _record_query_latency((time.perf_counter() - started) * 1000.0)
         return {

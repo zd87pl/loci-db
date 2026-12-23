@@ -10,6 +10,9 @@ reimplementation at 1k and 10k records. `benchmarks/bench_spatial_scale.py`
 (see [Spatial scale benchmark](#spatial-scale-benchmark)) times the public
 clients at 1k to 1M records and is the source of the numbers in the README and
 in [BENCHMARK_RESULTS.md](../BENCHMARK_RESULTS.md).
+`benchmarks/cosine_novelty_benchmark.py` is separate: it compares the
+novelty similarity helpers with their previous pure-Python versions (see
+[NOVELTY_PERFORMANCE.md](NOVELTY_PERFORMANCE.md)).
 
 ## Comparison Methods
 

@@ -16,6 +16,18 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the ignore once `pillow>=13.1.0` is published.
 
 ### Added
+- **Novelty-triggered Jev System-1 gate** (`loci.jev_wakeup`,
+  `NoveltyJevGate`): reuses the `NoveltyVLMGate` Hilbert novelty state
+  machine, then queries a Jev `/v1/systemone` endpoint with typed
+  `Choice` / `Noul` / `Score` / `Box` questions. Quiet passes never call
+  Jev. Triggered frames package prior spatial recall plus the current
+  observation and return calibrated probabilities with a hard
+  `act` / `ignore` / `escalate` route. Stdlib HTTP client; inject a
+  custom client or callable for TypeSafe SDK, local `JevAny` /
+  `SimpleJev`, or offline tests. Env: `TYPESAFE_API_KEY`,
+  `TYPESAFE_BASE_URL`, `TYPESAFE_DEFAULT_MODEL`. Demo:
+  [`examples/jev_gate_demo.py`](examples/jev_gate_demo.py). Docs:
+  [`docs/jev_wakeup.md`](docs/jev_wakeup.md).
 - **Closed-loop spatial memory self-grading** (`loci.self_grade`,
   `SpatialMemoryGrader`): robots grade their own spatial prior on repeat
   passes without offline labels. Telemetry tracks quiet-pass vs VLM

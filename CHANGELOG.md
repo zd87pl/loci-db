@@ -8,7 +8,25 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+- CI `pip-audit` temporarily ignores `CVE-2026-137940` /
+  `GHSA-rr9w-vmjp-9cg9` on Pillow `<=13.0.0`. The advisory is an
+  `ImageMath` divide/modulo SIGFPE; LOCI does not call `ImageMath`.
+  Pillow `13.1.0` is the patched release and is not on PyPI yet. Remove
+  the ignore once `pillow>=13.1.0` is published.
+
 ### Added
+- **Closed-loop spatial memory self-grading** (`loci.self_grade`,
+  `SpatialMemoryGrader`): robots grade their own spatial prior on repeat
+  passes without offline labels. Telemetry tracks quiet-pass vs VLM
+  wake-up ratios (global and per zone) and expectation-violation /
+  stale-retrieval events (`where("mug")` vs observed reality). Violations
+  recalibrate the novelty gate, decay confidence, and trigger a targeted
+  memory write plus `diff()`. A safety floor preserves confidence TTL /
+  decay and clamps the novelty gate so quiet passes cannot drive the
+  trigger to zero or permanently suppress novel hazards. SDK helpers:
+  `Loci.where(label)` and `Loci.diff(...)`. Docs:
+  [`docs/self_grade.md`](docs/self_grade.md).
 - Documented the multi-robot fleet world-model run (LOCI hippocampus, per-site
   QLoRA, Hugging Face Bucket / Xet sync) in the README and
   [`docs/fleet-world-model-demo.md`](docs/fleet-world-model-demo.md).

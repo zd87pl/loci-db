@@ -124,7 +124,16 @@ jobs:
         # Environment mode: audits every installed distribution (library + dev
         # deps). --skip-editable excludes the local loci-stdb
         # checkout itself, which has no published metadata to audit.
-        run: pip-audit --skip-editable
+        #
+        # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9: Pillow <=13.0.0 ImageMath
+        # INT32_MIN / -1 SIGFPE. The patched release is 13.1.0, which is not
+        # on PyPI yet (latest is 13.0.0). LOCI uses Pillow for RGB decode and
+        # JPEG fixtures only and never calls ImageMath. Drop these ignores
+        # once pillow>=13.1.0 is published.
+        run: >
+          pip-audit --skip-editable
+          --ignore-vuln CVE-2026-137940
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   # Regression net for the Docker quick start: build the root image from the
   # working tree and prove /insert and /query actually work against Qdrant.

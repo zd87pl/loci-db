@@ -8,6 +8,13 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+- CI `pip-audit` temporarily ignores `CVE-2026-137940` /
+  `GHSA-rr9w-vmjp-9cg9` on Pillow `<=13.0.0`. The advisory is an
+  `ImageMath` divide/modulo SIGFPE; LOCI does not call `ImageMath`.
+  Pillow `13.1.0` is the patched release and is not on PyPI yet. Remove
+  the ignore once `pillow>=13.1.0` is published.
+
 ### Added
 - **Closed-loop spatial memory self-grading** (`loci.self_grade`,
   `SpatialMemoryGrader`): robots grade their own spatial prior on repeat

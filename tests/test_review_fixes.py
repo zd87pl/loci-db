@@ -14,7 +14,7 @@ from loci._query_plan import box_fraction
 from loci.backends.memory import MemoryStore, _matches, _morton3, _morton_cover
 from loci.local_client import LocalLociClient, _conjoin_filter
 from loci.retrieval.novelty import NoveltyCalibrator
-from loci.retrieval.predict import _clamped_cosine
+from loci.retrieval.similarity import clamped_cosine as _clamped_cosine
 from loci.schema import WorldState
 from loci.spatial.filtering import exact_payload_match
 from loci.spatial.hilbert import HilbertIndex, SpatialBounds

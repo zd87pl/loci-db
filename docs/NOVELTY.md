@@ -79,3 +79,6 @@ real predictor, or validated novelty calibration. The
 [implementation readiness plan](IMPLEMENTATION_READINESS.md) lists the
 live-Qdrant benchmark protocol, the prediction evaluation, and the customer
 acceptance gates that have to pass before those stronger claims are made.
+
+For where novelty scoring spends its time and how the similarity step is
+computed, see [NOVELTY_PERFORMANCE.md](NOVELTY_PERFORMANCE.md).

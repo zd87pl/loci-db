@@ -12,6 +12,16 @@ from loci.sdk import (
     NoveltyResult,
     is_novel,
 )
+from loci.self_grade import (
+    Expectation,
+    ExpectationViolation,
+    PassDecision,
+    SelfGradeConfig,
+    SelfGradeReport,
+    SpatialMemoryGrader,
+    VerificationResult,
+    ZonePassStats,
+)
 from loci.spatial.adaptive import DensityStats
 from loci.spatial.hilbert import HilbertIndex, SpatialBounds
 from loci.sync import (
@@ -50,6 +60,8 @@ __all__ = [
     "DEFAULT_RADIUS",
     "DensityStats",
     "DiffSummary",
+    "Expectation",
+    "ExpectationViolation",
     "GateConfig",
     "GateDecision",
     "GateStats",
@@ -60,16 +72,22 @@ __all__ = [
     "LocalLociClient",
     "NoveltyResult",
     "NoveltyVLMGate",
+    "PassDecision",
     "PredictRetrieveResult",
     "PredictThenRetrieve",
     "QueryStats",
     "ROI",
     "ScoredWorldState",
+    "SelfGradeConfig",
+    "SelfGradeReport",
     "SpatialBounds",
     "SpatialDiffResult",
+    "SpatialMemoryGrader",
     "SyncDelta",
     "SyncStats",
+    "VerificationResult",
     "WorldState",
+    "ZonePassStats",
     "apply_delta",
     "is_novel",
     "sync_bidirectional",

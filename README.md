@@ -423,6 +423,7 @@ The other demos:
 | **60-second `Loci` SDK** | `observe` / `novelty` / `recall` in process, plus ROS 2, Isaac Lab, and LeRobot dry-run hooks. | `python examples/quickstart_60s.py` |
 | **Isaac Sim noisy workshop** ([`examples/isaac_sim_noisy_workshop/`](examples/isaac_sim_noisy_workshop/)) | 50 s Unitree G1 workshop with lighting noise, workers, and two object relocations. Checked-in summary: 40 / 16 / 2 VLM calls, 0 false wakeups, 2/2 relocations. | Inspect `benchmark_summary.json`, or run `run_noisy_workshop.py` with Isaac Sim 6.2 + CUDA |
 | **VLM wakeup gate** ([docs](docs/vlm_wakeup.md)) | Novelty-triggered gate over 1,000 simulated frames @ 1 fps: 99.7% fewer VLM calls (3/1000), 3/3 recall, 0 false wakeups. | `python examples/vlm_wakeup_demo.py` (or `--json`) |
+| **Self-grading spatial memory** ([docs](docs/self_grade.md)) | Repeat passes raise the quiet-pass ratio; a stale `where("mug")` retrieval is caught as an expectation violation and repairs memory. | `pytest tests/test_self_grade.py` |
 | **Hilbert-Range Merkle Sync** ([docs](docs/hilbert-merkle-sync.md)) | Two robots share 10,000 128-d states; 5 moved objects sync in 6 rounds. | `python examples/merkle_fleet_sync_demo.py` |
 | **4D spatial diff** | `client.diff(t1, t2)` prints git-diff-style cell changes for a moved mug, a region, and an in-place edit. | `python examples/spatial_diff_demo.py` (or `--json`) |
 | **Memory consolidation** ([docs](docs/MEMORY_CONSOLIDATION.md)) | Two-tier `AnchorMemory` with Ebbinghaus decay; transients stay buffered, persistent moves promote. | `python examples/memory_consolidation.py` |
@@ -700,6 +701,7 @@ The [method of loci](https://en.wikipedia.org/wiki/Method_of_loci) is the 2,500-
 - [docs/PRODUCTION_SETUP.md](docs/PRODUCTION_SETUP.md): Docker, Qdrant, LOCI Cloud, async API
 - [docs/WORLD_MODEL_INTEGRATION.md](docs/WORLD_MODEL_INTEGRATION.md): world-model integration guides
 - [docs/vlm_wakeup.md](docs/vlm_wakeup.md): novelty-triggered VLM wakeup gate, demo results, and LOCUS firmware mapping
+- [docs/self_grade.md](docs/self_grade.md): closed-loop spatial memory self-grading (quiet-pass ratio, expectation violations, safety floor)
 - [docs/NOVELTY.md](docs/NOVELTY.md): novelty claims vs prior art
 - [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md): benchmark replication guide
 - [docs/IMPLEMENTATION_READINESS.md](docs/IMPLEMENTATION_READINESS.md): pilot scope, evidence and delivery gates

@@ -9,6 +9,17 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Closed-loop spatial memory self-grading** (`loci.self_grade`,
+  `SpatialMemoryGrader`): robots grade their own spatial prior on repeat
+  passes without offline labels. Telemetry tracks quiet-pass vs VLM
+  wake-up ratios (global and per zone) and expectation-violation /
+  stale-retrieval events (`where("mug")` vs observed reality). Violations
+  recalibrate the novelty gate, decay confidence, and trigger a targeted
+  memory write plus `diff()`. A safety floor preserves confidence TTL /
+  decay and clamps the novelty gate so quiet passes cannot drive the
+  trigger to zero or permanently suppress novel hazards. SDK helpers:
+  `Loci.where(label)` and `Loci.diff(...)`. Docs:
+  [`docs/self_grade.md`](docs/self_grade.md).
 - Documented the multi-robot fleet world-model run (LOCI hippocampus, per-site
   QLoRA, Hugging Face Bucket / Xet sync) in the README and
   [`docs/fleet-world-model-demo.md`](docs/fleet-world-model-demo.md).

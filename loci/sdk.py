@@ -159,6 +159,7 @@ class Loci:
         self._vector_size = vector_size
         self._client = client
         self._encoder = encoder
+        self._label_index: dict[str, WorldState] = {}
 
         if encoder is not None and vector_size is None:
             inferred_dim = getattr(encoder, "dim", None)
@@ -229,7 +230,12 @@ class Loci:
             confidence=confidence,
             metadata=payload,
         )
-        return str(client.insert(state))
+        state_id = str(client.insert(state))
+        label = payload.get("label")
+        if isinstance(label, str) and label:
+            state.id = state_id
+            self._label_index[label] = state
+        return state_id
 
     def observe_image(
         self,
@@ -475,6 +481,60 @@ class Loci:
             hits.sort(key=lambda state: state.timestamp_ms, reverse=True)
 
         return hits[:limit]
+
+    def where(
+        self,
+        label: str,
+        *,
+        scene_id: str | None = None,
+        limit: int = DEFAULT_LIMIT,
+        scan_limit: int = 10_000,
+    ) -> list[WorldState]:
+        """Recall remembered states whose ``metadata["label"]`` equals *label*.
+
+        Results are newest-first. This is the SDK analogue of asking
+        ``where("mug")``: the top hit is the locus an agent would act on.
+        """
+        if not isinstance(label, str) or not label:
+            raise ValueError(f"label must be a non-empty string, got {label!r}")
+        if limit <= 0:
+            raise ValueError(f"limit must be positive, got {limit}")
+        if scan_limit <= 0:
+            raise ValueError(f"scan_limit must be positive, got {scan_limit}")
+
+        indexed = self._label_index.get(label)
+        hits: list[WorldState] = []
+        if indexed is not None and (scene_id is None or indexed.scene_id == scene_id):
+            hits.append(indexed)
+
+        scanned = self.recall(limit=scan_limit, scene_id=scene_id)
+        seen_ids = {state.id for state in hits if state.id}
+        for state in scanned:
+            if str(state.metadata.get("label", "")) != label:
+                continue
+            if state.id and state.id in seen_ids:
+                continue
+            hits.append(state)
+            if state.id:
+                seen_ids.add(state.id)
+        hits.sort(key=lambda state: state.timestamp_ms, reverse=True)
+        if hits:
+            self._label_index[label] = hits[0]
+        return hits[:limit]
+
+    def diff(
+        self,
+        t1: Any,
+        t2: Any,
+        threshold: float = 0.1,
+        **kwargs: Any,
+    ) -> Any:
+        """Compare two time windows via the underlying client's ``diff()``."""
+        client = self.client
+        diff = getattr(client, "diff", None)
+        if not callable(diff):
+            raise TypeError("underlying client does not support diff()")
+        return diff(t1, t2, threshold=threshold, **kwargs)
 
     def is_novel(self, score: float, threshold: float | None = None) -> bool:
         """Return whether *score* is novel under this instance's threshold."""

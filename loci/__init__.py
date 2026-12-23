@@ -39,6 +39,19 @@ from loci.temporal.diff import CellChange, CellSnapshot, DiffSummary, SpatialDif
 if TYPE_CHECKING:
     from loci.async_client import AsyncLociClient
     from loci.client import LociClient
+    from loci.jev_wakeup import (
+        Box,
+        Choice,
+        JevClient,
+        JevError,
+        JevGateDecision,
+        JevGateStats,
+        MockJevClient,
+        Noul,
+        NoveltyJevGate,
+        RoutingPolicy,
+        Score,
+    )
     from loci.vlm_wakeup import ROI, GateConfig, GateDecision, GateStats, NoveltyVLMGate
 
 _VLM_WAKEUP_EXPORTS = (
@@ -48,13 +61,28 @@ _VLM_WAKEUP_EXPORTS = (
     "GateStats",
     "NoveltyVLMGate",
 )
+_JEV_WAKEUP_EXPORTS = (
+    "Box",
+    "Choice",
+    "JevClient",
+    "JevError",
+    "JevGateDecision",
+    "JevGateStats",
+    "MockJevClient",
+    "Noul",
+    "NoveltyJevGate",
+    "RoutingPolicy",
+    "Score",
+)
 
 __all__ = [
     "AnchorMemory",
     "AnchorPolicy",
     "AsyncLociClient",
+    "Box",
     "CellChange",
     "CellSnapshot",
+    "Choice",
     "ConsolidationPolicy",
     "DEFAULT_NOVELTY_THRESHOLD",
     "DEFAULT_RADIUS",
@@ -67,9 +95,16 @@ __all__ = [
     "GateStats",
     "HilbertIndex",
     "HilbertMerkleTree",
+    "JevClient",
+    "JevError",
+    "JevGateDecision",
+    "JevGateStats",
     "Loci",
     "LociClient",
     "LocalLociClient",
+    "MockJevClient",
+    "Noul",
+    "NoveltyJevGate",
     "NoveltyResult",
     "NoveltyVLMGate",
     "PassDecision",
@@ -77,6 +112,8 @@ __all__ = [
     "PredictThenRetrieve",
     "QueryStats",
     "ROI",
+    "RoutingPolicy",
+    "Score",
     "ScoredWorldState",
     "SelfGradeConfig",
     "SelfGradeReport",
@@ -109,8 +146,20 @@ def __getattr__(name: str) -> Any:
         from loci import vlm_wakeup
 
         return getattr(vlm_wakeup, name)
+    if name in _JEV_WAKEUP_EXPORTS:
+        from loci import jev_wakeup
+
+        return getattr(jev_wakeup, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def __dir__() -> list[str]:
-    return sorted({*globals().keys(), "LociClient", "AsyncLociClient", *_VLM_WAKEUP_EXPORTS})
+    return sorted(
+        {
+            *globals().keys(),
+            "LociClient",
+            "AsyncLociClient",
+            *_VLM_WAKEUP_EXPORTS,
+            *_JEV_WAKEUP_EXPORTS,
+        }
+    )

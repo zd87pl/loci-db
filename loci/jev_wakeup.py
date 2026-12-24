@@ -27,6 +27,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, TypeAlias, TypeGuard
 
+from loci.fleet_memory import FaultSignature, FleetLookup, FleetMemory, signature_from_deltas
 from loci.schema import WorldState
 from loci.vlm_wakeup import (
     ROI,
@@ -1187,6 +1188,9 @@ class JevGateDecision:
     prior: tuple[dict[str, Any], ...] = ()
     spatial_diff: dict[str, Any] | None = None
     error: Exception | None = None
+    fleet_memory_hit: bool = False
+    fleet_memory_reason: str | None = None
+    fleet_lookup: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable summary."""
@@ -1209,6 +1213,9 @@ class JevGateDecision:
             "prior": list(self.prior),
             "spatial_diff": self.spatial_diff,
             "error": None if self.error is None else str(self.error),
+            "fleet_memory_hit": self.fleet_memory_hit,
+            "fleet_memory_reason": self.fleet_memory_reason,
+            "fleet_lookup": self.fleet_lookup,
         }
 
 
@@ -1223,6 +1230,8 @@ class JevGateStats:
     routes_ignore: int = 0
     routes_escalate: int = 0
     jev_errors: int = 0
+    fleet_hits: int = 0
+    fleet_bypasses: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable summary."""
@@ -1234,6 +1243,8 @@ class JevGateStats:
             "routes_ignore": self.routes_ignore,
             "routes_escalate": self.routes_escalate,
             "jev_errors": self.jev_errors,
+            "fleet_hits": self.fleet_hits,
+            "fleet_bypasses": self.fleet_bypasses,
         }
 
 
@@ -1253,6 +1264,9 @@ class NoveltyJevGate:
         include_diff: Attach a compact ``SpatialDiffResult`` summary on wakeup.
         include_box: Add default ``Box`` questions when an image is present.
         mock: If true and ``jev_client`` is omitted, use :class:`MockJevClient`.
+        fleet_memory: Optional :class:`~loci.fleet_memory.FleetMemory`. On wakeup,
+            a clean spatial-delta match reuses the stored route without calling
+            Jev. An unexplained secondary delta bypasses reuse and wakes Jev.
         **config_overrides: Forwarded to :class:`NoveltyVLMGate`.
     """
 
@@ -1273,6 +1287,7 @@ class NoveltyJevGate:
         include_box: bool = False,
         mock: bool = False,
         error_policy: Literal["raise", "escalate"] = "raise",
+        fleet_memory: FleetMemory | None = None,
         **config_overrides: Any,
     ) -> None:
         if error_policy not in {"raise", "escalate"}:
@@ -1284,6 +1299,7 @@ class NoveltyJevGate:
         self._include_diff = include_diff
         self._include_box = include_box
         self._error_policy = error_policy
+        self._fleet_memory = fleet_memory
         self._model = model or os.environ.get("TYPESAFE_DEFAULT_MODEL") or DEFAULT_TYPESAFE_MODEL
         if jev_client is not None:
             self._jev = jev_client
@@ -1341,6 +1357,8 @@ class NoveltyJevGate:
         observation: Any = None,
         image: Any = None,
         questions: Mapping[str, QuestionLike] | None = None,
+        spatial_deltas: Sequence[Any] | None = None,
+        source: str | None = None,
     ) -> JevGateDecision:
         """Score novelty and, on wakeup, query Jev and return a routing decision."""
         t0 = time.perf_counter()
@@ -1375,6 +1393,47 @@ class NoveltyJevGate:
         asked = dict(questions) if questions is not None else dict(self._questions)
         if self._include_box and image_bytes is not None:
             asked = {**default_questions(include_box=True), **asked}
+
+        signature = self._fault_signature(
+            spatial_deltas=spatial_deltas,
+            observation=observation,
+            metadata=metadata,
+            embedding=embedding,
+            source=source,
+        )
+        fleet_lookup = self._lookup_fleet(signature)
+        if fleet_lookup is not None and fleet_lookup.reuse and fleet_lookup.route is not None:
+            self._stats.fleet_hits += 1
+            if fleet_lookup.route == "act":
+                self._stats.routes_act += 1
+            elif fleet_lookup.route == "ignore":
+                self._stats.routes_ignore += 1
+            else:
+                self._stats.routes_escalate += 1
+            latency_ms = (time.perf_counter() - t0) * 1000.0
+            return JevGateDecision(
+                triggered=True,
+                jev_called=False,
+                route=fleet_lookup.route,
+                reason="fleet_memory",
+                novelty_score=gate_decision.novelty_score,
+                latency_ms=latency_ms,
+                novelty_latency_ms=novelty_latency_ms,
+                jev_latency_ms=0.0,
+                xyz=gate_decision.xyz,
+                t=gate_decision.t,
+                frame_index=gate_decision.frame_index,
+                cell=gate_decision.cell,
+                roi=gate_decision.roi,
+                gate_decision=gate_decision,
+                routing=None,
+                prior=tuple(_world_state_summary(item) for item in prior_states),
+                fleet_memory_hit=True,
+                fleet_memory_reason=fleet_lookup.reason,
+                fleet_lookup=fleet_lookup.to_dict(),
+            )
+        if fleet_lookup is not None and fleet_lookup.reason == "compound_anomaly":
+            self._stats.fleet_bypasses += 1
 
         spatial_diff = self._maybe_diff(prior_states, gate_decision.t)
         state = self._package_state(
@@ -1437,6 +1496,19 @@ class NoveltyJevGate:
         else:
             self._stats.routes_escalate += 1
 
+        if (
+            error is None
+            and self._fleet_memory is not None
+            and signature is not None
+            and signature.deltas
+        ):
+            self._fleet_memory.remember(
+                signature,
+                routing.route,
+                source=signature.source,
+                t=gate_decision.t,
+            )
+
         latency_ms = (time.perf_counter() - t0) * 1000.0
         return JevGateDecision(
             triggered=True,
@@ -1460,7 +1532,53 @@ class NoveltyJevGate:
             prior=tuple(_world_state_summary(item) for item in prior_states),
             spatial_diff=spatial_diff,
             error=error,
+            fleet_memory_hit=False,
+            fleet_memory_reason=None if fleet_lookup is None else fleet_lookup.reason,
+            fleet_lookup=None if fleet_lookup is None else fleet_lookup.to_dict(),
         )
+
+    def _fault_signature(
+        self,
+        *,
+        spatial_deltas: Sequence[Any] | None,
+        observation: Any,
+        metadata: dict[str, Any] | None,
+        embedding: Any,
+        source: str | None,
+    ) -> FaultSignature | None:
+        raw = spatial_deltas
+        if raw is None and isinstance(observation, Mapping):
+            maybe = observation.get("spatial_deltas")
+            if maybe is not None:
+                raw = maybe
+        if raw is None and metadata is not None:
+            maybe = metadata.get("spatial_deltas")
+            if maybe is not None:
+                raw = maybe
+        if raw is None:
+            return None
+        vector: Sequence[float] | None
+        try:
+            vector = [float(v) for v in embedding]
+        except (TypeError, ValueError):
+            vector = None
+        resolved_source = source
+        if resolved_source is None and metadata is not None and metadata.get("source") is not None:
+            resolved_source = str(metadata["source"])
+        if (
+            resolved_source is None
+            and isinstance(observation, Mapping)
+            and observation.get("source") is not None
+        ):
+            resolved_source = str(observation["source"])
+        return signature_from_deltas(raw, source=resolved_source, embedding=vector)
+
+    def _lookup_fleet(self, signature: FaultSignature | None) -> FleetLookup | None:
+        if self._fleet_memory is None:
+            return None
+        if signature is None:
+            return self._fleet_memory.lookup(FaultSignature(deltas=()))
+        return self._fleet_memory.lookup(signature)
 
     def _recall_prior(self, xyz: Any, t: Any, embedding: Any) -> list[WorldState]:
         client = self._gate.client

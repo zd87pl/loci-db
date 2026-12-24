@@ -16,6 +16,14 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the ignore once `pillow>=13.1.0` is published.
 
 ### Added
+- **Fleet-memory decision reuse with a compound-anomaly guardrail**
+  (`loci.fleet_memory`, `FleetMemory`): a later fault may reuse a stored
+  `act` / `ignore` / `escalate` decision without calling the VLM / Jev
+  model, but only when every current spatial delta is explained by the
+  stored signature. An unexplained secondary delta (a leak beside a
+  slipped crate) returns `compound_anomaly` and wakes the model.
+  `NoveltyJevGate` accepts `fleet_memory=` and `spatial_deltas=` on
+  `observe()`. Docs: [`docs/fleet_memory.md`](docs/fleet_memory.md).
 - **Novelty-triggered Jev System-1 gate** (`loci.jev_wakeup`,
   `NoveltyJevGate`): reuses the `NoveltyVLMGate` Hilbert novelty state
   machine, then queries a Jev `/v1/systemone` endpoint with typed

@@ -11,9 +11,15 @@ passes through the same space without offline labels:
    agent queries memory (``where("mug")``), acts on the returned locus,
    and finds the object missing or moved, that mismatch is recorded as
    an automatic negative signal.
+3. **Forced-probe silent-miss rate (coverage).** Safety probes
+   (``safety_probe``, ``ttl_expired``, ``confidence_floor``,
+   ``novelty_floor``) inspect a scene the gate kept quiet. Each probe is
+   scored against the stored prior so a silent move or change is caught
+   even when nobody called ``where()``.
 
-Expectation violations feed back into novelty-gate calibration and
-confidence decay, and they trigger a targeted memory write plus
+Expectation violations and forced-probe misses feed back into
+novelty-gate calibration and confidence decay, and they trigger a
+targeted memory write plus
 :meth:`~loci.local_client.LocalLociClient.diff` so the stale prior is
 repaired. A safety floor keeps confidence TTL / decay active and clamps
 the novelty gate so repeated quiet passes can never drive the trigger
@@ -27,6 +33,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
+from loci.retrieval.similarity import clamped_cosine
 from loci.schema import WorldState
 from loci.sdk import Loci
 from loci.temporal.decay import decay_score, lambda_from_half_life
@@ -47,6 +54,10 @@ DEFAULT_QUIET_RAISE_STEP = 0.005
 DEFAULT_VIOLATION_DROP_STEP = 0.05
 DEFAULT_CONFIRM_BOOST = 0.15
 DEFAULT_VIOLATION_PENALTY = 0.45
+
+_FORCED_PROBE_REASONS = frozenset(
+    {"safety_probe", "ttl_expired", "confidence_floor", "novelty_floor"}
+)
 
 
 def _as_xyz(xyz: XYZ) -> tuple[float, float, float]:
@@ -168,6 +179,9 @@ class ZonePassStats:
     consecutive_quiet: int = 0
     confidence: float = 1.0
     confidence_ms: int | None = None
+    forced_probes: int = 0
+    probe_misses: int = 0
+    probe_cleans: int = 0
 
     @property
     def quiet_pass_ratio(self) -> float:
@@ -185,6 +199,13 @@ class ZonePassStats:
             return 0.0
         return self.wakeups / graded
 
+    @property
+    def probe_miss_rate(self) -> float:
+        """Silent misses caught divided by forced probes run."""
+        if self.forced_probes == 0:
+            return 0.0
+        return self.probe_misses / self.forced_probes
+
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable summary of this zone."""
         return {
@@ -194,6 +215,10 @@ class ZonePassStats:
             "wakeups": self.wakeups,
             "warmup_passes": self.warmup_passes,
             "safety_wakeups": self.safety_wakeups,
+            "forced_probes": self.forced_probes,
+            "probe_misses": self.probe_misses,
+            "probe_cleans": self.probe_cleans,
+            "probe_miss_rate": self.probe_miss_rate,
             "quiet_pass_ratio": self.quiet_pass_ratio,
             "wakeup_ratio": self.wakeup_ratio,
             "consecutive_quiet": self.consecutive_quiet,
@@ -251,6 +276,70 @@ class ExpectationViolation:
 
 
 @dataclass(frozen=True)
+class ProbeMiss:
+    """A forced probe found a silent change the quiet gate had missed."""
+
+    query: str | None
+    expected_xyz: tuple[float, float, float] | None
+    observed_xyz: tuple[float, float, float] | None
+    expected_state: str | None
+    observed_state: str | None
+    expected_present: bool
+    observed_present: bool
+    distance: float | None
+    timestamp_ms: int
+    reason: str
+    probe_reason: str
+    zone: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-serializable record of this probe miss."""
+        return {
+            "query": self.query,
+            "expected_xyz": None if self.expected_xyz is None else list(self.expected_xyz),
+            "observed_xyz": None if self.observed_xyz is None else list(self.observed_xyz),
+            "expected_state": self.expected_state,
+            "observed_state": self.observed_state,
+            "expected_present": self.expected_present,
+            "observed_present": self.observed_present,
+            "distance": self.distance,
+            "timestamp_ms": self.timestamp_ms,
+            "reason": self.reason,
+            "probe_reason": self.probe_reason,
+            "zone": self.zone,
+        }
+
+
+@dataclass(frozen=True)
+class ProbeResult:
+    """Outcome of scoring one forced safety probe against the stored prior."""
+
+    clean: bool
+    miss: ProbeMiss | None
+    updated_state_id: str | None
+    diff: SpatialDiffResult | None
+    trigger_threshold: float
+    confidence: float
+    probe_reason: str
+    zone: str
+    query: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-serializable summary of this probe score."""
+        return {
+            "clean": self.clean,
+            "miss": None if self.miss is None else self.miss.to_dict(),
+            "updated_state_id": self.updated_state_id,
+            "diff": None if self.diff is None else self.diff.to_dict(),
+            "trigger_threshold": self.trigger_threshold,
+            "confidence": self.confidence,
+            "probe_reason": self.probe_reason,
+            "zone": self.zone,
+            "query": self.query,
+        }
+
+
+@dataclass(frozen=True)
 class PassDecision:
     """Result of one graded observation pass through a zone."""
 
@@ -265,6 +354,7 @@ class PassDecision:
     trigger_threshold: float
     gate_decision: Any = None
     callback_result: Any = None
+    probe: ProbeResult | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable summary of this pass."""
@@ -279,6 +369,7 @@ class PassDecision:
             "forced_by_safety": self.forced_by_safety,
             "trigger_threshold": self.trigger_threshold,
             "callback_result": self.callback_result,
+            "probe": None if self.probe is None else self.probe.to_dict(),
         }
 
 
@@ -318,6 +409,7 @@ class SelfGradeReport:
     min_novelty_floor: float
     max_trigger_threshold: float
     memory_ttl_ms: int
+    probe_misses: tuple[ProbeMiss, ...] = ()
 
     @property
     def quiet_pass_ratio(self) -> float:
@@ -331,12 +423,25 @@ class SelfGradeReport:
             return 0.0
         return len(self.violations) / self.retrievals
 
+    @property
+    def forced_probes(self) -> int:
+        """Forced safety probes scored globally."""
+        return self.global_stats.forced_probes
+
+    @property
+    def probe_miss_rate(self) -> float:
+        """Silent misses caught divided by forced probes run."""
+        return self.global_stats.probe_miss_rate
+
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable telemetry snapshot."""
         return {
             "quiet_pass_ratio": self.quiet_pass_ratio,
             "wakeup_ratio": self.global_stats.wakeup_ratio,
             "expectation_violation_rate": self.expectation_violation_rate,
+            "forced_probes": self.forced_probes,
+            "probe_misses": [item.to_dict() for item in self.probe_misses],
+            "probe_miss_rate": self.probe_miss_rate,
             "retrievals": self.retrievals,
             "confirmations": self.confirmations,
             "violations": [item.to_dict() for item in self.violations],
@@ -357,6 +462,22 @@ class _TrustRecord:
     xyz: tuple[float, float, float] | None = None
     state: str | None = None
     hit: WorldState | None = None
+
+
+@dataclass
+class _PendingProbe:
+    """Snapshot of a forced probe waiting to be scored or re-scored."""
+
+    zone: str
+    timestamp_ms: int
+    probe_reason: str
+    xyz: tuple[float, float, float]
+    embedding: tuple[float, ...]
+    query: str | None
+    prior: WorldState | None
+    metadata: dict[str, Any]
+    scene_id: str | None
+    result: ProbeResult | None = None
 
 
 class SpatialMemoryGrader:
@@ -402,6 +523,9 @@ class SpatialMemoryGrader:
         self._confirmations = 0
         self._retrievals = 0
         self._label_index: dict[str, WorldState] = {}
+        self._zone_latest: dict[str, WorldState] = {}
+        self._probe_misses: list[ProbeMiss] = []
+        self._last_forced_probe: _PendingProbe | None = None
         if self._gate is not None:
             self._apply_gate_threshold(self._trigger_threshold)
 
@@ -440,6 +564,7 @@ class SpatialMemoryGrader:
             min_novelty_floor=self.config.min_novelty_floor,
             max_trigger_threshold=self.config.max_trigger_threshold,
             memory_ttl_ms=self.config.memory_ttl_ms,
+            probe_misses=tuple(self._probe_misses),
         )
 
     def decayed_confidence(self, key: str, now_ms: int) -> float:
@@ -468,6 +593,9 @@ class SpatialMemoryGrader:
         metadata: dict[str, Any] | None = None,
         scene_id: str | None = None,
         remember: bool = True,
+        observed_xyz: XYZ | None = None,
+        observed_present: bool = True,
+        observed_state: str | None = None,
     ) -> PassDecision:
         """Grade one observation pass and optionally write it into memory.
 
@@ -477,6 +605,11 @@ class SpatialMemoryGrader:
         Safety-floor rules can still force a wake-up when the prior is
         past TTL, confidence has decayed below trust, or the zone has
         gone too many quiet passes without a probe.
+
+        Forced probes are scored against the stored prior. Pass
+        *observed_xyz* / *observed_present* / *observed_state* when the
+        probe inspection found a different locus than this pass pose, or
+        call :meth:`score_probe` after the VLM reports what it saw.
         """
         if not isinstance(t, int) or isinstance(t, bool) or t < 0:
             raise ValueError(f"t must be a non-negative int, got {t!r}")
@@ -485,6 +618,8 @@ class SpatialMemoryGrader:
         payload = dict(metadata) if metadata is not None else {}
         payload.setdefault("zone", zone_id)
         label = payload.get("label")
+        query = label if isinstance(label, str) and label else None
+        prior = self._snapshot_prior(zone_id, query, scene_id=scene_id)
 
         self._apply_gate_threshold(self._effective_threshold(zone_id, t))
         novelty_score, gate_decision, gate_triggered, gate_reason = self._score_pass(
@@ -549,12 +684,55 @@ class SpatialMemoryGrader:
             if isinstance(label, str) and label:
                 self._label_index[label] = stored
                 self._touch_trust(label, t, pose, payload.get("state"), stored)
+            self._zone_latest[zone_id] = stored
             self._observe_anchors(stored)
 
         self._record_pass(stats, t, quiet=quiet, woke=woke, warmup=warmup, forced=forced)
         self._record_pass(self._global, t, quiet=quiet, woke=woke, warmup=warmup, forced=forced)
 
-        if quiet:
+        probe_result = None
+        if forced:
+            inspection = self._inspection_from_callback(callback_result)
+            probe_xyz = observed_xyz
+            probe_present = observed_present
+            probe_state = observed_state
+            probe_query = query
+            if inspection is not None:
+                if probe_xyz is None:
+                    probe_xyz = inspection.get("xyz")
+                if "present" in inspection:
+                    probe_present = bool(inspection["present"])
+                if probe_state is None and inspection.get("state") is not None:
+                    probe_state = str(inspection["state"])
+                if probe_query is None and inspection.get("query"):
+                    probe_query = str(inspection["query"])
+            self._last_forced_probe = _PendingProbe(
+                zone=zone_id,
+                timestamp_ms=t,
+                probe_reason=reason,
+                xyz=pose,
+                embedding=tuple(float(v) for v in embedding),
+                query=probe_query,
+                prior=prior,
+                metadata=payload,
+                scene_id=scene_id,
+            )
+            pass_state = payload.get("state")
+            probe_result = self.score_probe(
+                probe_query,
+                observed_xyz=pose if probe_xyz is None else probe_xyz,
+                observed_present=probe_present,
+                observed_state=(
+                    probe_state
+                    if probe_state is not None
+                    else (None if pass_state is None else str(pass_state))
+                ),
+                t=t,
+                embedding=embedding,
+                zone=zone_id,
+                metadata=payload,
+            )
+        elif quiet:
             self._calibrate_after_quiet()
         elif woke and not forced:
             # A genuine novelty wake-up means the prior missed a change;
@@ -573,6 +751,7 @@ class SpatialMemoryGrader:
             trigger_threshold=self._trigger_threshold,
             gate_decision=gate_decision,
             callback_result=callback_result,
+            probe=probe_result,
         )
 
     def where(
@@ -735,6 +914,176 @@ class SpatialMemoryGrader:
             confidence=self.decayed_confidence(query, t),
         )
 
+    def score_probe(
+        self,
+        query: str | None = None,
+        *,
+        observed_xyz: XYZ | None = None,
+        observed_present: bool = True,
+        observed_state: str | None = None,
+        t: int,
+        embedding: Embedding | None = None,
+        zone: str | None = None,
+        decision: PassDecision | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> ProbeResult:
+        """Score a forced probe against observed reality and close the loop.
+
+        Unlike :meth:`verify`, this path does not require a prior
+        :meth:`where` retrieval. A silent move or change lowers the
+        novelty gate toward the safety floor, penalises zone confidence,
+        writes the observed reality back into memory, and runs a targeted
+        ``diff()``. A clean probe restores zone confidence without raising
+        the trigger threshold.
+        """
+        if not isinstance(t, int) or isinstance(t, bool) or t < 0:
+            raise ValueError(f"t must be a non-negative int, got {t!r}")
+        pending = self._last_forced_probe
+        if decision is not None:
+            if not decision.forced_by_safety:
+                raise ValueError("score_probe requires a forced safety-probe decision")
+            if pending is None or pending.timestamp_ms != decision.timestamp_ms:
+                raise ValueError("no matching forced probe is waiting to be scored")
+        if pending is None:
+            raise ValueError("no forced probe is waiting to be scored")
+        if pending.probe_reason not in _FORCED_PROBE_REASONS:
+            raise ValueError(f"unsupported probe reason {pending.probe_reason!r}")
+
+        zone_id = zone if zone is not None else pending.zone
+        label = query if query else pending.query
+        prior = pending.prior
+        if prior is None:
+            prior = self._snapshot_prior(zone_id, label, scene_id=pending.scene_id)
+
+        observed_pose = None if observed_xyz is None else _as_xyz(observed_xyz)
+        if observed_pose is None and observed_present:
+            observed_pose = pending.xyz
+        observed_state_value = observed_state
+        if observed_state_value is None and metadata is not None and "state" in metadata:
+            observed_state_value = str(metadata["state"])
+
+        previous = pending.result
+        miss_reason, distance, expectation = self._probe_mismatch(
+            prior=prior,
+            query=label,
+            observed_present=observed_present,
+            observed_pose=observed_pose,
+            observed_state=observed_state_value,
+            embedding=embedding if embedding is not None else pending.embedding,
+            pass_xyz=pending.xyz,
+        )
+
+        if previous is not None and previous.clean and miss_reason is None:
+            return previous
+        if previous is not None and not previous.clean:
+            return previous
+
+        if miss_reason is None:
+            if previous is None:
+                self._record_probe_outcome(zone_id, clean=True)
+            self._boost_zone(zone_id, t)
+            if label:
+                self._boost_trust(label, t)
+            result = ProbeResult(
+                clean=True,
+                miss=None,
+                updated_state_id=None,
+                diff=None,
+                trigger_threshold=self._trigger_threshold,
+                confidence=self.decayed_confidence(zone_id, t),
+                probe_reason=pending.probe_reason,
+                zone=zone_id,
+                query=label,
+            )
+            pending.result = result
+            return result
+
+        miss = ProbeMiss(
+            query=label,
+            expected_xyz=None if expectation is None else expectation.expected_xyz,
+            observed_xyz=observed_pose,
+            expected_state=None if expectation is None else expectation.expected_state,
+            observed_state=observed_state_value,
+            expected_present=True if expectation is None else expectation.expected_present,
+            observed_present=observed_present,
+            distance=distance,
+            timestamp_ms=t,
+            reason=miss_reason,
+            probe_reason=pending.probe_reason,
+            zone=zone_id,
+        )
+        self._probe_misses.append(miss)
+        if previous is not None and previous.clean:
+            self._record_probe_outcome(zone_id, clean=False, upgrade_from_clean=True)
+            self._undo_clean_probe_boost(zone_id, label, t)
+        elif previous is None:
+            self._record_probe_outcome(zone_id, clean=False)
+        if label:
+            self._penalise_trust(label, t)
+        self._penalise_zone(zone_id, t)
+        self._calibrate_after_violation()
+
+        updated_id = None
+        if self.config.auto_update_memory:
+            repair_query = label or (zone_id if prior is not None else None)
+            if repair_query is not None:
+                updated_id = self._repair_memory(
+                    query=repair_query,
+                    expectation=expectation
+                    if expectation is not None
+                    else Expectation(
+                        query=repair_query,
+                        expected_xyz=None
+                        if prior is None
+                        else (float(prior.x), float(prior.y), float(prior.z)),
+                        expected_state=None,
+                        expected_present=prior is not None,
+                        timestamp_ms=t if prior is None else prior.timestamp_ms,
+                        state_id=None if prior is None else prior.id or None,
+                        confidence=0.0 if prior is None else prior.confidence,
+                        hit=prior,
+                    ),
+                    observed_pose=observed_pose,
+                    observed_present=observed_present,
+                    observed_state=observed_state_value,
+                    t=t,
+                    embedding=embedding if embedding is not None else pending.embedding,
+                    zone=zone_id,
+                    metadata=metadata,
+                    repair_source="probe",
+                )
+
+        diff_result = None
+        if self.config.auto_diff:
+            diff_expectation = expectation
+            if diff_expectation is None and prior is not None:
+                diff_expectation = Expectation(
+                    query=label or zone_id,
+                    expected_xyz=(float(prior.x), float(prior.y), float(prior.z)),
+                    expected_state=None,
+                    expected_present=True,
+                    timestamp_ms=prior.timestamp_ms,
+                    state_id=prior.id or None,
+                    confidence=prior.confidence,
+                    hit=prior,
+                )
+            if diff_expectation is not None:
+                diff_result = self._targeted_diff(diff_expectation, t, zone_id)
+
+        result = ProbeResult(
+            clean=False,
+            miss=miss,
+            updated_state_id=updated_id,
+            diff=diff_result,
+            trigger_threshold=self._trigger_threshold,
+            confidence=self.decayed_confidence(zone_id, t),
+            probe_reason=pending.probe_reason,
+            zone=zone_id,
+            query=label,
+        )
+        pending.result = result
+        return result
+
     # ------------------------------------------------------------------
     # Internals
     # ------------------------------------------------------------------
@@ -850,6 +1199,7 @@ class SpatialMemoryGrader:
             stats.last_wakeup_ms = t
             if forced:
                 stats.safety_wakeups += 1
+                stats.forced_probes += 1
 
     def _calibrate_after_quiet(self) -> None:
         raised = self._trigger_threshold + self.config.quiet_raise_step
@@ -988,10 +1338,12 @@ class SpatialMemoryGrader:
         embedding: Embedding | None,
         zone: str | None,
         metadata: dict[str, Any] | None,
+        repair_source: str = "violation",
     ) -> str | None:
         payload = dict(metadata) if metadata is not None else {}
         payload["label"] = query
-        payload["repaired_from_violation"] = True
+        payload["repaired_from_violation"] = repair_source == "violation"
+        payload["repaired_from_probe"] = repair_source == "probe"
         if zone is not None:
             payload["zone"] = zone
         if observed_state is not None:
@@ -1032,6 +1384,9 @@ class SpatialMemoryGrader:
             self._touch_trust(query, t, pose, observed_state, stored)
         else:
             self._label_index.pop(query, None)
+        zone_key = payload.get("zone")
+        if isinstance(zone_key, str) and zone_key:
+            self._zone_latest[zone_key] = stored
         self._observe_anchors(stored)
         return state_id
 
@@ -1079,6 +1434,115 @@ class SpatialMemoryGrader:
         if callable(observe):
             observe(state)
 
+    def _snapshot_prior(
+        self,
+        zone: str,
+        query: str | None,
+        *,
+        scene_id: str | None,
+    ) -> WorldState | None:
+        if query:
+            hit = self._lookup_label(query, scene_id=scene_id)
+            if hit is not None:
+                return hit
+        return self._zone_latest.get(zone)
+
+    def _inspection_from_callback(self, result: Any) -> dict[str, Any] | None:
+        if not isinstance(result, dict):
+            return None
+        payload: dict[str, Any] = {}
+        xyz = result.get("observed_xyz", result.get("xyz"))
+        if xyz is not None:
+            payload["xyz"] = xyz
+        if "observed_present" in result:
+            payload["present"] = bool(result["observed_present"])
+        elif "present" in result:
+            payload["present"] = bool(result["present"])
+        state = result.get("observed_state", result.get("state"))
+        if state is not None:
+            payload["state"] = state
+        query = result.get("query", result.get("label"))
+        if query:
+            payload["query"] = str(query)
+        return payload or None
+
+    def _record_probe_outcome(
+        self,
+        zone: str,
+        *,
+        clean: bool,
+        upgrade_from_clean: bool = False,
+    ) -> None:
+        for stats in (self.zone_stats(zone), self._global):
+            if upgrade_from_clean:
+                stats.probe_cleans = max(0, stats.probe_cleans - 1)
+                stats.probe_misses += 1
+            elif clean:
+                stats.probe_cleans += 1
+            else:
+                stats.probe_misses += 1
+
+    def _undo_clean_probe_boost(self, zone: str, label: str | None, t: int) -> None:
+        stats = self.zone_stats(zone)
+        stats.confidence = max(
+            0.0,
+            self._decay_value(stats.confidence, stats.confidence_ms, t) - self.config.confirm_boost,
+        )
+        stats.confidence_ms = t
+        if label:
+            record = self._trust.setdefault(label, _TrustRecord())
+            record.confidence = max(
+                0.0,
+                self._decay_value(record.confidence, record.confidence_ms, t)
+                - self.config.confirm_boost,
+            )
+            record.confidence_ms = t
+
+    def _probe_mismatch(
+        self,
+        *,
+        prior: WorldState | None,
+        query: str | None,
+        observed_present: bool,
+        observed_pose: tuple[float, float, float] | None,
+        observed_state: str | None,
+        embedding: Embedding | Sequence[float] | None,
+        pass_xyz: tuple[float, float, float],
+    ) -> tuple[str | None, float | None, Expectation | None]:
+        if prior is None:
+            return None, None, None
+        expected_state = prior.metadata.get("state")
+        expected_present = bool(prior.metadata.get("present", True))
+        expected_xyz = (float(prior.x), float(prior.y), float(prior.z))
+        expectation = Expectation(
+            query=query or str(prior.metadata.get("label") or prior.metadata.get("zone") or ""),
+            expected_xyz=expected_xyz,
+            expected_state=None if expected_state is None else str(expected_state),
+            expected_present=expected_present,
+            timestamp_ms=prior.timestamp_ms,
+            state_id=prior.id or None,
+            confidence=prior.confidence,
+            hit=prior,
+        )
+        distance = None
+        if observed_pose is not None:
+            distance = _distance(expected_xyz, observed_pose)
+        reason = self._mismatch_reason(
+            expectation,
+            observed_present=observed_present,
+            observed_pose=observed_pose,
+            observed_state=observed_state,
+            distance=distance,
+        )
+        if reason is not None:
+            return reason, distance, expectation
+        if embedding is not None and prior.vector:
+            similarity = clamped_cosine(embedding, prior.vector)
+            if (1.0 - similarity) > self.config.diff_threshold:
+                scene_distance = _distance(expected_xyz, pass_xyz)
+                return "scene_changed", scene_distance, expectation
+        return None, distance, expectation
+
 
 __all__ = [
     "DEFAULT_BASE_TRIGGER_THRESHOLD",
@@ -1087,6 +1551,8 @@ __all__ = [
     "Expectation",
     "ExpectationViolation",
     "PassDecision",
+    "ProbeMiss",
+    "ProbeResult",
     "SelfGradeConfig",
     "SelfGradeReport",
     "SpatialMemoryGrader",

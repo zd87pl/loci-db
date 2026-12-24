@@ -39,6 +39,13 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   trigger to zero or permanently suppress novel hazards. SDK helpers:
   `Loci.where(label)` and `Loci.diff(...)`. Docs:
   [`docs/self_grade.md`](docs/self_grade.md).
+- **Forced-probe silent-miss scoring** (`SpatialMemoryGrader.score_probe`):
+  `safety_probe`, `ttl_expired`, `confidence_floor`, and `novelty_floor`
+  wake-ups are scored against the stored prior. Telemetry tracks probes
+  run, silent misses caught, and probe-miss rate globally and per zone.
+  A probe miss lowers `trigger_threshold` toward the safety floor,
+  penalises zone confidence, and repairs memory even when no `where()`
+  query was made.
 - Documented the multi-robot fleet world-model run (LOCI hippocampus, per-site
   QLoRA, Hugging Face Bucket / Xet sync) in the README and
   [`docs/fleet-world-model-demo.md`](docs/fleet-world-model-demo.md).

@@ -7,6 +7,7 @@ import pytest
 from loci import (
     Loci,
     NoveltyVLMGate,
+    PassDecision,
     SelfGradeConfig,
     SpatialMemoryGrader,
 )
@@ -72,6 +73,8 @@ class TestPublicExports:
         assert loci.SelfGradeConfig is SelfGradeConfig
         assert "SpatialMemoryGrader" in loci.__all__
         assert "ExpectationViolation" in loci.__all__
+        assert "ProbeMiss" in loci.__all__
+        assert "ProbeResult" in loci.__all__
 
 
 class TestConfigSafetyFloor:
@@ -379,6 +382,382 @@ class TestReportShape:
         payload = grader.report().to_dict()
         assert "quiet_pass_ratio" in payload
         assert "expectation_violation_rate" in payload
+        assert "forced_probes" in payload
+        assert "probe_miss_rate" in payload
         assert payload["min_novelty_floor"] > 0.0
         assert payload["max_trigger_threshold"] < 1.0
         assert KITCHEN in payload["zones"]
+
+
+def _quiet_until_probe(
+    grader: SpatialMemoryGrader,
+    *,
+    xyz=DESK,
+    embedding=None,
+    zone: str = KITCHEN,
+    metadata=None,
+    start_step: int = 1,
+    quiet_passes: int = 3,
+    dt: int = 100,
+) -> tuple[int, PassDecision]:
+    vector = _basis(0) if embedding is None else embedding
+    last_t = T0
+    for step in range(start_step, start_step + quiet_passes):
+        last_t = T0 + step * dt
+        decision = grader.observe_pass(
+            xyz,
+            last_t,
+            vector,
+            zone=zone,
+            metadata=metadata,
+        )
+        assert decision.quiet is True
+    probe_t = last_t + dt
+    probe = grader.observe_pass(
+        xyz,
+        probe_t,
+        vector,
+        zone=zone,
+        metadata=metadata,
+    )
+    return probe_t, probe
+
+
+class TestForcedProbeScoring:
+    def test_clean_safety_probe_records_stats_without_miss(self) -> None:
+        config = SelfGradeConfig(
+            max_quiet_passes=3,
+            memory_ttl_ms=10_000_000,
+            quiet_raise_step=0.0,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(
+            DESK, T0, _basis(0), zone=KITCHEN, metadata={"label": "mug", "state": "upright"}
+        )
+        threshold_before = grader.trigger_threshold
+        probe_t, probe = _quiet_until_probe(
+            grader,
+            metadata={"label": "mug", "state": "upright"},
+        )
+        assert probe.forced_by_safety is True
+        assert probe.reason == "safety_probe"
+        assert probe.probe is not None
+        assert probe.probe.clean is True
+        assert probe.probe.miss is None
+        report = grader.report()
+        assert report.forced_probes == 1
+        assert report.probe_miss_rate == pytest.approx(0.0)
+        assert report.zones[KITCHEN].forced_probes == 1
+        assert report.zones[KITCHEN].probe_cleans == 1
+        assert report.zones[KITCHEN].probe_misses == 0
+        assert report.zones[KITCHEN].probe_miss_rate == pytest.approx(0.0)
+        assert grader.trigger_threshold == pytest.approx(threshold_before)
+        assert grader.where("mug", t=probe_t).expected_xyz == pytest.approx(DESK)
+
+    def test_safety_probe_catches_silent_move_without_where(self) -> None:
+        config = SelfGradeConfig(
+            max_quiet_passes=3,
+            memory_ttl_ms=10_000_000,
+            quiet_raise_step=0.01,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(
+            DESK, T0, _basis(0), zone=KITCHEN, metadata={"label": "mug", "state": "upright"}
+        )
+        for step in range(1, 4):
+            quiet = grader.observe_pass(
+                DESK,
+                T0 + step * 100,
+                _basis(0),
+                zone=KITCHEN,
+                metadata={"label": "mug", "state": "upright"},
+            )
+            assert quiet.quiet is True
+        threshold_before = grader.trigger_threshold
+        confidence_before = grader.zone_stats(KITCHEN).confidence
+        probe = grader.observe_pass(
+            DESK,
+            T0 + 400,
+            _basis(0),
+            zone=KITCHEN,
+            metadata={"label": "mug", "state": "upright"},
+            observed_xyz=SHELF,
+            observed_present=True,
+            observed_state="upright",
+        )
+        assert probe.forced_by_safety is True
+        assert probe.reason == "safety_probe"
+        assert probe.probe is not None
+        assert probe.probe.clean is False
+        assert probe.probe.miss is not None
+        assert probe.probe.miss.reason == "moved"
+        assert probe.probe.miss.probe_reason == "safety_probe"
+        assert probe.probe.miss.expected_xyz == pytest.approx(DESK)
+        assert probe.probe.miss.observed_xyz == pytest.approx(SHELF)
+        assert probe.probe.updated_state_id
+        assert probe.probe.diff is not None
+        assert grader.trigger_threshold < threshold_before
+        assert grader.trigger_threshold >= config.min_novelty_floor
+        report = grader.report()
+        assert report.forced_probes == 1
+        assert report.probe_miss_rate == pytest.approx(1.0)
+        assert report.zones[KITCHEN].probe_misses == 1
+        assert report.retrievals == 0
+        assert report.expectation_violation_rate == pytest.approx(0.0)
+        assert grader.zone_stats(KITCHEN).confidence < confidence_before
+        repaired = grader.where("mug", t=T0 + 400)
+        assert repaired.expected_xyz == pytest.approx(SHELF)
+
+    def test_score_probe_upgrades_clean_auto_score_after_inspection(self) -> None:
+        config = SelfGradeConfig(
+            max_quiet_passes=3,
+            memory_ttl_ms=10_000_000,
+            quiet_raise_step=0.0,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(
+            DESK, T0, _basis(0), zone=KITCHEN, metadata={"label": "mug", "state": "upright"}
+        )
+        probe_t, probe = _quiet_until_probe(
+            grader,
+            metadata={"label": "mug", "state": "upright"},
+        )
+        assert probe.probe is not None
+        assert probe.probe.clean is True
+        threshold_before = grader.trigger_threshold
+        result = grader.score_probe(
+            "mug",
+            observed_xyz=SHELF,
+            observed_present=True,
+            observed_state="upright",
+            t=probe_t,
+            embedding=_basis(0),
+            zone=KITCHEN,
+            decision=probe,
+        )
+        assert result.clean is False
+        assert result.miss is not None
+        assert result.miss.reason == "moved"
+        assert grader.trigger_threshold < threshold_before
+        report = grader.report()
+        assert report.forced_probes == 1
+        assert report.zones[KITCHEN].probe_cleans == 0
+        assert report.zones[KITCHEN].probe_misses == 1
+        assert grader.where("mug", t=probe_t).expected_xyz == pytest.approx(SHELF)
+
+    def test_ttl_probe_catches_silent_missing_object(self) -> None:
+        config = SelfGradeConfig(
+            memory_ttl_ms=5_000,
+            max_quiet_passes=100,
+            confidence_half_life_ms=3_600_000.0,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(
+            DESK, T0, _basis(0), zone=KITCHEN, metadata={"label": "mug", "state": "upright"}
+        )
+        quiet = grader.observe_pass(
+            DESK,
+            T0 + 1_000,
+            _basis(0),
+            zone=KITCHEN,
+            metadata={"label": "mug", "state": "upright"},
+        )
+        assert quiet.quiet is True
+        threshold_before = grader.trigger_threshold
+        expired = grader.observe_pass(
+            DESK,
+            T0 + 1_000 + 5_000,
+            _basis(0),
+            zone=KITCHEN,
+            metadata={"label": "mug", "state": "upright"},
+            observed_present=False,
+        )
+        assert expired.forced_by_safety is True
+        assert expired.reason == "ttl_expired"
+        assert expired.probe is not None
+        assert expired.probe.miss is not None
+        assert expired.probe.miss.reason == "missing"
+        assert expired.probe.miss.probe_reason == "ttl_expired"
+        assert grader.trigger_threshold < threshold_before
+        assert grader.report().probe_miss_rate == pytest.approx(1.0)
+        assert grader.memory.where("mug")[0].metadata.get("present") is False
+
+    def test_confidence_floor_probe_catches_state_change(self) -> None:
+        config = SelfGradeConfig(
+            confidence_half_life_ms=1_000.0,
+            memory_ttl_ms=60_000,
+            min_trust=0.4,
+            max_quiet_passes=100,
+            quiet_raise_step=0.0,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(
+            DESK, T0, _basis(0), zone=KITCHEN, metadata={"label": "mug", "state": "upright"}
+        )
+        stale = grader.observe_pass(
+            DESK,
+            T0 + 2_000,
+            _basis(0),
+            zone=KITCHEN,
+            metadata={"label": "mug", "state": "upright"},
+            observed_xyz=DESK,
+            observed_state="broken",
+        )
+        assert stale.forced_by_safety is True
+        assert stale.reason == "confidence_floor"
+        assert stale.probe is not None
+        assert stale.probe.miss is not None
+        assert stale.probe.miss.reason == "state_changed"
+        assert stale.probe.miss.observed_state == "broken"
+        repaired = grader.where("mug", t=T0 + 2_000)
+        assert repaired.expected_state == "broken"
+
+    def test_probe_miss_cannot_drop_threshold_below_floor(self) -> None:
+        config = SelfGradeConfig(
+            min_novelty_floor=0.10,
+            base_trigger_threshold=0.12,
+            max_trigger_threshold=0.40,
+            violation_drop_step=0.20,
+            max_quiet_passes=2,
+            memory_ttl_ms=10_000_000,
+            quiet_raise_step=0.0,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(DESK, T0, _basis(0), zone=KITCHEN, metadata={"label": "mug"})
+        for step in range(1, 3):
+            decision = grader.observe_pass(
+                DESK, T0 + step * 100, _basis(0), zone=KITCHEN, metadata={"label": "mug"}
+            )
+            assert decision.quiet is True
+        probe = grader.observe_pass(
+            DESK,
+            T0 + 300,
+            _basis(0),
+            zone=KITCHEN,
+            metadata={"label": "mug"},
+            observed_xyz=SHELF,
+        )
+        assert probe.probe is not None
+        assert probe.probe.miss is not None
+        assert grader.trigger_threshold == pytest.approx(config.min_novelty_floor)
+        assert grader.trigger_threshold > 0.0
+        if grader.gate is not None:
+            assert grader.gate.config.trigger_threshold >= config.min_novelty_floor
+
+    def test_probe_stats_are_tracked_per_zone(self) -> None:
+        config = SelfGradeConfig(
+            max_quiet_passes=2,
+            memory_ttl_ms=10_000_000,
+            quiet_raise_step=0.0,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(DESK, T0, _basis(0), zone=KITCHEN, metadata={"label": "mug"})
+        grader.observe_pass(SHELF, T0, _basis(1), zone="pantry", metadata={"label": "box"})
+        for step in range(1, 3):
+            assert grader.observe_pass(
+                DESK, T0 + step * 100, _basis(0), zone=KITCHEN, metadata={"label": "mug"}
+            ).quiet
+            assert grader.observe_pass(
+                SHELF, T0 + step * 100, _basis(1), zone="pantry", metadata={"label": "box"}
+            ).quiet
+        kitchen = grader.observe_pass(
+            DESK,
+            T0 + 300,
+            _basis(0),
+            zone=KITCHEN,
+            metadata={"label": "mug"},
+            observed_xyz=SHELF,
+        )
+        pantry = grader.observe_pass(
+            SHELF,
+            T0 + 300,
+            _basis(1),
+            zone="pantry",
+            metadata={"label": "box"},
+        )
+        assert kitchen.probe is not None and kitchen.probe.clean is False
+        assert pantry.probe is not None and pantry.probe.clean is True
+        report = grader.report()
+        assert report.forced_probes == 2
+        assert report.probe_miss_rate == pytest.approx(0.5)
+        assert report.zones[KITCHEN].probe_misses == 1
+        assert report.zones[KITCHEN].probe_miss_rate == pytest.approx(1.0)
+        assert report.zones["pantry"].probe_misses == 0
+        assert report.zones["pantry"].probe_cleans == 1
+        assert report.zones["pantry"].probe_miss_rate == pytest.approx(0.0)
+
+    def test_callback_inspection_scores_silent_move(self) -> None:
+        def inspect(*_args):
+            return {"label": "mug", "xyz": SHELF, "present": True, "state": "upright"}
+
+        config = SelfGradeConfig(
+            max_quiet_passes=3,
+            memory_ttl_ms=10_000_000,
+            quiet_raise_step=0.0,
+        )
+        grader = _grader(config=config, on_novelty=inspect)
+        grader.observe_pass(
+            DESK,
+            T0,
+            _basis(0),
+            zone=KITCHEN,
+            frame="seed",
+            metadata={"label": "mug", "state": "upright"},
+        )
+        for step in range(1, 4):
+            quiet = grader.observe_pass(
+                DESK,
+                T0 + step * 100,
+                _basis(0),
+                zone=KITCHEN,
+                frame=f"q{step}",
+                metadata={"label": "mug", "state": "upright"},
+            )
+            assert quiet.quiet is True
+        probe = grader.observe_pass(
+            DESK,
+            T0 + 400,
+            _basis(0),
+            zone=KITCHEN,
+            frame="probe",
+            metadata={"label": "mug", "state": "upright"},
+        )
+        assert probe.forced_by_safety is True
+        assert probe.probe is not None
+        assert probe.probe.miss is not None
+        assert probe.probe.miss.reason == "moved"
+        assert grader.where("mug", t=T0 + 400).expected_xyz == pytest.approx(SHELF)
+
+    def test_clean_ttl_probe_does_not_count_as_miss(self) -> None:
+        config = SelfGradeConfig(
+            memory_ttl_ms=5_000,
+            max_quiet_passes=100,
+            confidence_half_life_ms=3_600_000.0,
+            quiet_raise_step=0.0,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(
+            DESK, T0, _basis(0), zone=KITCHEN, metadata={"label": "mug", "state": "upright"}
+        )
+        quiet = grader.observe_pass(
+            DESK,
+            T0 + 1_000,
+            _basis(0),
+            zone=KITCHEN,
+            metadata={"label": "mug", "state": "upright"},
+        )
+        assert quiet.quiet is True
+        threshold_before = grader.trigger_threshold
+        expired = grader.observe_pass(
+            DESK,
+            T0 + 6_000,
+            _basis(0),
+            zone=KITCHEN,
+            metadata={"label": "mug", "state": "upright"},
+        )
+        assert expired.reason == "ttl_expired"
+        assert expired.probe is not None
+        assert expired.probe.clean is True
+        assert grader.trigger_threshold == pytest.approx(threshold_before)
+        assert grader.report().zones[KITCHEN].probe_cleans == 1
+        assert grader.report().probe_miss_rate == pytest.approx(0.0)

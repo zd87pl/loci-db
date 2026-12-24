@@ -41,6 +41,15 @@ from loci.temporal.diff import CellChange, CellSnapshot, DiffSummary, SpatialDif
 if TYPE_CHECKING:
     from loci.async_client import AsyncLociClient
     from loci.client import LociClient
+    from loci.fleet_memory import (
+        FaultSignature,
+        FleetLookup,
+        FleetMemory,
+        FleetMemoryConfig,
+        FleetMemoryStats,
+        SpatialDelta,
+        StoredDecision,
+    )
     from loci.jev_wakeup import (
         Box,
         Choice,
@@ -76,6 +85,15 @@ _JEV_WAKEUP_EXPORTS = (
     "RoutingPolicy",
     "Score",
 )
+_FLEET_MEMORY_EXPORTS = (
+    "FaultSignature",
+    "FleetLookup",
+    "FleetMemory",
+    "FleetMemoryConfig",
+    "FleetMemoryStats",
+    "SpatialDelta",
+    "StoredDecision",
+)
 
 __all__ = [
     "AnchorMemory",
@@ -92,6 +110,11 @@ __all__ = [
     "DiffSummary",
     "Expectation",
     "ExpectationViolation",
+    "FaultSignature",
+    "FleetLookup",
+    "FleetMemory",
+    "FleetMemoryConfig",
+    "FleetMemoryStats",
     "GateConfig",
     "GateDecision",
     "GateStats",
@@ -122,6 +145,8 @@ __all__ = [
     "SelfGradeConfig",
     "SelfGradeReport",
     "SpatialBounds",
+    "SpatialDelta",
+    "StoredDecision",
     "SpatialDiffResult",
     "SpatialMemoryGrader",
     "SyncDelta",
@@ -154,6 +179,10 @@ def __getattr__(name: str) -> Any:
         from loci import jev_wakeup
 
         return getattr(jev_wakeup, name)
+    if name in _FLEET_MEMORY_EXPORTS:
+        from loci import fleet_memory
+
+        return getattr(fleet_memory, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
@@ -165,5 +194,6 @@ def __dir__() -> list[str]:
             "AsyncLociClient",
             *_VLM_WAKEUP_EXPORTS,
             *_JEV_WAKEUP_EXPORTS,
+            *_FLEET_MEMORY_EXPORTS,
         }
     )

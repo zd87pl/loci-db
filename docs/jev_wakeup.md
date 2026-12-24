@@ -97,6 +97,8 @@ Response JSON: `{"model": "...", "answers": {"<name>": {...}}}`.
 
 Quiet novelty passes return `route="quiet"` so callers can tell “never asked Jev” from “Jev said ignore”.
 
+When `NoveltyJevGate` is constructed with a [`FleetMemory`](fleet_memory.md), a wakeup first looks up the current spatial-delta signature. A clean match reuses the stored route with `jev_called=False`. An unexplained secondary delta (compound anomaly) bypasses reuse and still calls Jev.
+
 ## Custom clients
 
 ```python

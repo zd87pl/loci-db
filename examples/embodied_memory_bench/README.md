@@ -1,5 +1,9 @@
 # EmbodiedMemory-Bench × LOCI v2
 
+<p align="center">
+  <img src="../../docs/assets/loci_v2_emem_benchmark.png" alt="LOCI v2 on EmbodiedMemory-Bench: held-out success, token cost, family breakdown, and architecture" width="100%">
+</p>
+
 Structured embodied-memory index and evaluation harness for [EmbodiedMemory-Bench](https://huggingface.co/datasets/lzLiang/EmbodiedMemoryBench).
 
 LOCI v2 tracks object state, owner habits, and interaction failures from observation-time history, then builds either a full or compact memory block for a VLM planner. `ProbeGuard` blocks repeated failed interactions and navigation loops using only probe-time feedback.

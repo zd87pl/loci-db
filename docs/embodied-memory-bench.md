@@ -3,7 +3,7 @@
 This note records a held-out EmbodiedMemory-Bench evaluation of LOCI v2, a structured embodied-memory index that tracks object state, owner habits, interaction failures, and probe-time loops. The evaluation harness lives in [`examples/embodied_memory_bench/`](../examples/embodied_memory_bench/).
 
 <p align="center">
-  <img src="images/embodied_memory_bench_results.png" alt="LOCI v2 EmbodiedMemory-Bench results: compact 81/188 (43.1%) vs full_context 43/188 (22.9%), with a 52.7% prompt-token reduction, family breakdown, and 60-episode dev ablation" width="100%">
+  <img src="assets/loci_v2_emem_benchmark.png" alt="LOCI v2 on EmbodiedMemory-Bench: 43.1% compact success, 52.7% fewer prompt tokens, 30.9 ms retrieval, family breakdown, and the three-step index-to-prompt architecture" width="100%">
 </p>
 
 ## Headline result
@@ -56,6 +56,10 @@ The index is built only from observation-time history: RGB-derived notes, pose, 
 | Owner habit | 13/47 (27.7%) | 15/47 (31.9%) | 31/47 (66.0%) | 32/47 (68.1%) |
 
 The main gains are in **owner habit** and **dynamic tracking**. **Interaction remains near zero across all arms.** Compact vs `full_context` is significant on owner habit (p = 6.60e-5) and dynamic (p = 0.0063); passive is not significant at n = 47 (p = 0.092).
+
+<p align="center">
+  <img src="images/embodied_memory_bench_results.png" alt="LOCI v2 EmbodiedMemory-Bench charts: held-out success and token cost, family breakdown, and 60-episode dev ablation" width="100%">
+</p>
 
 ## Dev ablation
 

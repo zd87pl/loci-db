@@ -11,6 +11,7 @@ from loci import (
     SelfGradeConfig,
     SpatialMemoryGrader,
 )
+from loci.jev_wakeup import MockJevClient, NoveltyJevGate
 from loci.local_client import LocalLociClient
 from loci.temporal.anchors import AnchorMemory, AnchorPolicy
 
@@ -761,3 +762,380 @@ class TestForcedProbeScoring:
         assert grader.trigger_threshold == pytest.approx(threshold_before)
         assert grader.report().zones[KITCHEN].probe_cleans == 1
         assert grader.report().probe_miss_rate == pytest.approx(0.0)
+
+
+KITCHEN_COUNTER = "kitchen_counter"
+BOOKSHELF = "bookshelf"
+COUNTER = DESK
+BOOKS = SHELF
+
+
+def _mix(primary: int, secondary: int, primary_weight: float = 0.78) -> list[float]:
+    vector = [0.0] * DIM
+    vector[primary] = primary_weight
+    vector[secondary] = (1.0 - primary_weight**2) ** 0.5
+    return vector
+
+
+def _gate_threshold(grader: SpatialMemoryGrader) -> float:
+    gate = grader.gate
+    inner = getattr(gate, "novelty_gate", gate)
+    return float(inner.config.trigger_threshold)
+
+
+class TestPerZoneTriggerThreshold:
+    def test_unseen_zone_falls_back_to_base_threshold(self) -> None:
+        grader = _grader(with_gate=False)
+        assert grader.zone_trigger_threshold("hallway") == pytest.approx(
+            grader.config.base_trigger_threshold
+        )
+        assert grader.zone_trigger_threshold() == pytest.approx(grader.trigger_threshold)
+        grader.observe_pass(COUNTER, T0, _basis(0), zone=KITCHEN_COUNTER)
+        assert grader.zone_trigger_threshold(BOOKSHELF) == pytest.approx(
+            grader.config.base_trigger_threshold
+        )
+        assert BOOKSHELF not in grader.report().zone_thresholds
+
+    def test_callers_without_zone_keep_global_threshold(self) -> None:
+        grader = _grader(with_gate=False)
+        first = grader.observe_pass(COUNTER, T0, _basis(0), metadata={"label": "mug"})
+        quiet = grader.observe_pass(COUNTER, T0 + 1_000, _basis(0), metadata={"label": "mug"})
+        assert first.zone == grader.memory.scene_id
+        assert quiet.quiet is True
+        assert grader.trigger_threshold == pytest.approx(
+            grader.zone_trigger_threshold(grader.memory.scene_id)
+        )
+        assert quiet.trigger_threshold == pytest.approx(grader.trigger_threshold)
+        threshold_before = grader.trigger_threshold
+        grader.where("mug", t=T0 + 2_000)
+        result = grader.verify(
+            "mug",
+            observed_xyz=BOOKS,
+            observed_present=True,
+            t=T0 + 3_000,
+            embedding=_basis(0),
+        )
+        assert result.violation is not None
+        assert grader.trigger_threshold < threshold_before
+        assert result.trigger_threshold == pytest.approx(
+            grader.zone_trigger_threshold(grader.memory.scene_id)
+        )
+
+    def test_kitchen_counter_misses_do_not_bleed_into_bookshelf(self) -> None:
+        config = SelfGradeConfig(
+            max_quiet_passes=3,
+            memory_ttl_ms=10_000_000,
+            quiet_raise_step=0.01,
+            violation_drop_step=0.05,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(COUNTER, T0, _basis(0), zone=KITCHEN_COUNTER, metadata={"label": "mug"})
+        grader.observe_pass(BOOKS, T0, _basis(1), zone=BOOKSHELF, metadata={"label": "book"})
+        for step in range(1, 4):
+            assert grader.observe_pass(
+                COUNTER,
+                T0 + step * 100,
+                _basis(0),
+                zone=KITCHEN_COUNTER,
+                metadata={"label": "mug"},
+            ).quiet
+            assert grader.observe_pass(
+                BOOKS,
+                T0 + step * 100,
+                _basis(1),
+                zone=BOOKSHELF,
+                metadata={"label": "book"},
+            ).quiet
+
+        kitchen_before = grader.zone_trigger_threshold(KITCHEN_COUNTER)
+        bookshelf_before = grader.zone_trigger_threshold(BOOKSHELF)
+        assert kitchen_before == pytest.approx(bookshelf_before)
+        assert kitchen_before > config.base_trigger_threshold
+
+        kitchen_probe = grader.observe_pass(
+            COUNTER,
+            T0 + 400,
+            _basis(0),
+            zone=KITCHEN_COUNTER,
+            metadata={"label": "mug"},
+            observed_xyz=(0.50, 0.20, 0.45),
+        )
+        bookshelf_probe = grader.observe_pass(
+            BOOKS,
+            T0 + 400,
+            _basis(1),
+            zone=BOOKSHELF,
+            metadata={"label": "book"},
+        )
+        assert kitchen_probe.probe is not None and kitchen_probe.probe.miss is not None
+        assert bookshelf_probe.probe is not None and bookshelf_probe.probe.clean is True
+
+        kitchen_after = grader.zone_trigger_threshold(KITCHEN_COUNTER)
+        bookshelf_after = grader.zone_trigger_threshold(BOOKSHELF)
+        assert kitchen_after < kitchen_before
+        assert kitchen_after >= config.min_novelty_floor
+        assert bookshelf_after == pytest.approx(bookshelf_before)
+        assert kitchen_probe.trigger_threshold == pytest.approx(kitchen_after)
+        assert bookshelf_probe.trigger_threshold == pytest.approx(bookshelf_after)
+
+        report = grader.report()
+        assert report.zone_thresholds[KITCHEN_COUNTER] == pytest.approx(kitchen_after)
+        assert report.zone_thresholds[BOOKSHELF] == pytest.approx(bookshelf_after)
+        assert report.zones[KITCHEN_COUNTER].trigger_threshold == pytest.approx(kitchen_after)
+        assert report.zones[BOOKSHELF].trigger_threshold == pytest.approx(bookshelf_after)
+        payload = report.to_dict()
+        assert payload["zone_thresholds"][KITCHEN_COUNTER] == pytest.approx(kitchen_after)
+        assert payload["zones"][BOOKSHELF]["trigger_threshold"] == pytest.approx(bookshelf_after)
+
+        quiet_books = grader.observe_pass(
+            BOOKS,
+            T0 + 500,
+            _basis(1),
+            zone=BOOKSHELF,
+            metadata={"label": "book"},
+        )
+        assert quiet_books.quiet is True
+        assert grader.zone_trigger_threshold(BOOKSHELF) == pytest.approx(
+            bookshelf_after + config.quiet_raise_step
+        )
+        assert grader.zone_trigger_threshold(KITCHEN_COUNTER) == pytest.approx(kitchen_after)
+
+    def test_quiet_passes_raise_only_the_visited_zone(self) -> None:
+        config = SelfGradeConfig(
+            quiet_raise_step=0.02,
+            max_quiet_passes=100,
+            memory_ttl_ms=10_000_000,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(COUNTER, T0, _basis(0), zone=KITCHEN_COUNTER)
+        grader.observe_pass(BOOKS, T0, _basis(1), zone=BOOKSHELF)
+        kitchen_seed = grader.zone_trigger_threshold(KITCHEN_COUNTER)
+        bookshelf_seed = grader.zone_trigger_threshold(BOOKSHELF)
+        for step in range(1, 4):
+            decision = grader.observe_pass(
+                COUNTER, T0 + step * 100, _basis(0), zone=KITCHEN_COUNTER
+            )
+            assert decision.quiet is True
+        assert grader.zone_trigger_threshold(KITCHEN_COUNTER) == pytest.approx(
+            kitchen_seed + 3 * config.quiet_raise_step
+        )
+        assert grader.zone_trigger_threshold(BOOKSHELF) == pytest.approx(bookshelf_seed)
+
+    def test_zone_thresholds_clamp_independently(self) -> None:
+        config = SelfGradeConfig(
+            min_novelty_floor=0.10,
+            base_trigger_threshold=0.25,
+            max_trigger_threshold=0.30,
+            quiet_raise_step=0.05,
+            violation_drop_step=0.20,
+            max_quiet_passes=100,
+            memory_ttl_ms=10_000_000,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(COUNTER, T0, _basis(0), zone=KITCHEN_COUNTER)
+        grader.observe_pass(BOOKS, T0, _basis(1), zone=BOOKSHELF)
+        for step in range(1, 6):
+            grader.observe_pass(BOOKS, T0 + step * 100, _basis(1), zone=BOOKSHELF)
+        assert grader.zone_trigger_threshold(BOOKSHELF) == pytest.approx(
+            config.max_trigger_threshold
+        )
+        assert grader.zone_trigger_threshold(KITCHEN_COUNTER) == pytest.approx(
+            config.base_trigger_threshold
+        )
+
+        grader.observe_pass(
+            COUNTER,
+            T0 + 50,
+            _basis(0),
+            zone=KITCHEN_COUNTER,
+            metadata={"label": "mug"},
+        )
+        grader.where("mug", t=T0 + 60)
+        result = grader.verify(
+            "mug",
+            observed_xyz=(0.50, 0.20, 0.45),
+            observed_present=True,
+            t=T0 + 70,
+            embedding=_basis(0),
+            zone=KITCHEN_COUNTER,
+        )
+        assert result.violation is not None
+        assert grader.zone_trigger_threshold(KITCHEN_COUNTER) == pytest.approx(
+            config.min_novelty_floor
+        )
+        assert grader.zone_trigger_threshold(BOOKSHELF) == pytest.approx(
+            config.max_trigger_threshold
+        )
+
+    def test_gate_uses_zone_effective_threshold(self) -> None:
+        config = SelfGradeConfig(
+            quiet_raise_step=0.03,
+            violation_drop_step=0.08,
+            max_quiet_passes=2,
+            memory_ttl_ms=10_000_000,
+        )
+        grader = _grader(config=config)
+        grader.observe_pass(
+            COUNTER, T0, _basis(0), zone=KITCHEN_COUNTER, frame="k0", metadata={"label": "mug"}
+        )
+        grader.observe_pass(
+            BOOKS, T0, _basis(1), zone=BOOKSHELF, frame="b0", metadata={"label": "book"}
+        )
+        for step in range(1, 3):
+            grader.observe_pass(
+                BOOKS,
+                T0 + step * 100,
+                _basis(1),
+                zone=BOOKSHELF,
+                frame=f"bq{step}",
+                metadata={"label": "book"},
+            )
+        grader.where("mug", t=T0 + 300)
+        miss = grader.verify(
+            "mug",
+            observed_xyz=(0.50, 0.20, 0.45),
+            observed_present=True,
+            t=T0 + 310,
+            embedding=_basis(0),
+            zone=KITCHEN_COUNTER,
+        )
+        assert miss.violation is not None
+
+        kitchen_threshold = grader.zone_trigger_threshold(KITCHEN_COUNTER)
+        bookshelf_threshold = grader.zone_trigger_threshold(BOOKSHELF)
+        assert kitchen_threshold < bookshelf_threshold
+
+        kitchen_pass = grader.observe_pass(
+            COUNTER,
+            T0 + 400,
+            _basis(0),
+            zone=KITCHEN_COUNTER,
+            frame="k-check",
+            metadata={"label": "mug"},
+        )
+        assert kitchen_pass.trigger_threshold == pytest.approx(
+            grader.zone_trigger_threshold(KITCHEN_COUNTER)
+        )
+        assert _gate_threshold(grader) == pytest.approx(
+            grader.zone_trigger_threshold(KITCHEN_COUNTER)
+        )
+
+        bookshelf_pass = grader.observe_pass(
+            BOOKS,
+            T0 + 400,
+            _basis(1),
+            zone=BOOKSHELF,
+            frame="b-check",
+            metadata={"label": "book"},
+        )
+        assert bookshelf_pass.trigger_threshold == pytest.approx(
+            grader.zone_trigger_threshold(BOOKSHELF)
+        )
+        assert _gate_threshold(grader) == pytest.approx(grader.zone_trigger_threshold(BOOKSHELF))
+        assert grader.zone_trigger_threshold(KITCHEN_COUNTER) < grader.zone_trigger_threshold(
+            BOOKSHELF
+        )
+
+    def test_moderate_novelty_wakes_sensitive_kitchen_not_quiet_bookshelf(self) -> None:
+        config = SelfGradeConfig(
+            quiet_raise_step=0.04,
+            violation_drop_step=0.10,
+            max_quiet_passes=100,
+            memory_ttl_ms=10_000_000,
+            min_novelty_floor=0.08,
+            base_trigger_threshold=0.25,
+            max_trigger_threshold=0.45,
+        )
+        grader = _grader(with_gate=False, config=config)
+        grader.observe_pass(COUNTER, T0, _basis(0), zone=KITCHEN_COUNTER, metadata={"label": "mug"})
+        grader.observe_pass(BOOKS, T0, _basis(1), zone=BOOKSHELF, metadata={"label": "book"})
+        last_bookshelf_t = T0
+        for step in range(1, 5):
+            last_bookshelf_t = T0 + step * 100
+            quiet = grader.observe_pass(
+                BOOKS,
+                last_bookshelf_t,
+                _basis(1),
+                zone=BOOKSHELF,
+                metadata={"label": "book"},
+            )
+            assert quiet.quiet is True
+        grader.where("mug", t=T0 + 500)
+        miss = grader.verify(
+            "mug",
+            observed_xyz=(0.50, 0.20, 0.45),
+            observed_present=True,
+            t=T0 + 510,
+            embedding=_basis(0),
+            zone=KITCHEN_COUNTER,
+        )
+        assert miss.violation is not None
+        kitchen_threshold = grader.zone_trigger_threshold(KITCHEN_COUNTER)
+        bookshelf_threshold = grader.zone_trigger_threshold(BOOKSHELF)
+        assert kitchen_threshold < bookshelf_threshold
+
+        mixed_kitchen = _mix(0, 2)
+        mixed_books = _mix(1, 3)
+        kitchen_score = grader.memory.novelty(COUNTER, t=T0 + 600, embedding=mixed_kitchen).score
+        bookshelf_score = grader.memory.novelty(
+            BOOKS, t=last_bookshelf_t, embedding=mixed_books
+        ).score
+        assert kitchen_threshold <= kitchen_score < bookshelf_threshold
+        assert kitchen_threshold <= bookshelf_score < bookshelf_threshold
+
+        kitchen = grader.observe_pass(
+            COUNTER,
+            T0 + 700,
+            mixed_kitchen,
+            zone=KITCHEN_COUNTER,
+            metadata={"label": "mug"},
+        )
+        # Score the bookshelf at the last quiet timestamp so confidence has
+        # not decayed; otherwise the safety floor would probe a raised gate.
+        bookshelf = grader.observe_pass(
+            BOOKS,
+            last_bookshelf_t,
+            mixed_books,
+            zone=BOOKSHELF,
+            metadata={"label": "book"},
+        )
+        assert kitchen.woke_vlm is True
+        assert kitchen.novelty_score >= kitchen_threshold
+        assert bookshelf.novelty_score < bookshelf_threshold
+        assert bookshelf.quiet is True
+        assert bookshelf.woke_vlm is False
+
+    def test_jev_gate_receives_zone_threshold(self) -> None:
+        memory = _memory()
+        gate = NoveltyJevGate(
+            client=memory.client,
+            jev_client=MockJevClient(),
+            trigger_threshold=0.25,
+            reset_threshold=0.15,
+            warmup_frames=0,
+            vector_size=DIM,
+            spatial_radius=0.15,
+        )
+        config = SelfGradeConfig(
+            quiet_raise_step=0.02,
+            max_quiet_passes=100,
+            memory_ttl_ms=10_000_000,
+        )
+        grader = SpatialMemoryGrader(memory, gate=gate, config=config)
+        grader.observe_pass(COUNTER, T0, _basis(0), zone=KITCHEN_COUNTER, frame="k0")
+        quiet = grader.observe_pass(COUNTER, T0 + 100, _basis(0), zone=KITCHEN_COUNTER, frame="k1")
+        assert quiet.quiet is True
+        kitchen_threshold = grader.zone_trigger_threshold(KITCHEN_COUNTER)
+        assert kitchen_threshold > config.base_trigger_threshold
+        assert gate.novelty_gate.config.trigger_threshold == pytest.approx(kitchen_threshold)
+
+        grader.observe_pass(BOOKS, T0 + 200, _basis(1), zone=BOOKSHELF, frame="b0")
+        assert grader.zone_trigger_threshold(BOOKSHELF) == pytest.approx(
+            config.base_trigger_threshold
+        )
+        bookshelf = grader.observe_pass(BOOKS, T0 + 300, _basis(1), zone=BOOKSHELF, frame="b1")
+        assert bookshelf.quiet is True
+        assert gate.novelty_gate.config.trigger_threshold == pytest.approx(
+            grader.zone_trigger_threshold(BOOKSHELF)
+        )
+        assert grader.zone_trigger_threshold(KITCHEN_COUNTER) == pytest.approx(kitchen_threshold)

@@ -21,16 +21,18 @@ Expectation violations and forced-probe misses feed back into
 novelty-gate calibration and confidence decay, and they trigger a
 targeted memory write plus
 :meth:`~loci.local_client.LocalLociClient.diff` so the stale prior is
-repaired. A safety floor keeps confidence TTL / decay active and clamps
-the novelty gate so repeated quiet passes can never drive the trigger
-threshold to 1.0 or permanently suppress novel hazards.
+repaired. Calibration is tracked per zone so a busy kitchen counter can
+lower its trigger without changing a quiet bookshelf. A safety floor
+keeps confidence TTL / decay active and clamps each zone's novelty gate
+so repeated quiet passes can never drive the trigger threshold to 1.0
+or permanently suppress novel hazards.
 """
 
 from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from loci.retrieval.similarity import clamped_cosine
@@ -182,6 +184,7 @@ class ZonePassStats:
     forced_probes: int = 0
     probe_misses: int = 0
     probe_cleans: int = 0
+    trigger_threshold: float = DEFAULT_BASE_TRIGGER_THRESHOLD
 
     @property
     def quiet_pass_ratio(self) -> float:
@@ -225,6 +228,7 @@ class ZonePassStats:
             "confidence": self.confidence,
             "last_pass_ms": self.last_pass_ms,
             "last_wakeup_ms": self.last_wakeup_ms,
+            "trigger_threshold": self.trigger_threshold,
         }
 
 
@@ -410,6 +414,7 @@ class SelfGradeReport:
     max_trigger_threshold: float
     memory_ttl_ms: int
     probe_misses: tuple[ProbeMiss, ...] = ()
+    zone_thresholds: dict[str, float] = field(default_factory=dict)
 
     @property
     def quiet_pass_ratio(self) -> float:
@@ -449,6 +454,7 @@ class SelfGradeReport:
             "min_novelty_floor": self.min_novelty_floor,
             "max_trigger_threshold": self.max_trigger_threshold,
             "memory_ttl_ms": self.memory_ttl_ms,
+            "zone_thresholds": dict(self.zone_thresholds),
             "global": self.global_stats.to_dict(),
             "zones": {name: stats.to_dict() for name, stats in self.zones.items()},
         }
@@ -515,7 +521,8 @@ class SpatialMemoryGrader:
         self._on_novelty = on_novelty
         self._anchors = anchors
         self._trigger_threshold = self.config.base_trigger_threshold
-        self._global = ZonePassStats(zone="*")
+        self._zone_thresholds: dict[str, float] = {}
+        self._global = ZonePassStats(zone="*", trigger_threshold=self.config.base_trigger_threshold)
         self._zones: dict[str, ZonePassStats] = {}
         self._trust: dict[str, _TrustRecord] = {}
         self._pending: dict[str, Expectation] = {}
@@ -536,8 +543,25 @@ class SpatialMemoryGrader:
 
     @property
     def trigger_threshold(self) -> float:
-        """Currently calibrated novelty-gate trigger threshold."""
+        """Currently calibrated global novelty-gate trigger threshold.
+
+        Callers that never name a zone still read this value. Per-zone
+        calibration is available from :meth:`zone_trigger_threshold`.
+        """
         return self._trigger_threshold
+
+    def zone_trigger_threshold(self, zone: str | None = None) -> float:
+        """Return the calibrated trigger threshold for *zone*.
+
+        Unseen zones fall back to :attr:`SelfGradeConfig.base_trigger_threshold`.
+        Passing ``None`` returns the global :attr:`trigger_threshold`.
+        """
+        if zone is None:
+            return self._trigger_threshold
+        stored = self._zone_thresholds.get(zone)
+        if stored is None:
+            return float(self.config.base_trigger_threshold)
+        return float(stored)
 
     @property
     def violations(self) -> tuple[ExpectationViolation, ...]:
@@ -548,12 +572,16 @@ class SpatialMemoryGrader:
         """Return live counters for *zone*, creating them on first use."""
         stats = self._zones.get(zone)
         if stats is None:
-            stats = ZonePassStats(zone=zone)
+            stats = ZonePassStats(zone=zone, trigger_threshold=self.zone_trigger_threshold(zone))
             self._zones[zone] = stats
         return stats
 
     def report(self) -> SelfGradeReport:
         """Return a snapshot of quiet-pass, wake-up, and violation telemetry."""
+        self._global.trigger_threshold = self._trigger_threshold
+        zone_thresholds = {name: self.zone_trigger_threshold(name) for name in self._zones}
+        for name, stats in self._zones.items():
+            stats.trigger_threshold = zone_thresholds[name]
         return SelfGradeReport(
             global_stats=self._global,
             zones=dict(self._zones),
@@ -565,6 +593,7 @@ class SpatialMemoryGrader:
             max_trigger_threshold=self.config.max_trigger_threshold,
             memory_ttl_ms=self.config.memory_ttl_ms,
             probe_misses=tuple(self._probe_misses),
+            zone_thresholds=zone_thresholds,
         )
 
     def decayed_confidence(self, key: str, now_ms: int) -> float:
@@ -621,13 +650,16 @@ class SpatialMemoryGrader:
         query = label if isinstance(label, str) and label else None
         prior = self._snapshot_prior(zone_id, query, scene_id=scene_id)
 
-        self._apply_gate_threshold(self._effective_threshold(zone_id, t))
+        self._ensure_zone_threshold(zone_id)
+        effective_threshold = self._effective_threshold(zone_id, t)
+        self._apply_gate_threshold(effective_threshold)
         novelty_score, gate_decision, gate_triggered, gate_reason = self._score_pass(
             frame=frame,
             xyz=pose,
             t=t,
             embedding=embedding,
             metadata=payload,
+            threshold=effective_threshold,
         )
 
         stats = self.zone_stats(zone_id)
@@ -733,11 +765,14 @@ class SpatialMemoryGrader:
                 metadata=payload,
             )
         elif quiet:
-            self._calibrate_after_quiet()
+            self._calibrate_after_quiet(zone_id)
         elif woke and not forced:
             # A genuine novelty wake-up means the prior missed a change;
             # keep the gate at least as sensitive as the safety floor.
-            self._set_threshold(max(self.config.min_novelty_floor, self._trigger_threshold))
+            self._set_threshold(
+                max(self.config.min_novelty_floor, self.zone_trigger_threshold(zone_id)),
+                zone=zone_id,
+            )
 
         return PassDecision(
             quiet=quiet,
@@ -748,7 +783,7 @@ class SpatialMemoryGrader:
             timestamp_ms=t,
             xyz=pose,
             forced_by_safety=forced,
-            trigger_threshold=self._trigger_threshold,
+            trigger_threshold=self.zone_trigger_threshold(zone_id),
             gate_decision=gate_decision,
             callback_result=callback_result,
             probe=probe_result,
@@ -863,7 +898,7 @@ class SpatialMemoryGrader:
                 violation=None,
                 updated_state_id=None,
                 diff=None,
-                trigger_threshold=self._trigger_threshold,
+                trigger_threshold=self.zone_trigger_threshold(zone_id),
                 confidence=self.decayed_confidence(query, t),
             )
 
@@ -884,7 +919,7 @@ class SpatialMemoryGrader:
         self._penalise_trust(query, t)
         if zone_id:
             self._penalise_zone(zone_id, t)
-        self._calibrate_after_violation()
+        self._calibrate_after_violation(zone_id)
 
         updated_id = None
         if self.config.auto_update_memory:
@@ -910,7 +945,7 @@ class SpatialMemoryGrader:
             violation=violation,
             updated_state_id=updated_id,
             diff=diff_result,
-            trigger_threshold=self._trigger_threshold,
+            trigger_threshold=self.zone_trigger_threshold(zone_id),
             confidence=self.decayed_confidence(query, t),
         )
 
@@ -989,7 +1024,7 @@ class SpatialMemoryGrader:
                 miss=None,
                 updated_state_id=None,
                 diff=None,
-                trigger_threshold=self._trigger_threshold,
+                trigger_threshold=self.zone_trigger_threshold(zone_id),
                 confidence=self.decayed_confidence(zone_id, t),
                 probe_reason=pending.probe_reason,
                 zone=zone_id,
@@ -1021,7 +1056,7 @@ class SpatialMemoryGrader:
         if label:
             self._penalise_trust(label, t)
         self._penalise_zone(zone_id, t)
-        self._calibrate_after_violation()
+        self._calibrate_after_violation(zone_id)
 
         updated_id = None
         if self.config.auto_update_memory:
@@ -1075,7 +1110,7 @@ class SpatialMemoryGrader:
             miss=miss,
             updated_state_id=updated_id,
             diff=diff_result,
-            trigger_threshold=self._trigger_threshold,
+            trigger_threshold=self.zone_trigger_threshold(zone_id),
             confidence=self.decayed_confidence(zone_id, t),
             probe_reason=pending.probe_reason,
             zone=zone_id,
@@ -1096,8 +1131,17 @@ class SpatialMemoryGrader:
             return 0.0
         return float(decay_score(confidence, float(age), self.config.decay_lambda))
 
+    def _ensure_zone_threshold(self, zone: str) -> float:
+        """Initialise *zone* at the base threshold on first use."""
+        if zone not in self._zone_thresholds:
+            self._zone_thresholds[zone] = float(self.config.base_trigger_threshold)
+            stats = self._zones.get(zone)
+            if stats is not None:
+                stats.trigger_threshold = self._zone_thresholds[zone]
+        return self._zone_thresholds[zone]
+
     def _effective_threshold(self, zone: str, now_ms: int) -> float:
-        threshold = self._trigger_threshold
+        threshold = self.zone_trigger_threshold(zone)
         trust = self.decayed_confidence(zone, now_ms)
         stats = self._zones.get(zone)
         stale = trust < self.config.min_trust
@@ -1125,9 +1169,10 @@ class SpatialMemoryGrader:
             return "safety_probe"
         # A change whose novelty sits on or above the safety floor cannot be
         # hidden just because quiet-pass calibration raised the trigger.
+        zone_threshold = self.zone_trigger_threshold(zone)
         if (
             novelty_score >= self.config.min_novelty_floor
-            and novelty_score < self._trigger_threshold
+            and novelty_score < zone_threshold
             and trust < 1.0
         ):
             return "novelty_floor"
@@ -1141,6 +1186,7 @@ class SpatialMemoryGrader:
         t: int,
         embedding: Embedding,
         metadata: dict[str, Any],
+        threshold: float,
     ) -> tuple[float, Any, bool, str]:
         if self._gate is not None:
             decision = self._gate.observe(frame, xyz, t, embedding, metadata=metadata)
@@ -1150,9 +1196,7 @@ class SpatialMemoryGrader:
                 bool(decision.triggered),
                 str(decision.reason),
             )
-        result = self.memory.novelty(
-            xyz, t=t, embedding=embedding, threshold=self._trigger_threshold
-        )
+        result = self.memory.novelty(xyz, t=t, embedding=embedding, threshold=threshold)
         triggered = bool(result.is_novel)
         return float(result.score), None, triggered, "wakeup" if triggered else "quiet"
 
@@ -1201,29 +1245,46 @@ class SpatialMemoryGrader:
                 stats.safety_wakeups += 1
                 stats.forced_probes += 1
 
-    def _calibrate_after_quiet(self) -> None:
-        raised = self._trigger_threshold + self.config.quiet_raise_step
-        self._set_threshold(raised)
+    def _calibrate_after_quiet(self, zone: str | None = None) -> None:
+        raised = self.zone_trigger_threshold(zone) + self.config.quiet_raise_step
+        self._set_threshold(raised, zone=zone)
 
-    def _calibrate_after_violation(self) -> None:
-        lowered = self._trigger_threshold - self.config.violation_drop_step
-        self._set_threshold(lowered)
+    def _calibrate_after_violation(self, zone: str | None = None) -> None:
+        lowered = self.zone_trigger_threshold(zone) - self.config.violation_drop_step
+        self._set_threshold(lowered, zone=zone)
 
-    def _set_threshold(self, value: float) -> None:
-        self._trigger_threshold = _clamp(
+    def _set_threshold(self, value: float, zone: str | None = None) -> None:
+        clamped = _clamp(
             float(value), self.config.min_novelty_floor, self.config.max_trigger_threshold
         )
-        self._apply_gate_threshold(self._trigger_threshold)
+        if zone:
+            self._zone_thresholds[zone] = clamped
+            self.zone_stats(zone).trigger_threshold = clamped
+        # Keep the global view in sync with the zone that was just calibrated
+        # so existing callers that read ``trigger_threshold`` stay compatible.
+        self._trigger_threshold = clamped
+        self._global.trigger_threshold = clamped
+        self._apply_gate_threshold(clamped)
+
+    def _novelty_gate(self) -> Any:
+        """Return the gate object whose ``trigger_threshold`` the grader owns."""
+        if self._gate is None:
+            return None
+        inner = getattr(self._gate, "novelty_gate", None)
+        if inner is not None:
+            return inner
+        return self._gate
 
     def _apply_gate_threshold(self, threshold: float) -> None:
-        if self._gate is None:
+        gate = self._novelty_gate()
+        if gate is None:
             return
-        config = getattr(self._gate, "config", None)
+        config = getattr(gate, "config", None)
         if config is None:
             return
         reset = min(float(getattr(config, "reset_threshold", threshold)), threshold)
         try:
-            self._gate._config = replace(config, trigger_threshold=threshold, reset_threshold=reset)
+            gate._config = replace(config, trigger_threshold=threshold, reset_threshold=reset)
         except (TypeError, ValueError):
             config.trigger_threshold = threshold
             if getattr(config, "reset_threshold", 0.0) > threshold:

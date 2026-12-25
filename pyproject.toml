@@ -180,6 +180,13 @@ ignore = ["S101", "S603", "S607"]
 # Benchmarks and examples use random for data generation, not cryptography
 "benchmarks/**" = ["S311", "S112"]
 "examples/**" = ["S311"]
+# Imported EmbodiedMemory-Bench harness and its original unit tests keep the
+# upstream wrapping; new files in this tree still follow the 100-char limit.
+"examples/embodied_memory_bench/loci_eval/loci_memory_v2.py" = ["E501"]
+"examples/embodied_memory_bench/loci_eval/prep_v2.py" = ["E501"]
+"examples/embodied_memory_bench/loci_eval/runner_v2.py" = ["E501"]
+"tests/test_loci_memory_v2.py" = ["E501"]
+"tests/test_loci_v2_*.py" = ["E501"]
 
 [tool.bandit]
 skips = ["B101"]  # assert statements are fine in tests

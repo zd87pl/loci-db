@@ -374,6 +374,7 @@ make test      # C unit tests + Python end-to-end against the simulator
 | **Walking quadruped: LOCI-fitness RL** ([`examples/walking_fitness_demo/`](examples/walking_fitness_demo/)) | A MuJoCo quadruped trained with LOCI novelty as an intrinsic fitness signal, compared with the same trainer without it. | 96.25% vs. 23.75% goal solve rate across 8 seeds (+72.50 pp); 0.109 ms mean LOCI latency |
 | **AI2-THOR 3D indoor patrol and 4D recall** ([`examples/ai2thor_benchmark/`](examples/ai2thor_benchmark/)) | A robot patrols a photorealistic AI2-THOR kitchen (`FloorPlan1`), flags what changed between passes, and returns to where it saw objects. | 65.0% fewer VLM calls; 1.000 change F1; 100% label-free 4D recall; 0.32 ms mean retrieval |
 | **MuJoCo 4-room exploration and target search** ([`examples/mujoco_benchmark/`](examples/mujoco_benchmark/)) | A MuJoCo robot explores four rooms and searches for a target, with and without LOCI memory (MuJoCo 4.2.0). | 18.40% vs. 9.62% exploration coverage; 30.0% vs. 12.0% target-search success; 84.85% fewer VLM calls on repeat passes; 0.078 ms mean retrieval |
+| **EmbodiedMemory-Bench × LOCI v2** ([`examples/embodied_memory_bench/`](examples/embodied_memory_bench/), [results](docs/embodied-memory-bench.md)) | Structured object-state, owner-habit, compact prompt, and ProbeGuard memory on a clean 188-episode held-out EmbodiedMemory-Bench split with `Qwen3-VL-8B-Instruct`. | `loci_v2_compact` **81/188 (43.1%)** vs `full_context` 43/188 (22.9%), 32,763 prompt tokens/episode (−52.7%), 30.9 ms retrieval; McNemar `p = 3.24e-8` |
 
 <p align="center">
 <img src="https://raw.githubusercontent.com/zd87pl/loci-db/main/docs/images/walking_fitness_convergence.png" alt="Walking quadruped LOCI-fitness RL convergence over 8 seeds: goal solve rate 23.8% baseline vs 96.2% with LOCI novelty" width="100%"><br>
@@ -628,7 +629,7 @@ demo_spatial/              room assistant + ESP32 host
 deploy/handheld/           Pi 5 + OAK-D Lite
 benchmarks/                retrieval and spatial-scale benchmarks
 docs/                      design notes, fleet world-model demo, LOCUS, pendant, MCP, production setup, cloud design
-examples/                  local, Qdrant, SDK quickstarts, spatial diff, Merkle sync, VLM/Jev gates, Isaac Sim workshop
+examples/                  local, Qdrant, SDK quickstarts, spatial diff, Merkle sync, VLM/Jev gates, Isaac Sim workshop, EmbodiedMemory-Bench LOCI v2
 ```
 
 ## FAQ
@@ -708,6 +709,7 @@ The [method of loci](https://en.wikipedia.org/wiki/Method_of_loci) is the 2,500-
 - [docs/fleet_memory.md](docs/fleet_memory.md): fleet-memory decision reuse and the compound-anomaly guardrail that keeps a leaking crate from skipping the VLM
 - [docs/NOVELTY.md](docs/NOVELTY.md): novelty claims vs prior art
 - [docs/BENCHMARK_METHODOLOGY.md](docs/BENCHMARK_METHODOLOGY.md): benchmark replication guide
+- [docs/embodied-memory-bench.md](docs/embodied-memory-bench.md): LOCI v2 EmbodiedMemory-Bench held-out results, methodology, and caveats
 - [docs/IMPLEMENTATION_READINESS.md](docs/IMPLEMENTATION_READINESS.md): pilot scope, evidence and delivery gates
 - [docs/RFC-0001-memory-for-world-models.md](docs/RFC-0001-memory-for-world-models.md): strategic direction
 

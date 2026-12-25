@@ -16,6 +16,12 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the ignore once `pillow>=13.1.0` is published.
 
 ### Added
+- **LOCI v2 structured embodied-memory index** for EmbodiedMemory-Bench
+  (`examples/embodied_memory_bench/`): object-state tracking, owner-habit
+  ledger, compact observation-note prompt builder, and `ProbeGuard`
+  retry/loop guard, plus the deterministic unit tests and the clean
+  188-episode held-out results. Docs:
+  [`docs/embodied-memory-bench.md`](docs/embodied-memory-bench.md).
 - **Fleet-memory decision reuse with a compound-anomaly guardrail**
   (`loci.fleet_memory`, `FleetMemory`): a later fault may reuse a stored
   `act` / `ignore` / `escalate` decision without calling the VLM / Jev

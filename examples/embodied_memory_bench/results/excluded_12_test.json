@@ -1,0 +1,55 @@
+{
+ "source": "results_v2_dev_ablation/test_episodes_seen_by_helium.json",
+ "note": "12 test episodes used offline during the LOCI v2 build (checks.sh offline eval); excluded from the held-out test",
+ "count": 12,
+ "episodes": [
+  {
+   "id": "full2554__ep_l2_dynamic_tracking_FloorPlan22_FloorPlan222__probe_track_location",
+   "family": "l2_dynamic"
+  },
+  {
+   "id": "full2554__ep_l2_dynamic_tracking_ProcTHOR-test-000162_ProcTHOR-test-000662__probe_track_location",
+   "family": "l2_dynamic"
+  },
+  {
+   "id": "full2554__ep_l2_dynamic_tracking_ProcTHOR-test-000521_ProcTHOR-test-000021__probe_track_location",
+   "family": "l2_dynamic"
+  },
+  {
+   "id": "full2554__ep_l2_failure_retrieval_FloorPlan11_FloorPlan211__probe_avoid_failure",
+   "family": "l2_interaction"
+  },
+  {
+   "id": "full2554__ep_l2_failure_retrieval_FloorPlan13_FloorPlan213__probe_avoid_failure",
+   "family": "l2_interaction"
+  },
+  {
+   "id": "full2554__ep_l2_failure_retrieval_ProcTHOR-test-000603_ProcTHOR-test-000103__probe_avoid_failure",
+   "family": "l2_interaction"
+  },
+  {
+   "id": "full2554__ep_l2_passive_retrieval_FloorPlan221_FloorPlan321__probe_retrieve",
+   "family": "l2_passive"
+  },
+  {
+   "id": "full2554__ep_l2_passive_retrieval_FloorPlan230_FloorPlan330__probe_retrieve",
+   "family": "l2_passive"
+  },
+  {
+   "id": "full2554__ep_l2_passive_retrieval_ProcTHOR-test-000148_ProcTHOR-test-000648__probe_retrieve",
+   "family": "l2_passive"
+  },
+  {
+   "id": "full2554__ep_l3_food_beverages_diningtable_placement_v002_release_v2__macro_probe_final",
+   "family": "l3_owner_habit"
+  },
+  {
+   "id": "full2554__ep_l3_food_items_shelf_storage_v001__macro_probe_final",
+   "family": "l3_owner_habit"
+  },
+  {
+   "id": "full2554__ep_l3_leisure_convenience_sidetable_placement_release_v2__macro_probe_final",
+   "family": "l3_owner_habit"
+  }
+ ]
+}

@@ -18,9 +18,10 @@ online signals are enough:
    when nobody called `where()`.
 
 `SpatialMemoryGrader` records those signals, feeds violations and probe
-misses back into novelty-gate calibration and confidence decay, and
-writes a targeted memory update plus `diff()` so the stale prior is
-repaired.
+misses back into per-zone novelty-gate calibration and confidence decay,
+and writes a targeted memory update plus `diff()` so the stale prior is
+repaired. A kitchen counter that changes all day can lower its own
+`trigger_threshold` while a quiet bookshelf keeps an independent value.
 
 ## Quick start
 
@@ -37,6 +38,7 @@ grader.observe_pass((0.22, 0.30, 0.45), t=1_000, embedding=mug, zone="kitchen",
 grader.observe_pass((0.22, 0.30, 0.45), t=2_000, embedding=mug, zone="kitchen",
                     metadata={"label": "mug"})
 print(grader.report().quiet_pass_ratio)          # rises as wake-ups drop
+print(grader.zone_trigger_threshold("kitchen"))  # calibrated for this zone
 
 # Act on a retrieval, then grade the outcome.
 hit = grader.where("mug", t=3_000)
@@ -70,19 +72,20 @@ Self-grading must not hide rarely touched objects or walkway hazards:
 
 - Confidence still decays with a half-life, and priors older than
   `memory_ttl_ms` cannot keep a zone quiet.
-- The novelty-gate trigger is clamped to
+- Each zone's novelty-gate trigger is clamped to
   `[min_novelty_floor, max_trigger_threshold]` with
   `max_trigger_threshold < 1`. Repeat quiet passes cannot drive the
-  gate to zero or to "never wake".
+  gate to zero or to "never wake". An unseen zone starts at
+  `base_trigger_threshold`.
 - After `max_quiet_passes` quiet visits, the grader forces a safety
   probe wake-up even if the scene looks familiar.
 - Forced probes (`safety_probe`, `ttl_expired`, `confidence_floor`,
   `novelty_floor`) are scored against the stored prior. A clean probe
-  restores zone confidence. A silent miss lowers the trigger toward the
-  floor, penalises zone confidence, and repairs memory.
-- A violation or probe miss can lower the trigger toward the floor so a
-  stale prior wakes the VLM sooner; it cannot drop the threshold through
-  the floor.
+  restores zone confidence. A silent miss lowers that zone's trigger
+  toward the floor, penalises zone confidence, and repairs memory.
+- A violation or probe miss can lower that zone's trigger toward the
+  floor so a stale prior wakes the VLM sooner; it cannot drop the
+  threshold through the floor.
 
 ## Telemetry
 
@@ -96,8 +99,10 @@ Self-grading must not hide rarely touched objects or walkway hazards:
 | `forced_probes` / `probe_miss_rate` | Forced probes run, and silent misses / probes |
 | `violations` | Expected locus/state versus observed reality |
 | `probe_misses` | Silent changes caught by a forced probe |
-| `trigger_threshold` | Currently calibrated novelty-gate threshold |
+| `trigger_threshold` | Global novelty-gate threshold (last calibrated value; unchanged for callers that never name a zone) |
+| `zone_thresholds` / `zones[zone].trigger_threshold` | Per-zone calibrated novelty-gate threshold |
 | `min_novelty_floor` / `max_trigger_threshold` | Safety clamps |
 
 See [`tests/test_self_grade.py`](../tests/test_self_grade.py) for the
-repeat-pass, stale-retrieval, forced-probe, and safety-floor scenarios.
+repeat-pass, stale-retrieval, forced-probe, per-zone threshold, and
+safety-floor scenarios.

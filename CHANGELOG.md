@@ -47,6 +47,15 @@ loci-db uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   trigger to zero or permanently suppress novel hazards. SDK helpers:
   `Loci.where(label)` and `Loci.diff(...)`. Docs:
   [`docs/self_grade.md`](docs/self_grade.md).
+- **Per-zone novelty `trigger_threshold`** (`SpatialMemoryGrader`):
+  quiet passes, expectation violations, and forced-probe misses adapt
+  the novelty gate independently for each zone, clamped to
+  `[min_novelty_floor, max_trigger_threshold]`. Unseen zones fall back
+  to `base_trigger_threshold`. `SelfGradeReport.zone_thresholds` and
+  `SpatialMemoryGrader.zone_trigger_threshold()` expose the per-zone
+  values; the global `trigger_threshold` remains for callers that never
+  name a zone. `NoveltyVLMGate` and `NoveltyJevGate` evaluate each pass
+  with that zone's effective threshold.
 - **Forced-probe silent-miss scoring** (`SpatialMemoryGrader.score_probe`):
   `safety_probe`, `ttl_expired`, `confidence_floor`, and `novelty_floor`
   wake-ups are scored against the stored prior. Telemetry tracks probes
